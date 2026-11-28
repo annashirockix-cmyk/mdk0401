@@ -3330,19 +3330,21 @@ function uploadCourseFile_(data) {
     if (!lectureExists) throw new Error("Выбранная лекция не найдена в этой дисциплине и теме. Сначала сохраните лекцию.");
   }
   const raw = String(data.dataUrl || "");
-  const match = raw.match(/^data:(application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document);base64,([A-Za-z0-9+/=]+)$/i);
-  if (!match) throw new Error("Поддерживаются только PDF, DOC и DOCX.");
+  const match = raw.match(/^data:(application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|application\/zip|application\/x-zip-compressed);base64,([A-Za-z0-9+/=]+)$/i);
+  if (!match) throw new Error("Поддерживаются PDF, DOC, DOCX и ZIP.");
   if (match[2].length > 4800000) throw new Error("Файл слишком большой. Максимальный размер — 3,5 МБ.");
   const bytes = Utilities.base64Decode(match[2]);
   if (!bytes.length || bytes.length > 3500000) throw new Error("Файл слишком большой. Максимальный размер — 3,5 МБ.");
-  const mime = match[1].toLowerCase();
+  const rawMime = match[1].toLowerCase();
+  const mime = rawMime === "application/x-zip-compressed" ? "application/zip" : rawMime;
   const signature = String.fromCharCode.apply(null, bytes.slice(0, 8));
   if (mime === "application/pdf" && signature.indexOf("%PDF-") !== 0) throw new Error("Содержимое файла не похоже на PDF.");
   if (mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" && signature.slice(0, 4) !== "PK\u0003\u0004") throw new Error("Содержимое файла не похоже на DOCX.");
   if (mime === "application/msword" && signature.slice(0, 4) !== "\u00D0\u00CF\u0011\u00E0") throw new Error("Содержимое файла не похоже на DOC.");
+  if (mime === "application/zip" && signature.slice(0, 2) !== "PK") throw new Error("Содержимое файла не похоже на ZIP-архив.");
   const originalName = String(data.fileName || "material").replace(/[\\/]/g, "_").slice(0, 120);
-  const extension = mime === "application/pdf" ? ".pdf" : mime === "application/msword" ? ".doc" : ".docx";
-  const namedExtension = (originalName.match(/\.(pdf|doc|docx)$/i) || [])[0];
+  const extension = mime === "application/pdf" ? ".pdf" : mime === "application/msword" ? ".doc" : mime === "application/zip" ? ".zip" : ".docx";
+  const namedExtension = (originalName.match(/\.(pdf|doc|docx|zip)$/i) || [])[0];
   if (namedExtension && namedExtension.toLowerCase() !== extension) throw new Error("Расширение имени файла не соответствует его формату.");
   const safeName = namedExtension ? originalName : originalName + extension;
   const storageProvider = String(data.storageProvider || "portal").toLowerCase();
