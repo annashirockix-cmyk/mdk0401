@@ -1,5 +1,5 @@
 // sw.js / service-worker.js
-const CACHE_NAME = 'portal-cache-v453'; // Контекстные подсказки редактора учебного курса.
+const CACHE_NAME = 'portal-cache-v454'; // Контекстные подсказки редактора учебного курса.
 
 const STATIC_ASSETS = [
   './',
@@ -142,6 +142,8 @@ const STATIC_ASSETS = [
   './portal-final.js',
   './course-admin.js',
   './course-editor-help.js',
+  './messages.js',
+  './messages.css',
   './webinars.js',
   './webinars.css',
   './teacher-storage.js',
