@@ -470,7 +470,7 @@
                 try{await window.API.uploadCourseVideoChunk(session.uploadId,index,encoded);uploaded=true;}
                 catch(error){lastError=error;if(attempt<2)await new Promise(resolve=>setTimeout(resolve,900*Math.pow(2,attempt)));}
               }
-              if(!uploaded)throw new Error("Не удалось загрузить часть "+(index+1)+" из "+total+": "+(lastError&&lastError.message||"ошибка соединения")+". Выберите этот же файл повторно, чтобы продолжить.");
+              if(!uploaded)throw new Error("Не удалось загрузить часть "+(index+1)+" из "+total+": "+(lastError&&lastError.message||"ошибка соединения")+". Выберите тот же файл повторно, чтобы продолжить.");
               status.textContent="Видео "+(completed+1)+"/"+files.length+": "+Math.round((index+1)/total*100)+"%";
             }
             const result=await window.API.finishCourseVideoUpload(session.uploadId);
