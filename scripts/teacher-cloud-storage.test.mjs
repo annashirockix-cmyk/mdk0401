@@ -85,7 +85,7 @@ test("teacher can export an isolated backup of authored course content to a conn
  assert.match(gs,/teacherCloudUploadFile_\(provider\.key, user\.email, blob\.getBytes\(\), "application\/json", fileName\)/);
  assert.match(gs,/TeacherCloudBackups: \["BackupId", "OwnerEmail", "Provider"/);
  assert.match(gs,/Данные студентов, оценки, попытки и личные сведения не включены/);
- assert.match(gs,/Самодостаточная копия авторских записей CourseContent и бинарных вложений PDF, DOC и DOCX/);
+ assert.match(gs,/Самодостаточная копия авторских записей CourseContent и бинарных вложений PDF, DOC, DOCX и ZIP/);
  assert.match(api,/backupTeacherMaterials:function\(provider\)/);
  assert.match(page,/data-backup/);
  assert.match(page,/Создать резервную копию/);
@@ -120,9 +120,9 @@ test("teacher cloud backups embed verified PDF, DOC and DOCX attachments in the 
  assert.match(gs,/contentBase64: Utilities\.base64Encode\(bytes\)/);
  assert.match(gs,/attachmentBytes > 8000000/);
  assert.match(gs,/attachmentCount: attachmentCount, attachmentBytes: attachmentBytes/);
- assert.match(gs,/Самодостаточная копия авторских записей CourseContent и бинарных вложений PDF, DOC и DOCX/);
+ assert.match(gs,/Самодостаточная копия авторских записей CourseContent и бинарных вложений PDF, DOC, DOCX и ZIP/);
  assert.match(gs,/Восстановление из архива выполняется отдельно/);
- assert.match(page,/В копию входят авторские материалы и вложенные PDF, DOC и DOCX/);
+ assert.match(page,/В копию входят авторские материалы и вложенные PDF, DOC, DOCX и ZIP/);
  assert.match(page,/r\.attachmentCount/);
 });
 
@@ -230,4 +230,11 @@ test("Apps Script includes a safe manual cloud OAuth diagnostic without exposing
  assert.match(gs,/DriveApp\.getRootFolder\(\)/);
  assert.match(gs,/SpreadsheetApp\.openById\(CFG\.SPREADSHEET_ID\)/);
  assert.match(gs,/сам секрет скрыт/);
+});
+
+test("teacher cloud backup includes validated ZIP attachments and restores their extension",()=>{
+ assert.ok(gs.includes('application/zip'));
+ assert.ok(gs.includes('signature.slice(0, 2) !== "PK"'));
+ assert.ok(gs.includes('application/zip" ? ".zip"'));
+ assert.ok(gs.includes('pdf|doc|docx|zip'));
 });

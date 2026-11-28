@@ -5486,11 +5486,12 @@ function teacherBackupAttachment_(row, payload, courseId) {
   const bytes = blob.getBytes();
   if (!bytes.length || bytes.length > 3500000) throw new Error("Вложение превышает допустимый размер 3,5 МБ или пустое.");
   let mime = String(blob.getContentType() || "").toLowerCase();
-  const allowedMimes = ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
+  const allowedMimes = ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/zip"];
   if (allowedMimes.indexOf(mime) < 0) mime = String(payload.mimeType || "").toLowerCase();
   if (allowedMimes.indexOf(mime) < 0) throw new Error("Тип вложения не поддерживается для резервной копии.");
   const signature = String.fromCharCode.apply(null, bytes.slice(0, 8));
   if (mime === "application/pdf" && signature.indexOf("%PDF-") !== 0) throw new Error("Вложение не прошло проверку формата PDF.");
+   if (mime === "application/zip" && signature.slice(0, 2) !== "PK") throw new Error("Вложение не прошло проверку формата ZIP.");
   if (mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" && signature.slice(0, 4) !== "PK\u0003\u0004") throw new Error("Вложение не прошло проверку формата DOCX.");
   if (mime === "application/msword" && signature.slice(0, 4) !== "\u00D0\u00CF\u0011\u00E0") throw new Error("Вложение не прошло проверку формата DOC.");
   return {
@@ -5536,7 +5537,7 @@ function backupTeacherMaterials_(data) {
     format: "mdk0401-teacher-materials-backup", formatVersion: 1,
     createdAt: createdAt, ownerEmail: user.email, provider: provider.key,
     courseIds: Object.keys(courses).sort(), itemCount: materials.length, attachmentCount: attachmentCount, attachmentBytes: attachmentBytes,
-    notes: ["Самодостаточная копия авторских записей CourseContent и бинарных вложений PDF, DOC и DOCX.", "Данные студентов, оценки, попытки и личные сведения не включены.", "Восстановление из архива выполняется отдельно; автоматическая синхронизация не включена."],
+    notes: ["Самодостаточная копия авторских записей CourseContent и бинарных вложений PDF, DOC, DOCX и ZIP.", "Данные студентов, оценки, попытки и личные сведения не включены.", "Восстановление из архива выполняется отдельно; автоматическая синхронизация не включена."],
     materials: materials
   };
   const json = JSON.stringify(backup, null, 2);
@@ -5580,14 +5581,15 @@ function teacherLoadBackupForRestore_(data) {
     if (typeof item.title !== "string" || item.title.length > 180 || !item.payload || typeof item.payload !== "object" || Array.isArray(item.payload)) throw new Error("В архиве обнаружены некорректные поля материала.");
     if (String(item.type) === "file") {
       const p = item.payload, mime = String(p.mimeType || "").toLowerCase(), encoded = String(p.contentBase64 || "");
-      const allowed = ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
+      const allowed = ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/zip"];
       if (allowed.indexOf(mime) < 0 || !encoded || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) throw new Error("В архиве обнаружено вложение неподдерживаемого формата.");
       const fileBytes = Utilities.base64Decode(encoded);
       if (!fileBytes.length || fileBytes.length > 3500000 || Number(p.size) !== fileBytes.length) throw new Error("Размер вложения в архиве не прошёл проверку.");
       const signature = String.fromCharCode.apply(null, fileBytes.slice(0, 8));
       if ((mime === "application/pdf" && signature.indexOf("%PDF-") !== 0) ||
           (mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" && signature.slice(0, 4) !== "PK\u0003\u0004") ||
-          (mime === "application/msword" && signature.slice(0, 4) !== "\u00D0\u00CF\u0011\u00E0")) throw new Error("Содержимое вложения не соответствует заявленному формату.");
+          (mime === "application/msword" && signature.slice(0, 4) !== "\u00D0\u00CF\u0011\u00E0") ||
+           (mime === "application/zip" && signature.slice(0, 2) !== "PK")) throw new Error("Содержимое вложения не соответствует заявленному формату.");
       attachmentCount++; attachmentBytes += fileBytes.length;
       if (attachmentBytes > 8000000) throw new Error("Общий объём вложений в архиве превышает 8 МБ.");
       if (!String(p.fileName || "").trim() || String(p.fileName).length > 140) throw new Error("В архиве указано некорректное имя вложения.");
@@ -5610,8 +5612,8 @@ function restoreTeacherMaterials_(data) {
         const bytes = Utilities.base64Decode(String(payload.contentBase64 || ""));
         const mime = String(payload.mimeType || "").toLowerCase();
         const name = String(payload.fileName || "material").replace(/[\\/]/g, "_").slice(0, 120);
-        const ext = mime === "application/pdf" ? ".pdf" : mime === "application/msword" ? ".doc" : ".docx";
-        const suffix = (name.match(/\.(pdf|doc|docx)$/i) || [])[0];
+        const ext = mime === "application/pdf" ? ".pdf" : mime === "application/msword" ? ".doc" : mime === "application/zip" ? ".zip" : ".docx";
+        const suffix = (name.match(/\.(pdf|doc|docx|zip)$/i) || [])[0];
         if (suffix && suffix.toLowerCase() !== ext) throw new Error("Расширение вложения не соответствует его формату: " + name);
         const safeName = suffix ? name : name + ext;
         const file = courseFileFolder_().createFile(Utilities.newBlob(bytes, mime, safeName));
