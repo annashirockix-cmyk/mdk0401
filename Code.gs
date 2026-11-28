@@ -5446,23 +5446,29 @@ function teacherCloudDeleteFile_(providerKey, ownerEmail, encodedKey) {
 }
 
 function getTeacherCloudStorage_(data) {
-  const user = auth_(data);
-  if (["teacher", "admin"].indexOf(user.role) === -1) throw new Error("Личные хранилища доступны только преподавателям.");
+  const user = auth_(data), isTeacher = ["teacher", "admin"].indexOf(user.role) >= 0;
+  if (!isTeacher && user.role !== "student") throw new Error("Личные хранилища доступны только вошедшим пользователям.");
   const props = PropertiesService.getScriptProperties(), providers = teacherCloudProviders_(), result = {};
   Object.keys(providers).forEach(function(key) {
-    const cfg = providers[key], id = props.getProperty(cfg.clientId), secret = props.getProperty(cfg.clientSecret);
+    const cfg = providers[key], id = String(props.getProperty(cfg.clientId) || ""), secret = String(props.getProperty(cfg.clientSecret) || "");
     const raw = props.getProperty(teacherCloudTokenKey_(user.email, key));
     let token = null;
     try { token = raw ? JSON.parse(raw) : null; } catch (e) {}
-    result[key] = { name: cfg.name, configured: !!(id && secret), connected: !!(token && token.refreshToken), expiresAt: token && token.expiresAt ? token.expiresAt : null };
+    const clientIdFormatOk = key !== "google" || !id || /\.apps\.googleusercontent\.com$/i.test(id);
+    result[key] = { name: cfg.name, configured: !!(id && secret && clientIdFormatOk), clientIdFormatOk: clientIdFormatOk,
+      configurationMessage: key === "google" && id && !clientIdFormatOk ? "Google Client ID должен оканчиваться на .apps.googleusercontent.com." : "",
+      connected: !!(token && token.refreshToken), expiresAt: token && token.expiresAt ? token.expiresAt : null };
   });
-  const backupSheet = ensureSheet_("TeacherCloudBackups");
-  const backupRows = backupSheet.getDataRange().getValues().slice(1).filter(function(row) { return email_(row[1] || "") === user.email; });
-  backupRows.sort(function(a, b) { return String(b[5] || "").localeCompare(String(a[5] || "")); });
-  const backups = backupRows.slice(0, 12).map(function(row) {
-    return { id: String(row[0] || ""), provider: String(row[2] || ""), fileName: String(row[4] || ""), createdAt: String(row[5] || ""), itemCount: Number(row[6] || 0), courseCount: Number(row[7] || 0) };
-  });
-  return { success: true, providers: result, backups: backups };
+  let backups = [];
+  if (isTeacher) {
+    const backupSheet = ensureSheet_("TeacherCloudBackups");
+    const backupRows = backupSheet.getDataRange().getValues().slice(1).filter(function(row) { return email_(row[1] || "") === user.email; });
+    backupRows.sort(function(a, b) { return String(b[5] || "").localeCompare(String(a[5] || "")); });
+    backups = backupRows.slice(0, 12).map(function(row) {
+      return { id: String(row[0] || ""), provider: String(row[2] || ""), fileName: String(row[4] || ""), createdAt: String(row[5] || ""), itemCount: Number(row[6] || 0), courseCount: Number(row[7] || 0) };
+    });
+  }
+  return { success: true, role: user.role, providers: result, backups: backups };
 }
 function teacherBackupAttachment_(row, payload, courseId) {
   const fileRef = String(payload.fileRef || "");
@@ -5638,7 +5644,7 @@ function restoreTeacherMaterials_(data) {
 
 function beginTeacherCloudOAuth_(data) {
   const user = auth_(data);
-  if (["teacher", "admin"].indexOf(user.role) === -1) throw new Error("Подключать личные хранилища могут только преподаватели.");
+  if (["teacher", "admin", "student"].indexOf(user.role) === -1) throw new Error("Подключать личные хранилища могут только вошедшие пользователи.");
   const provider = teacherCloudProvider_(data.provider), cfg = provider.config, props = PropertiesService.getScriptProperties();
   const clientId = String(props.getProperty(cfg.clientId) || ""), clientSecret = String(props.getProperty(cfg.clientSecret) || "");
   if (!clientId || !clientSecret) throw new Error("Для " + cfg.name + " ещё не настроены OAuth Client ID и Client Secret администратором портала.");
@@ -5671,7 +5677,7 @@ function handleTeacherCloudOAuthCallback_(params) {
     const payload = { code: code, client_id: props.getProperty(cfg.clientId), client_secret: props.getProperty(cfg.clientSecret), redirect_uri: teacherCloudRedirectUri_(), grant_type: "authorization_code" };
     const response = UrlFetchApp.fetch(cfg.token, { method: "post", payload: payload, muteHttpExceptions: true });
     const body = JSON.parse(response.getContentText() || "{}");
-    if (response.getResponseCode() < 200 || response.getResponseCode() >= 300 || !body.access_token) throw new Error("Не удалось получить токен " + cfg.name + ": " + String(body.error_description || body.error || response.getResponseCode()).slice(0, 240));
+    if (response.getResponseCode() < 200 || response.getResponseCode() >= 300 || !body.access_token) { const oauthError = String(body.error || ""); if (providerKey === "google" && (oauthError === "invalid_client" || response.getResponseCode() === 401)) throw new Error("Google не нашёл OAuth Client ID (401 invalid_client). Администратору нужно проверить GOOGLE_OAUTH_CLIENT_ID: это Client ID типа «Веб-приложение» из Google Cloud Console, а не адрес почты, API key или Client Secret. Проверьте, что OAuth-клиент существует и не удалён."); throw new Error("Не удалось получить токен " + cfg.name + ": " + String(body.error_description || body.error || response.getResponseCode()).slice(0, 240)); }
     const previousRaw = props.getProperty(teacherCloudTokenKey_(savedState.email, providerKey));
     let previous = {}; try { previous = previousRaw ? JSON.parse(previousRaw) : {}; } catch (e) {}
     const refreshToken = String(body.refresh_token || previous.refreshToken || "");
@@ -5692,7 +5698,7 @@ function teacherCloudOAuthPage_(success, message) {
 }
 function disconnectTeacherCloudStorage_(data) {
   const user = auth_(data);
-  if (["teacher", "admin"].indexOf(user.role) === -1) throw new Error("Отключать личные хранилища могут только преподаватели.");
+  if (["teacher", "admin", "student"].indexOf(user.role) === -1) throw new Error("Отключать личные хранилища могут только вошедшие пользователи.");
   const provider = teacherCloudProvider_(data.provider);
   const rows = content_().getDataRange().getValues();
   for (let i = 1; i < rows.length; i++) {

@@ -13,7 +13,8 @@ test("teacher cloud storage supports four allowlisted providers and app-folder s
  assert.match(gs,/drive\.file/);assert.match(gs,/disk\.app_folder/);assert.match(gs,/Files\.ReadWrite\.AppFolder/);assert.match(gs,/files\.content\.write/);
 });
 test("cloud OAuth requires a teacher session and short-lived one-time state",()=>{
- assert.match(gs,/auth_\(data\)[\s\S]*?Подключать личные хранилища могут только преподаватели/);
+ assert.match(gs,/auth_\(data\)[\s\S]*?Подключать личные хранилища могут только вошедшие пользователи/);
+ assert.match(gs,/\["teacher", "admin", "student"\]/);
  assert.match(gs,/TEACHER_CLOUD_STATE_/);assert.match(gs,/10 \* 60 \* 1000/);assert.match(gs,/props\.deleteProperty\(stateKey\)/);
 });
 test("cloud tokens stay server-side and are never returned by status API",()=>{
@@ -22,8 +23,9 @@ test("cloud tokens stay server-side and are never returned by status API",()=>{
 });
 test("teacher storage page and API are wired into the portal",()=>{
  assert.match(api,/getTeacherCloudStorage/);assert.match(api,/beginTeacherCloudOAuth/);assert.match(api,/disconnectTeacherCloudStorage/);
- assert.match(html,/teacher-storage\.js/);assert.match(html,/teacher-storage\.css/);assert.match(html,/#\/teacher-storage/);
+ assert.match(html,/teacher-storage\.js/);assert.match(html,/teacher-storage\.css/);assert.match(html,/#\/my-storage/);
  assert.match(page,/Google Drive/);assert.match(page,/Яндекс Диск/);assert.match(page,/OneDrive/);assert.match(page,/Dropbox/);
+ assert.match(page,/iCloud Drive/);assert.match(page,/Обзор/);
 });
 
 test("OAuth redirect URI reaches Apps Script callback and provider is resolved from one-time state",()=>{
@@ -107,8 +109,8 @@ test("teacher cloud backup API exports only owned accessible course content and 
  assert.match(page,/Создать резервную копию/);
 });
 test("teacher cloud backup controls refresh cached storage assets",()=>{
- assert.match(html,/teacher-storage\.js\?v=4/);
- assert.match(html,/teacher-storage\.css\?v=4/);
+ assert.match(html,/teacher-storage\.js\?v=5/);
+ assert.match(html,/teacher-storage\.css\?v=5/);
  assert.match(html,/service-worker\.js\?v=\d+/);
  assert.match(fs.readFileSync(new URL("../service-worker.js",import.meta.url),"utf8"),/portal-cache-v\d+/);
 });
@@ -149,8 +151,8 @@ test("restored attachments are validated and stored privately in portal Drive",(
  assert.match(gs,/teacherCloudDownloadFile_\(provider\.key, user\.email, match\[2\]\)/);
 });
 test("teacher storage restore UI uses refreshed cached assets",()=>{
- assert.match(html,/teacher-storage\.js\?v=4/);
- assert.match(html,/teacher-storage\.css\?v=4/);
+ assert.match(html,/teacher-storage\.js\?v=5/);
+ assert.match(html,/teacher-storage\.css\?v=5/);
  assert.match(html,/service-worker\.js\?v=\d+/);
  assert.match(fs.readFileSync(new URL("../service-worker.js",import.meta.url),"utf8"),/portal-cache-v\d+/);
 });
@@ -194,4 +196,27 @@ test("lecture attachment has its own personal-cloud selector",()=>{
  assert.match(courseAdmin,/id="lectureFileStorage"/);
  assert.match(courseAdmin,/lectureStorageSel&&lectureStorageSel\.value\|\|"portal"/);
  assert.match(courseAdmin,/\[storageSel,lectureStorageSel\]/);
+});
+
+test("students can see and manage their own cloud connections without teacher backup tools",()=>{
+ assert.match(gs,/const user = auth_\(data\), isTeacher = \["teacher", "admin"\]/);
+ assert.match(gs,/if \(!isTeacher && user\.role !== "student"\)/);
+ assert.match(gs,/if \(\["teacher", "admin", "student"\]\.indexOf\(user\.role\) === -1\)/);
+ assert.match(page,/isStudent=!!student/);
+ assert.match(page,/Подключите своё облако для личного хранения/);
+ assert.match(page,/isTeacher\?'<button class="btn" data-backup=/);
+ assert.ok(app.includes('(page === "teacher-storage" || page === "my-storage")'));
+ assert.match(app,/isTeacher\|\|!!window\.state\.student/);
+ assert.match(html,/href="#\/my-storage"/);
+});
+test("iOS users get honest iCloud Files guidance without fake Apple OAuth",()=>{
+ assert.match(page,/Apple не предоставляет сторонним сайтам обычное OAuth-подключение/);
+ assert.match(page,/Сохранить в Файлы/);
+ assert.match(setup,/iCloud Drive/);
+ assert.doesNotMatch(gs,/icloud: \{/);
+});
+test("Google invalid_client callback explains the exact admin OAuth repair",()=>{
+ assert.match(gs,/Google не нашёл OAuth Client ID \(401 invalid_client\)/);
+ assert.match(gs,/GOOGLE_OAUTH_CLIENT_ID/);
+ assert.match(setup,/The OAuth client was not found/);
 });
