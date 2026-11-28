@@ -107,6 +107,7 @@
                 <a href="#/english-listening" class="drawer-item english-drawer-item" style="display:none">🎧 Английский — аудирование (120 занятий)</a>
                 <a href="#/machining-lab" class="drawer-item">🛠️ Расчёт режимов резания</a>
             </details>
+            <a href="#/messages" class="drawer-item" id="menuMessages">✉️ Сообщения</a>
             <a href="#/shop" class="drawer-item">🛒 Магазин</a>
             <a href="#/rating" class="drawer-item">📈 Доска почёта</a>
             <a href="#/games" class="drawer-item">🎮 Игры</a>
@@ -265,6 +266,8 @@
      <script src="./english-vpr-engine.js?v=32"></script>
     <script src="./english-proficiency-lab.js?v=5"></script>
     <script src="./course-announcements.js?v=4"></script>
+    <link rel="stylesheet" href="./messages.css?v=1">
+    <script src="./messages.js?v=1"></script>
     <script src="./access.js?v=8"></script>
     <script src="./account.js?v=3"></script>
     <script src="./workbook-editorial.js?v=9"></script>
@@ -300,7 +303,7 @@
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function () {
-                navigator.serviceWorker.register('./service-worker.js?v=453', {updateViaCache: 'none'}).catch(function () {});
+                navigator.serviceWorker.register('./service-worker.js?v=454', {updateViaCache: 'none'}).catch(function () {});
             });
         }
     </script>
