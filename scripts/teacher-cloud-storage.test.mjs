@@ -202,7 +202,7 @@ test("students can see and manage their own cloud connections without teacher ba
  assert.match(gs,/const user = auth_\(data\), isTeacher = \["teacher", "admin"\]/);
  assert.match(gs,/if \(!isTeacher && user\.role !== "student"\)/);
  assert.match(gs,/if \(\["teacher", "admin", "student"\]\.indexOf\(user\.role\) === -1\)/);
- assert.match(page,/var isStudent=!!student/);
+ assert.match(page,/isStudent=!!student/);
  assert.match(page,/Подключите своё облако для личного хранения/);
  assert.match(page,/isTeacher\?'<button class="btn" data-backup=/);
  assert.ok(app.includes('(page === "teacher-storage" || page === "my-storage")'));
