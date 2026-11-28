@@ -7,8 +7,8 @@ const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8"
 test("lecture editor accepts several files including ZIP alongside video", () => {
   const editor = read("course-admin.js");
   assert.match(editor, /id="lectureFileInput"[^>]*multiple/);
-  assert.match(editor, /\\.zip/);
-  assert.match(editor, /for\\s*\\(const file of files\\)/);
+  assert.match(editor, /\.zip/);
+  assert.match(editor, /for\s*\(const file of files\)/);
   assert.match(editor, /uploadCourseVideoChunk/);
   assert.match(editor, /uploadCourseFile/);
 });
