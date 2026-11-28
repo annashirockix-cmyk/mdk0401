@@ -25,8 +25,8 @@ test("lecture view renders a visible inline video player and separate download c
 
 test("server accepts ZIP archives but keeps the private course-file path and size limit", () => {
   const code = read("Code.gs");
-  assert.match(code, /application\\/zip/);
-  assert.match(code, /application\\/x-zip-compressed/);
+  assert.match(code, /application\/zip/);
+  assert.match(code, /application\/x-zip-compressed/);
   assert.match(code, /Содержимое файла не похоже на ZIP-архив/);
   assert.match(code, /bytes\.length > 3500000/);
   assert.match(code, /assertPortalPrivateFile_\(file, folder/);
