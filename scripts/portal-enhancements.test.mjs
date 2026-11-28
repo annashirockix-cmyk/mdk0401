@@ -1942,7 +1942,7 @@ test("course editor shows contextual accessible help for lecture files, storage 
   const help = read("course-editor-help.js");
   const worker = read("service-worker.js");
   assert.match(html, /course-editor-help\.js\?v=1/);
-  assert.match(worker, /portal-cache-v453/);
+  assert.match(worker, /portal-cache-v454/);
   assert.match(worker, /\.\/course-editor-help\.js/);
   for (const id of ["lectureBody","lectureFileInput","courseFileStorage","courseFileInput","examQuestionType","examQuestionOptions","examQuestionCorrect","examQuestionExtra","examQuestionTolerance","examFileInput"]) {
     assert.ok(help.includes(id+":"), "missing contextual help for "+id);
