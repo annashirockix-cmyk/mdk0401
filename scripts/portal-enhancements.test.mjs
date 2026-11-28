@@ -1964,12 +1964,12 @@ test("private course messages are authenticated and scoped to course participant
   for (const action of ["getMessageContacts", "getMessages", "sendMessage"]) assert.ok(api.includes(action+":"));
   for (const action of ["getmessagescontacts", "getmessages", "sendmessage"]) assert.ok(server.includes('case "'+action+'"'));
   assert.match(server, /function messagePairAllowed_/);
-  assert.match(server, /hasCourseAccess_\\(sender, courseId\\)/);
-  assert.match(server, /hasCourseAccess_\\(recipient, courseId\\)/);
+  assert.match(server, /hasCourseAccess_\(sender, courseId\)/);
+  assert.match(server, /hasCourseAccess_\(recipient, courseId\)/);
   assert.match(server, /Сообщение не должно превышать 4000 символов/);
   assert.match(server, /LockService\\.getScriptLock\\(\\)/);
   assert.match(ui, /getMessageContacts/);
   assert.match(ui, /textContent/);
   assert.match(sw, /portal-cache-v454/);
-  assert.match(sw, /\\.\\/messages\\.js/);
+  assert.match(sw, /\.\/messages\.js/);
 });
