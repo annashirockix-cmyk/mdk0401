@@ -5770,7 +5770,7 @@ function diagnoseCloudOAuthSetup() {
     "Таблица портала: " + (report.portalSpreadsheetAccess.ok ? "OK — " : "ОШИБКА — ") + report.portalSpreadsheetAccess.detail,
     report.cloudProject
   ];
-  Logger.log(lines.join("\\n"));
+  Logger.log(lines.join("\n"));
   console.log(JSON.stringify(report, null, 2));
   return report;
 }
