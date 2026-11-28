@@ -1942,7 +1942,7 @@ test("course editor shows contextual accessible help for lecture files, storage 
   const help = read("course-editor-help.js");
   const worker = read("service-worker.js");
   assert.match(html, /course-editor-help\.js\?v=1/);
-  assert.match(worker, /portal-cache-v456/);
+  assert.match(worker, /portal-cache-v457/);
   assert.match(worker, /\.\/course-editor-help\.js/);
   for (const id of ["lectureBody","lectureFileInput","courseFileStorage","courseFileInput","examQuestionType","examQuestionOptions","examQuestionCorrect","examQuestionExtra","examQuestionTolerance","examFileInput"]) {
     assert.ok(help.includes(id+":"), "missing contextual help for "+id);
@@ -1972,6 +1972,6 @@ test("private course messages are authenticated and scoped to course participant
   assert.match(app, /notification\.type==="message".*#\/messages/s);
   assert.match(server, /"message", "Новое сообщение".*user\.email/);
   assert.match(ui, /textContent/);
-  assert.match(sw, /portal-cache-v456/);
+  assert.match(sw, /portal-cache-v457/);
   assert.match(sw, /\.\/messages\.js/);
 });
