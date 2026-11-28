@@ -5455,7 +5455,7 @@ function getTeacherCloudStorage_(data) {
     let token = null;
     try { token = raw ? JSON.parse(raw) : null; } catch (e) {}
     const clientIdFormatOk = key !== "google" || !id || /\.apps\.googleusercontent\.com$/i.test(id);
-    result[key] = { name: cfg.name, configured: !!(id && secret), clientIdFormatOk: clientIdFormatOk,
+    result[key] = { name: cfg.name, configured: !!(id && secret && clientIdFormatOk), clientIdFormatOk: clientIdFormatOk,
       configurationMessage: key === "google" && id && !clientIdFormatOk ? "Google Client ID должен оканчиваться на .apps.googleusercontent.com." : "",
       connected: !!(token && token.refreshToken), expiresAt: token && token.expiresAt ? token.expiresAt : null };
   });
