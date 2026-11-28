@@ -986,7 +986,7 @@ test("English VPR chooser checks server bank availability and imports only missi
   assert.ok(engine.includes("Импортировать отсутствующие варианты"));
   assert.ok(engine.includes("Уже существующие банки не будут перезаписаны"));
   assert.ok(html.includes("english-vpr-engine.js?v=32"));
-  assert.match(html, /service-worker\\.js\\?v=\\d+/);
+  assert.match(html, /service-worker\.js\?v=\d+/);
   assert.match(sw, /portal-cache-v\d+/);
 });
 
