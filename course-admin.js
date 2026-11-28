@@ -479,7 +479,7 @@
           }else{
             if(!/^(pdf|doc|docx|zip)$/i.test(ext))throw new Error(file.name+": формат не поддерживается. Выберите PDF, DOC, DOCX, ZIP или видео.");
             if(file.size>3500000)throw new Error(file.name+": размер больше 3,5 МБ. Для ZIP-архивов пока действует тот же лимит.");
-            const mime=file.type||({pdf:"application/pdf",doc:"application/msword",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",zip:"application/zip"}[ext.toLowerCase()]||"");
+            const mime=({pdf:"application/pdf",doc:"application/msword",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",zip:"application/zip"}[ext.toLowerCase()]||file.type||"");
             const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||""));reader.onerror=()=>reject(new Error("Не удалось прочитать файл "+file.name));reader.readAsDataURL(file);});
             const result=await window.API.uploadCourseFile(courseSel.value,topicId,file.name,file.name,dataUrl,lectureId,lectureStorageSel&&lectureStorageSel.value||"portal");
             if(!result||!result.success)throw new Error(result&&result.error||"Не удалось прикрепить "+file.name+".");
