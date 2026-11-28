@@ -3406,7 +3406,7 @@ function getCourseFile_(data) {
   const bytes = blob.getBytes();
   if (bytes.length > 3500000) throw new Error("Файл превышает допустимый размер для защищённой загрузки.");
   const mime = String(blob.getContentType() || payload.mimeType || "");
-  if (["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"].indexOf(mime) < 0) throw new Error("Тип файла не поддерживается.");
+  if (["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/zip"].indexOf(mime) < 0) throw new Error("Тип файла не поддерживается.");
   return { success: true, fileName: String(payload.fileName || blob.getName() || "material"), mimeType: mime, data: Utilities.base64Encode(bytes), size: bytes.length };
 }
 
