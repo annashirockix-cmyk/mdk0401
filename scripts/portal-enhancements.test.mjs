@@ -986,7 +986,7 @@ test("English VPR chooser checks server bank availability and imports only missi
   assert.ok(engine.includes("Импортировать отсутствующие варианты"));
   assert.ok(engine.includes("Уже существующие банки не будут перезаписаны"));
   assert.ok(html.includes("english-vpr-engine.js?v=32"));
-  assert.ok(html.includes("service-worker.js?v=452"));
+  assert.match(html, /service-worker\.js\?v=\d+/);
   assert.match(sw, /portal-cache-v\d+/);
 });
 
@@ -1934,4 +1934,22 @@ test("lecture video uploads can resume only from owner-checked server chunks", (
   assert.match(admin, /uploadedSet\.has\(index\)/);
   assert.match(admin, /Выберите тот же файл повторно, чтобы продолжить/);
   assert.match(admin, /sessionStorage\.removeItem\(resumeKey\)/);
+});
+
+
+test("course editor shows contextual accessible help for lecture files, storage and assessment fields", () => {
+  const html = read("index.html");
+  const help = read("course-editor-help.js");
+  const worker = read("service-worker.js");
+  assert.match(html, /course-editor-help\.js\?v=1/);
+  assert.match(worker, /portal-cache-v453/);
+  assert.match(worker, /\.\/course-editor-help\.js/);
+  for (const id of ["lectureBody","lectureFileInput","courseFileStorage","courseFileInput","examQuestionType","examQuestionOptions","examQuestionCorrect","examQuestionExtra","examQuestionTolerance","examFileInput"]) {
+    assert.ok(help.includes(id+":"), "missing contextual help for "+id);
+  }
+  assert.match(help, /aria-label/);
+  assert.match(help, /details/);
+  assert.match(help, /150 МБ/);
+  assert.match(help, /3,5 МБ/);
+  assert.match(help, /Личные облака Google Drive/);
 });

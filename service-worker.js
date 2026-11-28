@@ -1,5 +1,5 @@
 // sw.js / service-worker.js
-const CACHE_NAME = 'portal-cache-v452'; // Обновление подсказок хранилищ в редакторе лекций.
+const CACHE_NAME = 'portal-cache-v453'; // Контекстные подсказки редактора учебного курса.
 
 const STATIC_ASSETS = [
   './',
@@ -141,6 +141,7 @@ const STATIC_ASSETS = [
   './extra.js',
   './portal-final.js',
   './course-admin.js',
+  './course-editor-help.js',
   './webinars.js',
   './webinars.css',
   './teacher-storage.js',
