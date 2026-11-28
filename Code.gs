@@ -53,7 +53,7 @@ const HEADERS = {
   EnglishExamVariantsBank: ["ExamId", "CourseNo", "CourseId", "Track", "Semester", "VariantId", "BlueprintId", "VariantJSON", "Active", "UpdatedAt", "UpdatedBy"],
   EnglishExamAttempts: ["AttemptId", "StudentEmail", "StudentName", "Group", "CourseId", "ExamId", "VariantId", "Status", "StartedAt", "DeadlineAt", "SubmittedAt", "AttemptJSON", "ResponsesJSON", "ResultJSON", "UpdatedAt"],
   ActivityLog: ["Id", "Email", "Name", "Group", "Role", "CourseId", "Route", "PageTitle", "CreatedAt", "ClientAt", "EventType", "Details"],
-  Webinars: ["WebinarId", "CourseId", "Title", "Description", "StartsAt", "RoomName", "Status", "CreatedBy", "CreatedAt"],
+  Webinars: ["WebinarId", "CourseId", "Title", "Description", "StartsAt", "RoomName", "Status", "CreatedBy", "CreatedAt", "Provider", "JoinUrl"],
   WebinarAttendance: ["WebinarId", "Email", "Name", "Event", "FirstJoinedAt", "LastLeftAt", "UpdatedAt"],
   TeacherCloudBackups: ["BackupId", "OwnerEmail", "Provider", "FileRef", "FileName", "CreatedAt", "ItemCount", "CourseCount", "FormatVersion"]
 };
@@ -3415,7 +3415,7 @@ function webinarRows_(){
   const sh=webinars_(),values=sh.getDataRange().getValues(),map=headerMap_(sh),rows=[];
   for(let i=1;i<values.length;i++){
     const row=values[i],id=String(row[map.WebinarId]||"");if(!id)continue;
-    rows.push({id:id,courseId:normalizeCourseId_(row[map.CourseId]||""),title:String(row[map.Title]||""),description:String(row[map.Description]||""),startsAt:String(row[map.StartsAt]||""),roomName:String(row[map.RoomName]||""),status:String(row[map.Status]||"draft"),createdBy:email_(row[map.CreatedBy]||""),createdAt:String(row[map.CreatedAt]||"")});
+    rows.push({id:id,courseId:normalizeCourseId_(row[map.CourseId]||""),title:String(row[map.Title]||""),description:String(row[map.Description]||""),startsAt:String(row[map.StartsAt]||""),roomName:String(row[map.RoomName]||""),status:String(row[map.Status]||"draft"),createdBy:email_(row[map.CreatedBy]||""),createdAt:String(row[map.CreatedAt]||""),provider:String(row[map.Provider]||"jitsi"),joinUrl:String(row[map.JoinUrl]||"")});
   }
   return rows;
 }
@@ -3443,15 +3443,25 @@ function createWebinar_(data){
   if(!startsAt||isNaN(start.getTime()))throw new Error("Укажите корректную дату и время.");
   if(start.getTime()<Date.now()-86400000)throw new Error("Нельзя запланировать вебинар в прошлом.");
   const status=String(data.status||"draft")==="published"?"published":"draft";
+  const provider=String(data.provider||"jitsi").toLowerCase();
+  const allowedProviders=["jitsi","telemost","vk","mts","other"];
+  if(allowedProviders.indexOf(provider)<0)throw new Error("Выбрана неизвестная площадка видеосвязи.");
+  const joinUrl=String(data.joinUrl||"").trim();
+  if(provider!=="jitsi"){
+    if(!/^https:\/\/[a-z0-9.-]+(?::\d+)?(?:\/[^\s]*)?$/i.test(joinUrl))throw new Error("Укажите полную ссылку HTTPS на созданную видеовстречу.");
+    const host=(joinUrl.match(/^https:\/\/([^/:?#]+)/i)||[])[1]||"";
+    const hostOk=provider==="telemost"?/(^|\.)telemost\.yandex\.(ru|com)$|(^|\.)telemost\.ru$/i.test(host):provider==="vk"?/(^|\.)(calls\.vk\.com|vk\.ru|vk\.com)$/i.test(host):provider==="mts"?/(^|\.)(mts-link\.ru|mts-link\.com|webinar\.ru)$/i.test(host):true;
+    if(!hostOk)throw new Error("Домен ссылки не соответствует выбранной площадке. Проверьте ссылку или выберите «Другая площадка».");
+  }
   const id=Utilities.getUuid(),room="portal-"+Utilities.getUuid().replace(/-/g,"");
   const sh=webinars_();
-  sh.appendRow([id,courseId,title,String(data.description||"").slice(0,1000),start.toISOString(),room,status,user.email,new Date().toISOString()]);
+  sh.appendRow([id,courseId,title,String(data.description||"").slice(0,1000),start.toISOString(),room,status,user.email,new Date().toISOString(),provider,joinUrl]);
   return {success:true,id:id};
 }
 function webinarById_(id){
   const sh=webinars_(),values=sh.getDataRange().getValues(),map=headerMap_(sh);
   for(let i=1;i<values.length;i++)if(String(values[i][map.WebinarId]||"")===String(id||"")){
-    const row=values[i];return {row:i+1,id:String(row[map.WebinarId]),courseId:normalizeCourseId_(row[map.CourseId]||""),title:String(row[map.Title]||""),description:String(row[map.Description]||""),startsAt:String(row[map.StartsAt]||""),roomName:String(row[map.RoomName]||""),status:String(row[map.Status]||"draft"),createdBy:email_(row[map.CreatedBy]||"")};
+    const row=values[i];return {row:i+1,id:String(row[map.WebinarId]),courseId:normalizeCourseId_(row[map.CourseId]||""),title:String(row[map.Title]||""),description:String(row[map.Description]||""),startsAt:String(row[map.StartsAt]||""),roomName:String(row[map.RoomName]||""),status:String(row[map.Status]||"draft"),createdBy:email_(row[map.CreatedBy]||""),provider:String(row[map.Provider]||"jitsi"),joinUrl:String(row[map.JoinUrl]||"")};
   }
   return null;
 }
@@ -3472,6 +3482,11 @@ function joinWebinar_(data){
   if(!hasCourseAccess_(user,w.courseId))throw new Error("У вас нет доступа к этой дисциплине.");
   const isHost=user.role==="admin"||(user.role==="teacher"&&w.createdBy===user.email);
   if(user.role==="teacher"&&w.createdBy!==user.email&&!hasCourseAccess_(user,w.courseId))throw new Error("Нет прав ведущего.");
+  if(w.provider&&w.provider!=="jitsi"){
+    if(!w.joinUrl)throw new Error("Для этого вебинара не сохранена ссылка внешней площадки. Обратитесь к преподавателю.");
+    const labels={telemost:"Яндекс Телемост",vk:"VK Звонки",mts:"МТС Линк",other:"Внешняя площадка"};
+    return {success:true,id:w.id,title:w.title,provider:w.provider,providerLabel:labels[w.provider]||"Внешняя площадка",external:true,joinUrl:w.joinUrl,isHost:isHost,displayName:user.name||user.email};
+  }
   const props=PropertiesService.getScriptProperties();
   const configuredDomain=String(props.getProperty("JITSI_DOMAIN")||"").replace(/^https?:\/\//,"").replace(/\/.*$/,"");
   const allowDemo=String(props.getProperty("JITSI_ALLOW_INSECURE_DEMO")||"").toLowerCase()==="true";

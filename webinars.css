@@ -4,3 +4,5 @@
 .webinar-record-note{font-size:12px;color:#fbbf24;line-height:1.4;margin-left:10px}.webinar-room-foot .webinar-record-note{max-width:420px}@media(max-width:650px){.webinar-room-foot .webinar-record-note{margin:0;width:100%}}
 
 .webinar-attendance-panel{width:100%;margin-top:12px;padding:12px;border-top:1px solid var(--border);font-size:12px;color:var(--text)}.webinar-attendance-panel h4{margin:0 0 8px;font-size:13px}.webinar-attendance-list{display:grid;gap:8px}.webinar-attendance-row{display:grid;grid-template-columns:1fr;gap:3px;padding:8px;border-radius:8px;background:var(--bg)}.webinar-attendance-row span{color:var(--muted)}
+
+.webinar-external-room{padding:22px;border-top:1px solid var(--border);background:var(--card-soft)}.webinar-external-room p{color:var(--muted);margin:0 0 16px}.webinar-form-grid label small{font-size:11px;color:var(--muted);line-height:1.4}.webinar-form-grid [hidden]{display:none!important}
