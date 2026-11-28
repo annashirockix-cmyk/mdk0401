@@ -1957,9 +1957,9 @@ test("course editor shows contextual accessible help for lecture files, storage 
 
 test("private course messages are authenticated and scoped to course participants", () => {
   const html = read("index.html"), api = read("api.js"), app = read("app.js"), server = read("Code.gs"), ui = read("messages.js"), sw = read("service-worker.js");
-  assert.match(html, /href="#\\/messages"/);
-  assert.match(html, /messages\\.js\\?v=1/);
-  assert.match(html, /messages\\.css\\?v=1/);
+  assert.ok(html.includes('href="#/messages"'));
+  assert.match(html, /messages\.js\?v=1/);
+  assert.match(html, /messages\.css\?v=1/);
   assert.match(app, /page === "messages".*renderMessagesPage/);
   for (const action of ["getMessageContacts", "getMessages", "sendMessage"]) assert.ok(api.includes(action+":"));
   for (const action of ["getmessagescontacts", "getmessages", "sendmessage"]) assert.ok(server.includes('case "'+action+'"'));
@@ -1967,9 +1967,9 @@ test("private course messages are authenticated and scoped to course participant
   assert.match(server, /hasCourseAccess_\(sender, courseId\)/);
   assert.match(server, /hasCourseAccess_\(recipient, courseId\)/);
   assert.match(server, /Сообщение не должно превышать 4000 символов/);
-  assert.match(server, /LockService\\.getScriptLock\\(\\)/);
+  assert.match(server, /LockService\.getScriptLock\(\)/);
   assert.match(ui, /getMessageContacts/);
-  assert.match(app, /notification\.type==="message".*#\\/messages/s);
+  assert.match(app, /notification\.type==="message".*#\/messages/s);
   assert.match(server, /"message", "Новое сообщение".*user\.email/);
   assert.match(ui, /textContent/);
   assert.match(sw, /portal-cache-v454/);
