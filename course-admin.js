@@ -436,7 +436,7 @@
       button.disabled=true;let completed=0;
       try{
         for(const file of files){
-          const ext=(file.name.match(/\\.([^.]+)$/)||[])[1]||"",isVideo=/^(mp4|webm|mov)$/i.test(ext);
+          const ext=(file.name.match(/\.([^.]+)$/)||[])[1]||"",isVideo=/^(mp4|webm|mov)$/i.test(ext);
           status.textContent="Файл "+(completed+1)+" из "+files.length+": "+file.name;
           if(isVideo){
             if(file.size>150*1024*1024)throw new Error(file.name+": видео больше 150 МБ.");
