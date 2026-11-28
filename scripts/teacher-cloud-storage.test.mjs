@@ -50,7 +50,8 @@ test("course editor exposes connected personal drives for both topic and lecture
  assert.match(api,/uploadCourseFile:function\(courseId,topicId,title,fileName,dataUrl,lectureId,storageProvider\)/);
  assert.match(page,/getTeacherCloudStorage/);
  assert.match(courseAdmin,/courseFileStorage/);
- assert.match(courseAdmin,/uploadCourseFile\(courseSel\.value,topicId,file\.name,file\.name,dataUrl,lectureId,lectureStorageSel/);\n assert.match(courseAdmin,/id="lectureFileStorage"/);
+ assert.match(courseAdmin,/uploadCourseFile\(courseSel\.value,topicId,file\.name,file\.name,dataUrl,lectureId,lectureStorageSel/);
+ assert.match(courseAdmin,/id="lectureFileStorage"/);
 });
 
 test("cloud files are removed with their material and prevent unsafe disconnect",()=>{
@@ -174,7 +175,8 @@ test("large lecture videos upload in private chunks and stream through access-ch
 
 test("lecture attachment UI and setup docs distinguish cloud documents from portal-hosted videos",()=>{
  assert.match(courseAdmin,/Видео MP4, WEBM и MOV — до 150 МБ; загружаются частями только в закрытое хранилище портала/);
- assert.match(courseAdmin,/Хранилище для документов к темам и лекциям/);\n assert.match(courseAdmin,/Сохранить документ в/);
+ assert.match(courseAdmin,/Хранилище для документов к темам и лекциям/);
+ assert.match(courseAdmin,/Сохранить документ в/);
  assert.match(setup,/Видео MP4, WEBM и MOV \(до 150 МБ\) пока загружаются частями в закрытое хранилище Google Drive портала/);
  assert.match(setup,/Восстановление доступно через кнопку «Проверить и восстановить»/);
 });
