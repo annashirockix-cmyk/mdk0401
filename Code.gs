@@ -5709,3 +5709,68 @@ function disconnectTeacherCloudStorage_(data) {
   PropertiesService.getScriptProperties().deleteProperty(teacherCloudTokenKey_(user.email, provider.key));
   return { success: true };
 }
+
+/**
+ * Безопасная диагностика OAuth и базовых разрешений учебного портала.
+ * Запускается владельцем проекта вручную из редактора Apps Script.
+ * Ничего не изменяет и никогда не выводит Client Secret или токены.
+ */
+function diagnoseCloudOAuthSetup() {
+  const props = PropertiesService.getScriptProperties();
+  const clientId = String(props.getProperty("GOOGLE_OAUTH_CLIENT_ID") || "").trim();
+  const clientSecret = String(props.getProperty("GOOGLE_OAUTH_CLIENT_SECRET") || "").trim();
+  const isPlaceholder = function(value) {
+    return !value || /действительн|соответствующ|вставьте|укажите|пример|placeholder|your[_ -]|client secret/i.test(value);
+  };
+  const deploymentUrl = String(ScriptApp.getService().getUrl() || "");
+  const redirectUri = deploymentUrl
+    ? deploymentUrl + (deploymentUrl.indexOf("?") >= 0 ? "&" : "?") + "action=cloudOAuthCallback"
+    : "";
+  const report = {
+    title: "Диагностика облачных хранилищ учебного портала",
+    checkedAt: new Date().toISOString(),
+    scriptId: ScriptApp.getScriptId(),
+    deploymentUrl: deploymentUrl || "Веб-приложение ещё не развёрнуто",
+    googleOAuth: {
+      clientIdPresent: !!clientId && !isPlaceholder(clientId),
+      clientIdFormatValid: !!clientId && !isPlaceholder(clientId) && /\.apps\.googleusercontent\.com$/i.test(clientId),
+      clientSecretPresent: !!clientSecret && !isPlaceholder(clientSecret),
+      readyForOAuthAttempt: !!clientId && !isPlaceholder(clientId) && /\.apps\.googleusercontent\.com$/i.test(clientId) && !!clientSecret && !isPlaceholder(clientSecret)
+    },
+    redirectUri: redirectUri || "Недоступен: сначала разверните веб-приложение",
+    googleDriveAccess: { ok: false, detail: "" },
+    portalSpreadsheetAccess: { ok: false, detail: "" },
+    cloudProject: "Статус проекта GCP нельзя надёжно определить из среды выполнения Apps Script. Проверьте «Настройки проекта»: сейчас в интерфейсе указан проект «по умолчанию»."
+  };
+
+  try {
+    const root = DriveApp.getRootFolder();
+    report.googleDriveAccess = { ok: true, detail: "DriveApp доступен; корневая папка: " + root.getName() };
+  } catch (error) {
+    report.googleDriveAccess = { ok: false, detail: String(error && error.message || error) };
+  }
+
+  try {
+    const spreadsheet = SpreadsheetApp.openById(CFG.SPREADSHEET_ID);
+    report.portalSpreadsheetAccess = { ok: true, detail: "Таблица доступна: " + spreadsheet.getName() };
+  } catch (error) {
+    report.portalSpreadsheetAccess = { ok: false, detail: String(error && error.message || error) };
+  }
+
+  const lines = [
+    report.title,
+    "Время проверки: " + report.checkedAt,
+    "Script ID: " + report.scriptId,
+    "URL развертывания: " + report.deploymentUrl,
+    "GOOGLE_OAUTH_CLIENT_ID: " + (report.googleOAuth.clientIdFormatValid ? "формат корректен" : report.googleOAuth.clientIdPresent ? "значение есть, но формат не похож на Client ID Google" : "не задано или оставлен текст-пояснение"),
+    "GOOGLE_OAUTH_CLIENT_SECRET: " + (report.googleOAuth.clientSecretPresent ? "значение задано (сам секрет скрыт)" : "не задано или оставлен текст-пояснение"),
+    "OAuth готов к пробному подключению: " + (report.googleOAuth.readyForOAuthAttempt ? "да" : "нет"),
+    "Redirect URI: " + (report.redirectUri || "недоступен"),
+    "Google Drive: " + (report.googleDriveAccess.ok ? "OK — " : "ОШИБКА — ") + report.googleDriveAccess.detail,
+    "Таблица портала: " + (report.portalSpreadsheetAccess.ok ? "OK — " : "ОШИБКА — ") + report.portalSpreadsheetAccess.detail,
+    report.cloudProject
+  ];
+  Logger.log(lines.join("\\n"));
+  console.log(JSON.stringify(report, null, 2));
+  return report;
+}
