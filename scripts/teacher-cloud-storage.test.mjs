@@ -178,3 +178,18 @@ test("lecture attachment UI and setup docs distinguish cloud documents from port
  assert.match(setup,/Видео MP4, WEBM и MOV \(до 150 МБ\) пока загружаются частями в закрытое хранилище Google Drive портала/);
  assert.match(setup,/Восстановление доступно через кнопку «Проверить и восстановить»/);
 });
+
+
+test("Apps Script manifest declares Drive authorization and an owner-run authorization check",()=>{
+ const manifest=JSON.parse(fs.readFileSync(new URL("../appsscript.json",import.meta.url),"utf8"));
+ assert.ok(manifest.oauthScopes.includes("https://www.googleapis.com/auth/drive"));
+ assert.ok(manifest.oauthScopes.includes("https://www.googleapis.com/auth/spreadsheets"));
+ assert.ok(manifest.oauthScopes.includes("https://www.googleapis.com/auth/script.external_request"));
+ assert.match(gs,/function authorizePortalDriveAccess\(\)/);
+ assert.match(gs,/const folder = courseFileFolder_\(\)/);
+});
+test("lecture attachment has its own personal-cloud selector",()=>{
+ assert.match(courseAdmin,/id="lectureFileStorage"/);
+ assert.match(courseAdmin,/lectureStorageSel&&lectureStorageSel\.value\|\|"portal"/);
+ assert.match(courseAdmin,/\[storageSel,lectureStorageSel\]/);
+});
