@@ -925,7 +925,7 @@ window.renderTopicPage = function(courseId, topicId, activeTab) {
                         var lectureFilesBox = document.createElement("section"); lectureFilesBox.style.cssText = "margin:0 20px 16px;padding:12px;border:1px solid var(--border);border-radius:9px;background:var(--card-soft);";
                         var lectureFilesTitle = document.createElement("b"); lectureFilesTitle.textContent = "📎 Материалы лекции"; lectureFilesBox.appendChild(lectureFilesTitle);
                         lectureFiles.forEach(function(fileItem) {
-                            var isVideo = /^video\\//i.test(String(fileItem.mimeType || "")) && /^coursevideo:/.test(String(fileItem.fileRef || ""));
+                            var isVideo = /^video\//i.test(String(fileItem.mimeType || "")) && /^coursevideo:/.test(String(fileItem.fileRef || ""));
                             var row = document.createElement("div"); row.style.cssText = "margin-top:12px;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--card);";
                             var fileName = document.createElement("div"); fileName.style.cssText = "font-weight:600;margin-bottom:8px;"; fileName.textContent = (isVideo ? "🎬 " : "📎 ") + String(fileItem.title || fileItem.fileName || "Учебный материал");
                             row.appendChild(fileName);
