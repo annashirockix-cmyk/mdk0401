@@ -2,8 +2,8 @@
 (function(){
   const $=id=>document.getElementById(id);
   const exec=(cmd,value)=>{if(!window.__lectureEditor)return;window.__lectureEditor.focus();document.execCommand(cmd,false,value||null);sync();};
-  let editor=null,source=null,activeTab="home";
-  function sync(){if(source&&editor)source.value=editor.innerHTML;}
+  let editor=null,source=null,activeTab="home",nativeValue=null;
+  function sync(){if(source&&editor&&nativeValue)nativeValue.set.call(source,editor.innerHTML);}
   function button(label,title,fn,extra){return '<button type="button" class="ler-btn '+(extra||'')+'" title="'+title.replace(/"/g,"&quot;")+'">'+label+'</button>';}
   function activateTab(tab){
     activeTab=tab;
@@ -100,7 +100,7 @@
   function enhance(){
     const old=$("lectureBody");if(!old||old.dataset.wordRibbon==="1")return;
     source=old;
-    const nativeValue=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value");
+    nativeValue=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value");
     if(nativeValue)Object.defineProperty(source,"value",{configurable:true,get:()=>nativeValue.get.call(source),set:v=>{nativeValue.set.call(source,v);if(editor)editor.innerHTML=String(v||"");}});
     const wrap=document.createElement("section");wrap.className="lecture-word-editor";
     const ribbon=document.createElement("div");ribbon.className="ler-ribbon";

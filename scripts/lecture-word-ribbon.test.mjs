@@ -20,7 +20,8 @@ test("lecture editor supports font, color, tables, images and headings", () => {
 test("the editor preserves the existing lectureBody value contract for loading and saving", () => {
   assert.match(js, /Object\.defineProperty\(editor,"value"/);
   assert.match(js, /Object\.defineProperty\(source,"value"/);
-  assert.match(js, /source\.value=editor\.innerHTML/);
+  assert.match(js, /nativeValue\.set\.call\(source,editor\.innerHTML\)/);
+  assert.doesNotMatch(js, /function sync\(\)\{if\(source&&editor\)source\.value=editor\.innerHTML/);
   assert.match(js, /editor\.innerHTML=String\(v\|\|""\)/);
 });
 
