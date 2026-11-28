@@ -203,7 +203,7 @@ test("students can see and manage their own cloud connections without teacher ba
  assert.match(page,/var isStudent=!!student/);
  assert.match(page,/Подключите своё облако для личного хранения/);
  assert.match(page,/isTeacher\?'<button class="btn" data-backup=/);
- assert.match(app,"(page === \"teacher-storage\" || page === \"my-storage\")");
+ assert.ok(app.includes('(page === "teacher-storage" || page === "my-storage")'));
  assert.match(app,/isTeacher\|\|!!window\.state\.student/);
  assert.match(html,/href="#\/my-storage"/);
 });
