@@ -1951,5 +1951,5 @@ test("course editor shows contextual accessible help for lecture files, storage 
   assert.match(help, /details/);
   assert.match(help, /150 МБ/);
   assert.match(help, /3,5 МБ/);
-  assert.match(help, /Личные Google Drive/);
+  assert.match(help, /Личные облака Google Drive/);
 });
