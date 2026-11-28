@@ -3154,6 +3154,13 @@ function importEnglishTeacherMaterials_(data) {
   } finally { lock.releaseLock(); }
 }
 
+// Run this once manually from the Apps Script editor as the deployment owner.
+// It prompts for the Drive permission and verifies that the portal's private folder is available.
+function authorizePortalDriveAccess() {
+  const folder = courseFileFolder_();
+  return "Доступ к Google Drive подтверждён. Папка: " + folder.getName();
+}
+
 function courseFileFolder_() {
   const props = PropertiesService.getScriptProperties();
   const saved = props.getProperty("COURSE_DOCUMENT_FOLDER_ID");
