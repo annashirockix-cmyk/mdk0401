@@ -1969,6 +1969,8 @@ test("private course messages are authenticated and scoped to course participant
   assert.match(server, /Сообщение не должно превышать 4000 символов/);
   assert.match(server, /LockService\\.getScriptLock\\(\\)/);
   assert.match(ui, /getMessageContacts/);
+  assert.match(app, /notification\.type==="message".*#\\/messages/s);
+  assert.match(server, /"message", "Новое сообщение".*user\.email/);
   assert.match(ui, /textContent/);
   assert.match(sw, /portal-cache-v454/);
   assert.match(sw, /\.\/messages\.js/);
