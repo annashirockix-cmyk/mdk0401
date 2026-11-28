@@ -233,8 +233,8 @@ test("Apps Script includes a safe manual cloud OAuth diagnostic without exposing
 });
 
 test("teacher cloud backup includes validated ZIP attachments and restores their extension",()=>{
- assert.match(gs,/application\\/zip/);
- assert.match(gs,/signature\\.slice\\(0, 2\\) !== "PK"/);
- assert.match(gs,/application\\/zip" \\? "\\.zip"/);
- assert.match(gs,/pdf\\|doc\\|docx\\|zip/);
+ assert.ok(gs.includes('application/zip'));
+ assert.ok(gs.includes('signature.slice(0, 2) !== "PK"'));
+ assert.ok(gs.includes('application/zip" ? ".zip"'));
+ assert.ok(gs.includes('pdf|doc|docx|zip'));
 });
