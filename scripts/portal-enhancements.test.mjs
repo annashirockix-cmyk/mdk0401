@@ -1899,7 +1899,7 @@ test("registration requires surname and first name and group matching is case- a
   assert.ok(normalizerStart >= 0 && normalizerEnd > normalizerStart);
   const sandbox = {};
   vm.runInNewContext(backend.slice(normalizerStart, normalizerEnd) + ";this.normalizeGroupName_=normalizeGroupName_;", sandbox);
-  assert.equal(sandbox.normalizeGroupName_("  мк- 21 – а  "), "МК- 21 - А");
+  assert.equal(sandbox.normalizeGroupName_("  мк- 21 – а  "), "МК-21-А");
   assert.equal(sandbox.normalizeGroupName_("Мк—21 А"), "МК-21 А");
   assert.match(backend, /if \(!surname \|\| !firstName\)/);
   assert.match(backend, /Name: fullName/);
