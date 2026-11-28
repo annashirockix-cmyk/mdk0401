@@ -81,8 +81,8 @@ test("lecture attachments are linked to a saved lecture in the same course and t
   assert.match(backend, /const lectureId = String\(data\.lectureId \|\| ""\)\.trim\(\)/);
   assert.match(backend, /String\(row\[3\] \|\| ""\) === "lecture"/);
   assert.match(backend, /size: bytes\.length, lectureId: lectureId/);
-  assert.match(editor, /id="lectureFileInput"/);
-  assert.match(editor, /uploadCourseFile\(courseSel\.value,topicId,file\.name,file\.name,dataUrl,lectureId,storageSel/);
+  assert.match(editor, /id="lectureFileInput"/);\n  assert.match(editor, /id="lectureFileStorage"/);
+  assert.match(editor, /uploadCourseFile\(courseSel\.value,topicId,file\.name,file\.name,dataUrl,lectureId,lectureStorageSel/);
   assert.match(app, /String\(item\.lectureId \|\| ""\) === String\(lec\.id \|\| ""\)/);
   assert.match(app, /API\.getCourseFile\(fileItem\.id, fileItem\.fileRef\)/);
 });
