@@ -14,7 +14,7 @@ test("webinar API routes are exposed through the authenticated API client",()=>{
 });
 
 test("webinar records use dedicated schedule and attendance sheets",()=>{
- assert.match(gs,/Webinars: \["WebinarId", "CourseId", "Title", "Description", "StartsAt", "RoomName", "Status", "CreatedBy", "CreatedAt"\]/);
+ assert.match(gs,/Webinars: \["WebinarId", "CourseId", "Title", "Description", "StartsAt", "RoomName", "Status", "CreatedBy", "CreatedAt", "Provider", "JoinUrl"\]/);
  assert.match(gs,/WebinarAttendance: \["WebinarId", "Email", "Name", "Event", "FirstJoinedAt", "LastLeftAt", "UpdatedAt"\]/);
 });
 
@@ -97,4 +97,14 @@ test("concurrent webinar attendance upserts are serialized to prevent duplicate 
  assert.ok(handler.includes("lock.waitLock(10000)"));
  assert.ok(handler.includes("lock.releaseLock()"));
  assert.ok(handler.includes("finally"));
+});
+
+test("webinars support external video platforms through validated HTTPS invitation links",()=>{
+ assert.match(gs,/Provider", "JoinUrl/);
+ assert.match(gs,/allowedProviders=\["jitsi","telemost","vk","mts","other"\]/);
+ assert.match(gs,/https:\\\/\\\//);
+ assert.match(gs,/external:true,joinUrl:w\.joinUrl/);
+ for(const name of ["Яндекс Телемост","VK Звонки","МТС Линк","Другая площадка"])assert.ok(js.includes(name));
+ assert.ok(js.includes("webinarJoinUrl"));
+ assert.ok(js.includes("target=\"_blank\""));
 });
