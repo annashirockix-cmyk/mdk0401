@@ -42,6 +42,7 @@ const HEADERS = {
   AssignmentSubmissionHistory: ["Id", "AssignmentId", "SubmissionId", "StudentEmail", "StudentName", "Group", "Answer", "SubmittedAt", "AttemptNo", "Grade", "Feedback", "ReviewedBy", "ReviewedAt", "Status", "AttachmentsJSON"],
   AssignmentFiles: ["Id", "AssignmentId", "StudentEmail", "DriveFileId", "FileName", "MimeType", "Size", "Status", "SubmissionId", "AttemptNo", "CreatedAt"],
   Notifications: ["Id", "RecipientEmail", "Type", "Title", "Message", "CourseId", "RelatedId", "CreatedAt", "ReadAt"],
+  Messages: ["Id", "CourseId", "SenderEmail", "RecipientEmail", "Body", "CreatedAt", "ReadAt"],
   ProctorEvents: ["Id", "StudentEmail", "StudentName", "Group", "CourseId", "TestId", "AttemptNo", "EventType", "Page", "ClientTime", "ServerTime", "Details", "ViolationNo", "Action", "PenaltyPoints"],
   AttemptAudit: ["Id", "EventType", "ActorEmail", "StudentEmail", "StudentName", "Group", "CourseId", "TestId", "TestTitle", "ExtraAttempts", "AttemptNo", "Grade", "Score", "MaxScore", "Percent", "CreatedAt", "PreviousGrade", "PreviousFeedback", "Feedback"],
   QuestionBank: ["CourseId", "BankId", "QuestionId", "QuestionJSON", "UpdatedAt", "UpdatedBy"],
@@ -200,6 +201,9 @@ function handleRequest_(e) {
       case "discardassignmentattachments": result = discardAssignmentAttachments_(data); break;
       case "gradeassignment": result = gradeAssignment_(data); break;
       case "gradewrittenresult": result = gradeWrittenResult_(data); break;
+      case "getmessagescontacts": result = getMessageContacts_(data); break;
+      case "getmessages": result = getMessages_(data); break;
+      case "sendmessage": result = sendMessage_(data); break;
       case "getnotifications": result = getNotifications_(data); break;
       case "marknotificationread": result = markNotificationRead_(data); break;
       case "markallnotificationsread": result = markAllNotificationsRead_(data); break;
@@ -1165,6 +1169,78 @@ function saveTutoringLink_(data) {
   const link={url:url,title:title||"Запись на дополнительные занятия",description:description,visible:visible&&!!url,audienceType:audienceType,audienceValue:audienceType==="all"?"":audienceValue.slice(0,200)};
   writeSetting_(tutoringSettingKey_(teacher.email),JSON.stringify(link),teacher.email);
   return {success:true,link:link};
+}
+
+
+/* ---------- Private course messaging ---------- */
+function messages_() { return ensureSheet_("Messages"); }
+function messagePairAllowed_(sender, recipient, courseId) {
+  if (!sender || !recipient || sender.email === recipient.email) return false;
+  if (sender.role === "admin" || recipient.role === "admin") return sender.role === "admin" || recipient.role === "admin";
+  if (!hasCourseAccess_(sender, courseId) || !hasCourseAccess_(recipient, courseId)) return false;
+  return (sender.role === "student" && recipient.role === "teacher") || (sender.role === "teacher" && recipient.role === "student");
+}
+function getMessageContacts_(data) {
+  const user = auth_(data), courseId = String(data.courseId || "").trim();
+  if (!courseId) throw new Error("Выберите дисциплину.");
+  if (user.role !== "admin" && !hasCourseAccess_(user, courseId)) throw new Error("Нет доступа к этой дисциплине.");
+  if (["student", "teacher", "admin"].indexOf(user.role) < 0) throw new Error("Роль не может использовать сообщения.");
+  const sh = users_(), last = sh.getLastRow(), headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), map = {};
+  headers.forEach(function (h, i) { map[h] = i; });
+  const rows = last > 1 ? sh.getRange(2, 1, last - 1, Math.min(sh.getLastColumn(), 7)).getValues() : [];
+  const contacts = [];
+  rows.forEach(function (r) {
+    const email = email_(r[map.Email]), role = String(r[map.Role] || "student").toLowerCase();
+    if (!email || email === user.email) return;
+    const target = { email: email, role: role, courses: String(r[map.Courses] || "") };
+    if (!hasCourseAccess_(target, courseId)) return;
+    const allowed = user.role === "student" ? role === "teacher" : user.role === "teacher" ? role === "student" : ["student", "teacher"].indexOf(role) >= 0;
+    if (allowed) contacts.push({ email: email, name: String(r[map.Name] || email), group: String(r[map.Group] || ""), role: role });
+  });
+  const unreadBySender = {}, ms = messages_(), mv = ms.getDataRange().getValues(), mm = headerMap_(ms);
+  for (let i = 1; i < mv.length; i++) {
+    const row = mv[i];
+    if (String(row[mm.CourseId] || "") === courseId && email_(row[mm.RecipientEmail]) === user.email && !row[mm.ReadAt]) {
+      const sender = email_(row[mm.SenderEmail]); unreadBySender[sender] = (unreadBySender[sender] || 0) + 1;
+    }
+  }
+  contacts.forEach(function (contact) { contact.unread = unreadBySender[contact.email] || 0; });
+  contacts.sort(function (a, b) { return a.name.localeCompare(b.name, "ru"); });
+  return { success: true, contacts: contacts };
+}
+function getMessages_(data) {
+  const user = auth_(data), courseId = String(data.courseId || "").trim(), contactEmail = email_(data.contactEmail);
+  if (!courseId || !contactEmail) throw new Error("Выберите собеседника и дисциплину.");
+  const contact = userByEmail_(contactEmail);
+  if (!contact || !messagePairAllowed_(user, contact, courseId)) throw new Error("Нет доступа к этой переписке.");
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const sh = messages_(), values = sh.getDataRange().getValues(), m = headerMap_(sh), items = [];
+    for (let i = 1; i < values.length; i++) {
+      const row = values[i], sender = email_(row[m.SenderEmail]), recipient = email_(row[m.RecipientEmail]);
+      if (String(row[m.CourseId] || "") !== courseId) continue;
+      if (!((sender === user.email && recipient === contactEmail) || (sender === contactEmail && recipient === user.email))) continue;
+      if (recipient === user.email && !row[m.ReadAt]) sh.getRange(i + 1, m.ReadAt + 1).setValue(new Date().toISOString());
+      items.push({ id: String(row[m.Id] || ""), senderEmail: sender, body: String(row[m.Body] || ""), createdAt: String(row[m.CreatedAt] || ""), isMine: sender === user.email });
+    }
+    items.sort(function (a, b) { return String(a.createdAt).localeCompare(String(b.createdAt)); });
+    return { success: true, messages: items.slice(-150) };
+  } finally { lock.releaseLock(); }
+}
+function sendMessage_(data) {
+  const user = auth_(data), courseId = String(data.courseId || "").trim(), recipientEmail = email_(data.recipientEmail), body = String(data.body || "").trim();
+  if (!courseId || !recipientEmail) throw new Error("Выберите дисциплину и собеседника.");
+  if (!body) throw new Error("Введите текст сообщения.");
+  if (body.length > 4000) throw new Error("Сообщение не должно превышать 4000 символов.");
+  const recipient = userByEmail_(recipientEmail);
+  if (!recipient || !messagePairAllowed_(user, recipient, courseId)) throw new Error("Нельзя отправить сообщение этому пользователю по выбранной дисциплине.");
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const now = new Date().toISOString(), id = Utilities.getUuid();
+    appendMappedRecord_(messages_(), { Id: id, CourseId: courseId, SenderEmail: user.email, RecipientEmail: recipientEmail, Body: body, CreatedAt: now, ReadAt: "" });
+    createNotification_(recipientEmail, "message", "Новое сообщение", user.name + ": " + body.slice(0, 180), courseId, id);
+    return { success: true, id: id, createdAt: now };
+  } finally { lock.releaseLock(); }
 }
 
 /* ---------- In-app notifications ---------- */
