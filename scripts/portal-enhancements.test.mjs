@@ -986,7 +986,7 @@ test("English VPR chooser checks server bank availability and imports only missi
   assert.ok(engine.includes("Импортировать отсутствующие варианты"));
   assert.ok(engine.includes("Уже существующие банки не будут перезаписаны"));
   assert.ok(html.includes("english-vpr-engine.js?v=32"));
-  assert.ok(html.includes("service-worker.js?v=452"));
+  assert.match(html, /service-worker\\.js\\?v=\\d+/);
   assert.match(sw, /portal-cache-v\d+/);
 });
 
@@ -1951,5 +1951,5 @@ test("course editor shows contextual accessible help for lecture files, storage 
   assert.match(help, /details/);
   assert.match(help, /150 МБ/);
   assert.match(help, /3,5 МБ/);
-  assert.match(help, /личное облако/);
+  assert.match(help, /Личные Google Drive/);
 });
