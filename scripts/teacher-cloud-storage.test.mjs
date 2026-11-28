@@ -220,3 +220,14 @@ test("Google invalid_client callback explains the exact admin OAuth repair",()=>
  assert.match(gs,/GOOGLE_OAUTH_CLIENT_ID/);
  assert.match(setup,/The OAuth client was not found/);
 });
+
+test("Apps Script includes a safe manual cloud OAuth diagnostic without exposing secrets",()=>{
+ assert.match(gs,/function diagnoseCloudOAuthSetup\(\)/);
+ assert.match(gs,/GOOGLE_OAUTH_CLIENT_ID/);
+ assert.match(gs,/GOOGLE_OAUTH_CLIENT_SECRET/);
+ assert.match(gs,/\.apps\\\.googleusercontent\\\.com/);
+ assert.match(gs,/action=cloudOAuthCallback/);
+ assert.match(gs,/DriveApp\.getRootFolder\(\)/);
+ assert.match(gs,/SpreadsheetApp\.openById\(CFG\.SPREADSHEET_ID\)/);
+ assert.match(gs,/сам секрет скрыт/);
+});
