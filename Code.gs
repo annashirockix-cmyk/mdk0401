@@ -1238,7 +1238,7 @@ function sendMessage_(data) {
   try {
     const now = new Date().toISOString(), id = Utilities.getUuid();
     appendMappedRecord_(messages_(), { Id: id, CourseId: courseId, SenderEmail: user.email, RecipientEmail: recipientEmail, Body: body, CreatedAt: now, ReadAt: "" });
-    createNotification_(recipientEmail, "message", "Новое сообщение", user.name + ": " + body.slice(0, 180), courseId, id);
+    createNotification_(recipientEmail, "message", "Новое сообщение", user.name + ": " + body.slice(0, 180), courseId, user.email);
     return { success: true, id: id, createdAt: now };
   } finally { lock.releaseLock(); }
 }
