@@ -923,18 +923,26 @@ window.renderTopicPage = function(courseId, topicId, activeTab) {
                     var lectureFiles = (window.customContent && window.customContent.files || []).filter(function(item) { return String(item.mdkId || item.courseId || "") === String(courseId) && String(item.topicId || "") === String(topicId) && String(item.lectureId || "") === String(lec.id || ""); });
                     if (lectureFiles.length) {
                         var lectureFilesBox = document.createElement("section"); lectureFilesBox.style.cssText = "margin:0 20px 16px;padding:12px;border:1px solid var(--border);border-radius:9px;background:var(--card-soft);";
-                        var lectureFilesTitle = document.createElement("b"); lectureFilesTitle.textContent = "📎 Файлы к этой лекции"; lectureFilesBox.appendChild(lectureFilesTitle);
+                        var lectureFilesTitle = document.createElement("b"); lectureFilesTitle.textContent = "📎 Материалы лекции"; lectureFilesBox.appendChild(lectureFilesTitle);
                         lectureFiles.forEach(function(fileItem) {
-                            var isVideo = /^video\//i.test(String(fileItem.mimeType || "")) && /^coursevideo:/.test(String(fileItem.fileRef || ""));
-                            var fileButton = document.createElement("button"); fileButton.type = "button"; fileButton.className = "btn ghost"; fileButton.style.cssText = "display:flex;margin-top:8px;justify-content:flex-start;text-align:left;"; fileButton.textContent = (isVideo ? "🎬 " : "📄 ") + String(fileItem.title || fileItem.fileName || "Учебный файл") + " · " + String(fileItem.fileName || "");
-                            fileButton.addEventListener("click", async function() {
-                                fileButton.disabled = true; var oldText = fileButton.textContent;
-                                try {
-                                    if (isVideo) {
-                                        var chunkCount = Number(fileItem.chunkCount || 0), parts = [];
+                            var isVideo = /^video\\//i.test(String(fileItem.mimeType || "")) && /^coursevideo:/.test(String(fileItem.fileRef || ""));
+                            var row = document.createElement("div"); row.style.cssText = "margin-top:12px;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--card);";
+                            var fileName = document.createElement("div"); fileName.style.cssText = "font-weight:600;margin-bottom:8px;"; fileName.textContent = (isVideo ? "🎬 " : "📎 ") + String(fileItem.title || fileItem.fileName || "Учебный материал");
+                            row.appendChild(fileName);
+                            if (isVideo) {
+                                var player = document.createElement("video"); player.controls = true; player.playsInline = true; player.preload = "none"; player.setAttribute("aria-label", "Видеоурок: " + String(fileItem.fileName || fileItem.title || ""));
+                                player.style.cssText = "display:block;width:100%;max-height:520px;min-height:180px;border-radius:10px;background:#000;";
+                                row.appendChild(player);
+                                var hint = document.createElement("p"); hint.style.cssText = "font-size:13px;color:var(--muted);margin:8px 0;"; hint.textContent = "Плеер готов. Нажмите кнопку ниже, чтобы загрузить видео для просмотра.";
+                                row.appendChild(hint);
+                                var loadButton = document.createElement("button"); loadButton.type = "button"; loadButton.className = "btn ghost"; loadButton.textContent = "▶ Загрузить видео в плеер";
+                                loadButton.addEventListener("click", async function() {
+                                    loadButton.disabled = true; var parts = [];
+                                    try {
+                                        var chunkCount = Number(fileItem.chunkCount || 0);
                                         if (!chunkCount || chunkCount > 160) throw new Error("Некорректное количество частей видео.");
                                         for (var partIndex = 0; partIndex < chunkCount; partIndex++) {
-                                            fileButton.textContent = "Загружаем видео… " + Math.round((partIndex + 1) / chunkCount * 100) + "%";
+                                            loadButton.textContent = "Загружаем видео… " + Math.round((partIndex + 1) / chunkCount * 100) + "%";
                                             var partResult = await window.API.getCourseVideoChunk(fileItem.id, fileItem.fileRef, partIndex);
                                             if (!partResult || !partResult.success || !partResult.data) throw new Error(partResult && partResult.error || "Не удалось получить часть видео №" + (partIndex + 1));
                                             var partBinary = atob(partResult.data), partBytes = new Uint8Array(partBinary.length);
@@ -942,25 +950,35 @@ window.renderTopicPage = function(courseId, topicId, activeTab) {
                                             parts.push(partBytes);
                                         }
                                         var videoBlob = new Blob(parts, { type: fileItem.mimeType || "video/mp4" }), videoUrl = URL.createObjectURL(videoBlob);
-                                        var player = document.createElement("video"); player.controls = true; player.playsInline = true; player.preload = "metadata"; player.src = videoUrl;
-                                        player.style.cssText = "display:block;width:100%;max-height:520px;margin-top:12px;border-radius:10px;background:#000;";
-                                        var previous = fileButton.nextElementSibling; if (previous && previous.tagName === "VIDEO") { try { URL.revokeObjectURL(previous.src); } catch (e) {} previous.remove(); }
-                                        fileButton.insertAdjacentElement("afterend", player);
-                                        fileButton.textContent = "🎬 " + String(fileItem.title || fileItem.fileName || "Видеолекция") + " · готово к просмотру";
-                                    } else {
-                                        fileButton.textContent = "Загрузка файла…";
+                                        if (player.dataset.objectUrl) URL.revokeObjectURL(player.dataset.objectUrl);
+                                        player.dataset.objectUrl = videoUrl; player.src = videoUrl; player.load();
+                                        hint.textContent = "Видео загружено. Нажмите ▶ на плеере для просмотра.";
+                                        loadButton.textContent = "↻ Загрузить видео повторно"; loadButton.disabled = false;
+                                    } catch (error) {
+                                        hint.textContent = "Не удалось загрузить видео: " + (error.message || "повторите попытку");
+                                        loadButton.textContent = "Повторить загрузку видео"; loadButton.disabled = false;
+                                    }
+                                });
+                                row.appendChild(loadButton);
+                            } else {
+                                var downloadButton = document.createElement("button"); downloadButton.type = "button"; downloadButton.className = "btn ghost"; downloadButton.textContent = "⬇ Скачать " + String(fileItem.fileName || "файл");
+                                downloadButton.addEventListener("click", async function() {
+                                    downloadButton.disabled = true; downloadButton.textContent = "Загружаем файл…";
+                                    try {
                                         var result = await window.API.getCourseFile(fileItem.id, fileItem.fileRef);
                                         if (!result || !result.success || !result.data) throw new Error(result && result.error || "Не удалось получить файл.");
                                         var binary = atob(result.data), bytes = new Uint8Array(binary.length);
                                         for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
                                         var blob = new Blob([bytes], { type: result.mimeType || "application/octet-stream" }), url = URL.createObjectURL(blob), anchor = document.createElement("a");
-                                        anchor.href = url; anchor.download = result.fileName || "учебный-материал"; document.body.appendChild(anchor); anchor.click(); anchor.remove(); setTimeout(function() { URL.revokeObjectURL(url); }, 60000);
-                                        fileButton.textContent = oldText;
-                                    }
-                                } catch (error) { fileButton.textContent = "Ошибка: " + (error.message || "повторите попытку"); }
-                                finally { fileButton.disabled = false; }
-                            });
-                            lectureFilesBox.appendChild(fileButton);
+                                        anchor.href = url; anchor.download = result.fileName || "учебный-материал"; document.body.appendChild(anchor); anchor.click(); anchor.remove();
+                                        setTimeout(function() { URL.revokeObjectURL(url); }, 60000);
+                                        downloadButton.textContent = "⬇ Скачать ещё раз";
+                                    } catch (error) { downloadButton.textContent = "Ошибка: " + (error.message || "повторите попытку"); }
+                                    finally { downloadButton.disabled = false; }
+                                });
+                                row.appendChild(downloadButton);
+                            }
+                            lectureFilesBox.appendChild(row);
                         });
                         details.appendChild(lectureFilesBox);
                     }
