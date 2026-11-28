@@ -13,7 +13,8 @@ test("teacher cloud storage supports four allowlisted providers and app-folder s
  assert.match(gs,/drive\.file/);assert.match(gs,/disk\.app_folder/);assert.match(gs,/Files\.ReadWrite\.AppFolder/);assert.match(gs,/files\.content\.write/);
 });
 test("cloud OAuth requires a teacher session and short-lived one-time state",()=>{
- assert.match(gs,/auth_\(data\)[\s\S]*?Подключать личные хранилища могут только вошедшие пользователи/);\n assert.match(gs,/\["teacher", "admin", "student"\]/);
+ assert.match(gs,/auth_\(data\)[\s\S]*?Подключать личные хранилища могут только вошедшие пользователи/);
+ assert.match(gs,/\["teacher", "admin", "student"\]/);
  assert.match(gs,/TEACHER_CLOUD_STATE_/);assert.match(gs,/10 \* 60 \* 1000/);assert.match(gs,/props\.deleteProperty\(stateKey\)/);
 });
 test("cloud tokens stay server-side and are never returned by status API",()=>{
@@ -23,7 +24,8 @@ test("cloud tokens stay server-side and are never returned by status API",()=>{
 test("teacher storage page and API are wired into the portal",()=>{
  assert.match(api,/getTeacherCloudStorage/);assert.match(api,/beginTeacherCloudOAuth/);assert.match(api,/disconnectTeacherCloudStorage/);
  assert.match(html,/teacher-storage\.js/);assert.match(html,/teacher-storage\.css/);assert.match(html,/#\/my-storage/);
- assert.match(page,/Google Drive/);assert.match(page,/Яндекс Диск/);assert.match(page,/OneDrive/);assert.match(page,/Dropbox/);\n assert.match(page,/iCloud Drive/);assert.match(page,/Обзор/);
+ assert.match(page,/Google Drive/);assert.match(page,/Яндекс Диск/);assert.match(page,/OneDrive/);assert.match(page,/Dropbox/);
+ assert.match(page,/iCloud Drive/);assert.match(page,/Обзор/);
 });
 
 test("OAuth redirect URI reaches Apps Script callback and provider is resolved from one-time state",()=>{
