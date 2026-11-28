@@ -68,6 +68,7 @@ window.updateMenuVisibility = function() {
         var el = document.getElementById(id);
         if (el) el.style.display = displayStyle;
     });
+    var messagesLink=document.getElementById("menuMessages"); if(messagesLink)messagesLink.style.display=(currentState.student||currentState.staff)?"flex":"none";
     var adminLink = document.querySelector('.drawer-item[href="#/admin"]');
     if (adminLink) adminLink.style.display = window.state.staff && window.state.staff.role === "admin" ? "flex" : "none";
     var accessLink=document.querySelector('.drawer-item[href="#/access"]'); if(accessLink) accessLink.style.display=isTeacher?"flex":"none";
@@ -1730,6 +1731,7 @@ window.router = function() {
         } else { window.renderTrainingListPage(); }
         return; 
     }
+    if (page === "messages" && window.renderMessagesPage) { window.renderMessagesPage(parts[1] || ""); return; }
     if (page === "grades") { window.renderStudentGradesPage(); return; }
     if (page === "journal") { window.renderTeacherJournalPage(); return; }
     if (page === "teacher-dashboard" && window.renderTeacherDashboard) { window.renderTeacherDashboard(); return; }
