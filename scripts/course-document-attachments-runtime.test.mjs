@@ -7,7 +7,7 @@ const backend = readFileSync(new URL("../Code.gs", import.meta.url), "utf8");
 
 function createRuntime() {
   const contentRows = [], files = new Map(), properties = new Map();
-  let fileNo = 0, privateFolder = false, published = false;
+  let fileNo = 0, contentNo = 0, privateFolder = false, published = false;
   const folder = {
     getId: () => "course-folder",
     getSharingAccess: () => privateFolder ? "PRIVATE" : "ANYONE",
@@ -78,7 +78,7 @@ function createRuntime() {
     getDataRange: () => ({ getValues: () => [[], ...contentRows.map(row => row.slice())] })
   });
   sandbox.saveCustomContent_ = data => {
-    const id = "course-content-1";
+    const id = "course-content-" + (++contentNo);
     contentRows.push([id, data.mdkId, data.topicId, data.type, data.title, JSON.stringify({
       fileRef: data.fileRef, fileName: data.fileName, mimeType: data.mimeType, size: data.size
     })]);
@@ -116,6 +116,24 @@ test("course attachments require an editor, private storage and a published cour
   assert.equal(Buffer.from(downloaded.data, "base64").toString(), bytes.toString());
   assert.throws(() => api.getCourseFile_({ ...request, token: "outsider" }), /доступа/);
   assert.throws(() => api.getCourseFile_({ ...request, fileRef: "coursefile:someone-elses-id" }), /не совпадает/);
+  const zipBytes = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00, 0x00, 0x00]);
+  const zipPayload = {
+    courseId: "07.01", topicId: "topic-1", title: "Практика в архиве",
+    fileName: "practice.zip",
+    dataUrl: "data:application/zip;base64," + zipBytes.toString("base64")
+  };
+  const zipUploaded = api.uploadCourseFile_({ ...zipPayload, token: "teacher" });
+  assert.equal(zipUploaded.success, true);
+  assert.equal(zipUploaded.fileName, "practice.zip");
+  assert.equal(zipUploaded.mimeType, "application/zip");
+  const zipFileRef = "coursefile:" + [...r.files.keys()][1];
+  const zipDownloaded = api.getCourseFile_({ token: "student", itemId: zipUploaded.id, fileRef: zipFileRef });
+  assert.equal(zipDownloaded.mimeType, "application/zip");
+  assert.deepEqual(Buffer.from(zipDownloaded.data, "base64"), zipBytes);
+  assert.throws(() => api.uploadCourseFile_({
+    ...zipPayload, token: "teacher", dataUrl: "data:application/zip;base64," + Buffer.from("not zip").toString("base64")
+  }), /не похоже на ZIP/);
+
   const foreign = { getId: () => "foreign-file", isTrashed: () => false, getSharingAccess: () => "PRIVATE",
     getParents: () => { let used = false; return {hasNext: () => !used, next: () => { used = true; return {getId: () => "another-folder"}; }}; },
     getDescription: () => "Учебный материал. Дисциплина: 07.01. Тема: topic-1." };

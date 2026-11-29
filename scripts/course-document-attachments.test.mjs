@@ -23,6 +23,7 @@ test("course documents are uploaded only by an editor and stored in a private Dr
   assert.match(source, /application\/pdf/);
   assert.match(source, /application\/msword/);
   assert.match(source, /openxmlformats-officedocument\.wordprocessingml\.document/);
+  assert.ok(source.includes("application/zip"));
   assert.match(source, /%PDF-/);
   assert.match(source, /PK/);
   assert.match(source, /namedExtension\.toLowerCase\(\) !== extension/);
