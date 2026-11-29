@@ -1,0 +1,238 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const backend = readFileSync(new URL("../Code.gs", import.meta.url), "utf8");
+
+function makeIterator(items) {
+  let index = 0;
+  return {
+    hasNext: () => index < items.length,
+    next: () => items[index++]
+  };
+}
+
+function createVideoRuntime() {
+  const folders = new Map();
+  const properties = new Map();
+  const rows = [
+    ["lecture-1", "07.01", "topic-1", "lecture", "Видеоурок", "{}", "teacher@example.test", ""]
+  ];
+  let folderCounter = 0;
+  let recordCounter = 0;
+  let published = false;
+
+  function makeFolder(id, parent = null) {
+    const files = [];
+    const folder = {
+      id,
+      parent,
+      description: "",
+      private: id === "course-root",
+      trashed: false,
+      getId() { return this.id; },
+      isTrashed() { return this.trashed; },
+      getSharingAccess() { return this.private ? "PRIVATE" : "ANYONE"; },
+      setSharing(access, permission) { this.private = access === "PRIVATE" && permission === "NONE"; },
+      setDescription(value) { this.description = value; },
+      getDescription() { return this.description; },
+      getParents() { return makeIterator(this.parent ? [this.parent] : []); },
+      createFolder(name) {
+        const child = makeFolder("video-folder-" + (++folderCounter), this);
+        child.name = name;
+        folders.set(child.id, child);
+        return child;
+      },
+      createFile(blob) {
+        const file = {
+          name: blob.name,
+          bytes: Array.from(blob.getBytes()),
+          trashed: false,
+          getName() { return this.name; },
+          getSize() { return this.bytes.length; },
+          getBlob() {
+            const bytes = this.bytes.slice();
+            return { getBytes: () => bytes };
+          },
+          setTrashed(value) { this.trashed = !!value; },
+          isTrashed() { return this.trashed; }
+        };
+        files.push(file);
+        return file;
+      },
+      getFiles() { return makeIterator(files.filter(file => !file.trashed)); },
+      getFilesByName(name) { return makeIterator(files.filter(file => !file.trashed && file.name === name)); },
+      setTrashed(value) { this.trashed = !!value; }
+    };
+    return folder;
+  }
+
+  const root = makeFolder("course-root");
+  folders.set(root.id, root);
+
+  const sandbox = {
+    console,
+    Utilities: {
+      getUuid: () => "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+      base64Decode: value => Array.from(Buffer.from(value, "base64")),
+      base64Encode: value => Buffer.from(value).toString("base64"),
+      newBlob: (bytes, mime, name) => ({
+        name,
+        mime,
+        getBytes() { return Array.from(bytes); },
+        getContentType() { return mime; }
+      })
+    },
+    PropertiesService: {
+      getScriptProperties: () => ({
+        getProperty: key => properties.get(key) || null,
+        setProperty: (key, value) => properties.set(key, value),
+        deleteProperty: key => properties.delete(key)
+      })
+    },
+    DriveApp: {
+      Access: { PRIVATE: "PRIVATE" },
+      Permission: { NONE: "NONE" },
+      getFolderById: id => {
+        const folder = folders.get(id);
+        if (!folder || folder.trashed) throw new Error("Папка не найдена");
+        return folder;
+      }
+    }
+  };
+
+  vm.createContext(sandbox);
+  new vm.Script(backend, { filename: "Code.gs" }).runInContext(sandbox);
+
+  const users = {
+    teacher: { email: "teacher@example.test", role: "teacher", courses: "07.01" },
+    student: { email: "student@example.test", role: "student", courses: "07.01" },
+    outsider: { email: "outsider@example.test", role: "student", courses: "MAT" }
+  };
+  sandbox.auth_ = data => {
+    const user = users[data?.token];
+    if (!user) throw new Error("Требуется авторизация.");
+    return user;
+  };
+  sandbox.email_ = value => String(value || "").trim().toLowerCase();
+  sandbox.normalizeCourseId_ = value => String(value || "").trim();
+  sandbox.editor_ = (data, courseId) => {
+    const user = sandbox.auth_(data);
+    if (user.role !== "teacher" || !user.courses.split(",").includes(courseId)) {
+      throw new Error("Нет прав преподавателя.");
+    }
+    return user;
+  };
+  sandbox.courseFileFolder_ = () => root;
+  sandbox.content_ = () => ({
+    getDataRange: () => ({ getValues: () => [[], ...rows.map(row => row.slice())] })
+  });
+  sandbox.hasCourseAccess_ = (user, courseId) => user.courses.split(",").includes(courseId);
+  sandbox.customContentIsOpen_ = () => published;
+  sandbox.assertPortalPrivateFolder_ = (folder, parent, descriptionPrefix) => {
+    if (!folder || folder.isTrashed()) throw new Error("Папка удалена.");
+    if (!folder.private || !parent.private) throw new Error("Хранилище не является приватным.");
+    if (folder.parent !== parent) throw new Error("Папка находится вне закрытого хранилища.");
+    if (descriptionPrefix && !folder.getDescription().startsWith(descriptionPrefix)) {
+      throw new Error("Папка не принадлежит этой записи.");
+    }
+    return folder;
+  };
+  sandbox.saveCustomContent_ = data => {
+    const id = "video-record-" + (++recordCounter);
+    const payload = { ...data };
+    ["token", "action", "id", "mdkId", "courseId", "topicId", "type", "title"].forEach(key => delete payload[key]);
+    rows.push([id, data.mdkId, data.topicId, data.type, data.title, JSON.stringify(payload), "teacher@example.test", ""]);
+    return { success: true, id };
+  };
+
+  return {
+    sandbox,
+    folders,
+    get published() { return published; },
+    set published(value) { published = value; }
+  };
+}
+
+test("video upload completes a private MP4 round-trip and student playback retrieves intact chunks", () => {
+  const runtime = createVideoRuntime();
+  const api = runtime.sandbox;
+  const bytes = Buffer.from("0000ftypisom0000sample-video-data");
+  const started = api.startCourseVideoUpload_({
+    token: "teacher",
+    courseId: "07.01",
+    topicId: "topic-1",
+    lectureId: "lecture-1",
+    fileName: "lesson.mp4",
+    mimeType: "video/mp4",
+    size: bytes.length
+  });
+
+  assert.equal(started.success, true);
+  assert.equal(started.chunkCount, 1);
+
+  const uploaded = api.uploadCourseVideoChunk_({
+    token: "teacher",
+    uploadId: started.uploadId,
+    index: 0,
+    chunkBase64: bytes.toString("base64")
+  });
+  assert.equal(uploaded.success, true);
+  assert.equal(uploaded.receivedBytes, bytes.length);
+
+  const finished = api.finishCourseVideoUpload_({
+    token: "teacher",
+    uploadId: started.uploadId
+  });
+  assert.equal(finished.success, true);
+  assert.equal(finished.fileName, "lesson.mp4");
+  assert.equal(finished.chunkCount, 1);
+
+  const record = api.content_().getDataRange().getValues().find(row => row[0] === finished.id);
+  const payload = JSON.parse(record[5]);
+  assert.equal(payload.chunkSize, 1024 * 1024);
+  assert.equal(payload.chunkCount, 1);
+  assert.match(payload.fileRef, /^coursevideo:/);
+
+  const fileRef = payload.fileRef;
+  const folderId = fileRef.slice("coursevideo:".length);
+  assert.equal(runtime.folders.get(folderId).getSharingAccess(), "PRIVATE");
+
+  assert.throws(() => api.getCourseVideoChunk_({
+    token: "student",
+    itemId: finished.id,
+    fileRef,
+    index: 0
+  }), /закрыто преподавателем/);
+
+  runtime.published = true;
+  const chunk = api.getCourseVideoChunk_({
+    token: "student",
+    itemId: finished.id,
+    fileRef,
+    index: 0
+  });
+  assert.equal(chunk.success, true);
+  assert.equal(chunk.mimeType, "video/mp4");
+  assert.equal(Buffer.from(chunk.data, "base64").toString(), bytes.toString());
+
+  assert.throws(() => api.getCourseVideoChunk_({
+    token: "outsider",
+    itemId: finished.id,
+    fileRef,
+    index: 0
+  }), /доступа/);
+  assert.throws(() => api.getCourseVideoChunk_({
+    token: "student",
+    itemId: finished.id,
+    fileRef: "coursevideo:someone-elses-folder",
+    index: 0
+  }), /не совпадает/);
+  assert.throws(() => api.getCourseVideoChunk_({
+    token: "student",
+    itemId: finished.id,
+    fileRef,
+    index: 1
+  }), /не существует/);
+});
