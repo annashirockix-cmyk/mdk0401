@@ -42,6 +42,15 @@ try {
     window.__revokedUrls = [];
     window.__objectUrls = [];
     window.__failVideo = false;
+    window.__allowVideoError = false;
+    const nativeMediaAddEventListener = HTMLMediaElement.prototype.addEventListener;
+    HTMLMediaElement.prototype.addEventListener = function(type, listener, options) {
+      if (type === "error" && this.tagName === "VIDEO") {
+        const guardedListener = function(event) { if (window.__allowVideoError) listener.call(this, event); };
+        return nativeMediaAddEventListener.call(this, type, guardedListener, options);
+      }
+      return nativeMediaAddEventListener.call(this, type, listener, options);
+    };
     window.API = {
       getCourseVideoChunk: async (id, ref, index) => {
         window.__videoCalls.push({ id, ref, index });
@@ -98,7 +107,7 @@ try {
   await page.getByText(/Не удалось загрузить видео: Тестовая ошибка выдачи части/).waitFor();
   assert.equal(await page.getByRole("button", { name: "Повторить загрузку видео" }).isEnabled(), true, "failed playback must leave a usable retry button");
   assert.equal(await player.getAttribute("src"), "blob:lecture-video-audit-2", "a failed replacement must not point the player at a partial video");
-  await page.evaluate(() => document.querySelector("video").dispatchEvent(new Event("error")));
+  await page.evaluate(() => { window.__allowVideoError = true; document.querySelector("video").dispatchEvent(new Event("error")); });
   await page.getByText(/Браузер не смог воспроизвести этот файл/).waitFor();
 
   const pdfDownloadPromise = page.waitForEvent("download");
