@@ -151,3 +151,58 @@ test("lecture uploader processes every selected attachment and reports partial s
   assert.match(source, /Успешно прикреплено \"\+completed\+\" из \"\+files\.length/);
   assert.match(source, /input\.value=\"\"/);
 });
+
+
+test("video upload enforces saved lecture, allowed formats and 150 MB limit", () => {
+  const start = backend.indexOf("function startCourseVideoUpload_(data)");
+  const end = backend.indexOf("function uploadCourseVideoChunk_(data)", start);
+  assert.ok(start >= 0 && end > start);
+  const source = backend.slice(start, end);
+  assert.match(source, /if \(!topicId \|\| !lectureId\)/);
+  assert.match(source, /size > 150 \* 1024 \* 1024/);
+  assert.match(source, /\["video\/mp4", "video\/webm", "video\/quicktime"\]/);
+  assert.ok(source.includes("if (!/") && source.includes("(mp4|webm|mov)$/i.test(name)"), "video extension allowlist must be anchored to the filename");
+  assert.match(source, /chunkSize = 1024 \* 1024/);
+  assert.match(source, /folder\.setSharing\(DriveApp\.Access\.PRIVATE, DriveApp\.Permission\.NONE\)/);
+  assert.match(source, /expiresAt: Date\.now\(\) \+ 6 \* 60 \* 60 \* 1000/);
+});
+
+test("video chunk upload validates encoded size, chunk boundaries and stored byte length", () => {
+  const start = backend.indexOf("function uploadCourseVideoChunk_(data)");
+  const end = backend.indexOf("function finishCourseVideoUpload_(data)", start);
+  assert.ok(start >= 0 && end > start);
+  const source = backend.slice(start, end);
+  assert.match(source, /index >= session\.chunkCount/);
+  assert.match(source, /chunkSize \* 4 \/ 3/);
+  assert.match(source, /bytes\.length !== expected/);
+  assert.match(source, /assertPortalPrivateFolder_/);
+  assert.match(source, /folder\.createFile\(Utilities\.newBlob\(bytes, "application\/octet-stream", fileName\)\)/);
+});
+
+test("video finalization checks all chunks, total size and media signature before saving", () => {
+  const start = backend.indexOf("function finishCourseVideoUpload_(data)");
+  const end = backend.indexOf("function getCourseVideoChunk_(data)", start);
+  assert.ok(start >= 0 && end > start);
+  const source = backend.slice(start, end);
+  assert.match(source, /if \(!part\)/);
+  assert.match(source, /bytes\.length !== expected/);
+  assert.match(source, /String\.fromCharCode\.apply\(null, sig\.slice\(4, 8\)\) === "ftyp"/);
+  assert.match(source, /sig\[0\] === 26 && sig\[1\] === 69 && sig\[2\] === 223 && sig\[3\] === 163/);
+  assert.match(source, /total !== session\.size/);
+  assert.match(source, /saveCustomContent_\(/);
+  assert.match(source, /trashCourseVideoFolder_\(folder\)/);
+});
+
+test("student video chunk endpoint checks course access, publication, exact file reference and chunk integrity", () => {
+  const start = backend.indexOf("function getCourseVideoChunk_(data)");
+  const end = backend.indexOf("function uploadCourseFile_(data)", start);
+  assert.ok(start >= 0 && end > start);
+  const source = backend.slice(start, end);
+  assert.match(source, /hasCourseAccess_\(user, courseId\)/);
+  assert.match(source, /customContentIsOpen_\(courseId, itemId/);
+  assert.match(source, /payload\.fileRef \|\| ""\) !== fileRef/);
+  assert.match(source, /index >= Number\(payload\.chunkCount \|\| 0\)/);
+  assert.match(source, /assertPortalPrivateFolder_/);
+  assert.match(source, /bytes\.length !== expected/);
+  assert.match(source, /Utilities\.base64Encode\(bytes\)/);
+});
