@@ -126,3 +126,28 @@ test("student lecture video uses authenticated chunk retrieval and a local objec
   assert.match(backend, /customContentIsOpen_\(courseId, itemId, String\(record\[2\] \|\| ""\), "file"\)/);
   assert.match(backend, /assertPortalPrivateFolder_\(DriveApp\.getFolderById\(fileRef\.slice\("coursevideo:"\.length\)\)/);
 });
+
+
+test("lecture editor offers only connected personal clouds and passes the selected provider", () => {
+  const start = editor.indexOf('const storageSel=document.getElementById("courseFileStorage")');
+  const end = editor.indexOf('let lectureId=', start);
+  assert.ok(start >= 0 && end > start);
+  const source = editor.slice(start, end);
+  assert.match(source, /getTeacherCloudStorage\(\)/);
+  assert.match(source, /provider&&provider\.connected/);
+  assert.match(source, /option\.value=pair\[0\]/);
+  assert.match(source, /\[storageSel,lectureStorageSel\]\.filter\(Boolean\)/);
+  assert.match(editor, /uploadCourseFile\(courseSel\.value,topicId,file\.name,file\.name,dataUrl,lectureId,lectureStorageSel&&lectureStorageSel\.value\|\|"portal"\)/);
+});
+
+test("lecture uploader processes every selected attachment and reports partial success", () => {
+  const start = editor.indexOf('$("uploadLectureFileBtn").onclick=async function()');
+  const end = editor.indexOf('$("uploadCourseFileBtn").onclick=', start);
+  assert.ok(start >= 0 && end > start);
+  const source = editor.slice(start, end);
+  assert.match(source, /Array\.from\(input\.files\|\|\[\]\)/);
+  assert.match(source, /for\(const file of files\)/);
+  assert.match(source, /completed\+1/);
+  assert.match(source, /Успешно прикреплено \"\+completed\+\" из \"\+files\.length/);
+  assert.match(source, /input\.value=\"\"/);
+});
