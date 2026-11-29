@@ -113,6 +113,7 @@ function createVideoRuntime() {
 
   const users = {
     teacher: { email: "teacher@example.test", role: "teacher", courses: "07.01" },
+    otherTeacher: { email: "other-teacher@example.test", role: "teacher", courses: "07.01" },
     student: { email: "student@example.test", role: "student", courses: "07.01" },
     outsider: { email: "outsider@example.test", role: "student", courses: "MAT" }
   };
@@ -207,6 +208,29 @@ test("starting a new video upload removes expired private upload sessions and fo
   assert.equal(staleFolder.isTrashed(), true, "expired temporary Drive folder should be trashed");
   assert.equal(runtime.properties.has(staleKey), false, "expired session property should be removed");
   assert.ok(runtime.properties.get("COURSE_VIDEO_UPLOAD_" + started.uploadId), "new upload session should remain available");
+});
+
+test("a teacher cannot trigger cleanup of another teacher's expired upload sessions", () => {
+  const runtime = createVideoRuntime();
+  const api = runtime.sandbox;
+  const root = runtime.folders.get("course-root");
+  const otherFolder = root.createFolder("other-teachers-expired-upload");
+  otherFolder.setSharing("PRIVATE", "NONE");
+  otherFolder.setDescription("PortalVideoUpload|other-teacher@example.test|07.01|topic-1|lecture-1");
+  const otherKey = "COURSE_VIDEO_UPLOAD_00000000-0000-4000-8000-000000000096";
+  runtime.properties.set(otherKey, JSON.stringify({
+    ownerEmail: "other-teacher@example.test", courseId: "07.01", topicId: "topic-1",
+    lectureId: "lecture-1", folderId: otherFolder.getId(), expiresAt: Date.now() - 1000
+  }));
+
+  const started = api.startCourseVideoUpload_({
+    token: "teacher", courseId: "07.01", topicId: "topic-1",
+    lectureId: "lecture-1", fileName: "fresh.mp4", mimeType: "video/mp4", size: 16
+  });
+
+  assert.equal(started.success, true);
+  assert.equal(otherFolder.isTrashed(), false, "another teacher's expired folder must remain untouched");
+  assert.ok(runtime.properties.has(otherKey), "another teacher's session metadata must remain untouched");
 });
 
 test("expired upload cleanup preserves folders whose ownership metadata does not match", () => {
