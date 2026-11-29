@@ -5,7 +5,8 @@ import { readFile } from "node:fs/promises";
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || "playwright");
 const browser = await chromium.launch({ headless: true });
-const page = await browser.newPage({ viewport: { width: 1100, height: 850 } });
+const context = await browser.newContext({ viewport: { width: 1100, height: 850 }, acceptDownloads: true });
+const page = await context.newPage();
 const bytesA = Buffer.from("video-part-one");
 const bytesB = Buffer.from("video-part-two");
 const encoded = [bytesA, bytesB].map(part => part.toString("base64"));
@@ -31,6 +32,8 @@ try {
       topics: [], lectures: [], tests: [], teacherMaterials: [],
       files: [
         { id: "video-1", mdkId: "07.01", topicId: "topic-video", lectureId: "lecture-video", fileName: "lesson.mp4", mimeType: "video/mp4", fileRef: "coursevideo:private-folder", chunkCount: 2 },
+        { id: "pdf-1", mdkId: "07.01", topicId: "topic-video", lectureId: "lecture-video", fileName: "guide.pdf", mimeType: "application/pdf", fileRef: "coursefile:pdf-ref" },
+        { id: "zip-1", mdkId: "07.01", topicId: "topic-video", lectureId: "lecture-video", fileName: "practice.zip", mimeType: "application/zip", fileRef: "coursefile:zip-ref" },
         { id: "other-lecture-video", mdkId: "07.01", topicId: "topic-video", lectureId: "another-lecture", fileName: "other.mp4", mimeType: "video/mp4", fileRef: "coursevideo:other-folder", chunkCount: 1 }
       ]
     };
@@ -44,7 +47,8 @@ try {
         window.__videoCalls.push({ id, ref, index });
         if (window.__failVideo && index === 1) return { success: false, error: "Тестовая ошибка выдачи части" };
         return { success: true, data: ${JSON.stringify(encoded)}[index], mimeType: "video/mp4" };
-      }
+      },
+      getCourseFile: async (id, ref) => ({ success: true, data: btoa(id + "|" + ref), mimeType: id === "zip-1" ? "application/zip" : "application/pdf", fileName: id === "zip-1" ? "practice.zip" : "guide.pdf" })
     };
     URL.createObjectURL = blob => {
       const url = "blob:lecture-video-audit-" + (window.__objectUrls.length + 1);
@@ -61,6 +65,8 @@ try {
 
   assert.equal(await page.locator("video[aria-label='Видеоурок: lesson.mp4']").count(), 1, "student should see the lecture video player");
   assert.equal(await page.locator("video").count(), 1, "files belonging to another lecture must not leak into this lecture");
+  assert.equal(await page.getByRole("button", { name: "⬇ Скачать guide.pdf" }).count(), 1, "PDF attachment should appear beside the video");
+  assert.equal(await page.getByRole("button", { name: "⬇ Скачать practice.zip" }).count(), 1, "ZIP attachment should appear beside the video");
   const player = page.locator("video");
   assert.equal(await player.getAttribute("preload"), "none");
   assert.equal(await player.getAttribute("controls"), "");
@@ -87,7 +93,14 @@ try {
   assert.equal(await page.getByRole("button", { name: "Повторить загрузку видео" }).isEnabled(), true, "failed playback must leave a usable retry button");
   assert.equal(await player.getAttribute("src"), "blob:lecture-video-audit-2", "a failed replacement must not point the player at a partial video");
 
-  console.log("Lecture video player browser audit passed: lecture-scoped rendering, protected chunk retrieval, Blob playback setup, URL cleanup and retry handling.");
+  const pdfDownloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "⬇ Скачать guide.pdf" }).click();
+  assert.equal((await pdfDownloadPromise).suggestedFilename(), "guide.pdf");
+  const zipDownloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "⬇ Скачать practice.zip" }).click();
+  assert.equal((await zipDownloadPromise).suggestedFilename(), "practice.zip");
+
+  console.log("Lecture video player browser audit passed: lecture-scoped rendering, multiple PDF/ZIP attachments, protected chunk retrieval, Blob playback setup, URL cleanup and retry handling.");
 } finally {
   await browser.close();
 }
