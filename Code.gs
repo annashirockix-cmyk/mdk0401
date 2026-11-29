@@ -3203,8 +3203,18 @@ function courseVideoSession_(data) {
   try { session = JSON.parse(raw); } catch (e) { throw new Error("Данные сеанса загрузки повреждены."); }
   if (email_(session.ownerEmail || "") !== user.email) throw new Error("Этот сеанс загрузки принадлежит другому преподавателю.");
   if (Number(session.expiresAt || 0) < Date.now()) {
-    props.deleteProperty(courseVideoSessionKey_(id));
-    try { trashCourseVideoFolder_(DriveApp.getFolderById(session.folderId)); } catch (e) {}
+    try {
+      const owner = email_(session.ownerEmail || "");
+      const folder = assertPortalPrivateFolder_(
+        DriveApp.getFolderById(session.folderId),
+        courseFileFolder_(),
+        "PortalVideoUpload|" + owner + "|" + session.courseId + "|" + session.topicId + "|" + session.lectureId
+      );
+      trashCourseVideoFolder_(folder);
+      props.deleteProperty(courseVideoSessionKey_(id));
+    } catch (cleanupError) {
+      // Keep metadata intact if ownership or private-storage validation fails.
+    }
     throw new Error("Время загрузки истекло. Начните загрузку заново.");
   }
   editor_(data, session.courseId);
