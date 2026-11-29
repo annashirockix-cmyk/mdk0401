@@ -157,10 +157,36 @@ function createVideoRuntime() {
   return {
     sandbox,
     folders,
+    properties,
     get published() { return published; },
     set published(value) { published = value; }
   };
 }
+
+test("starting a new video upload removes expired private upload sessions and folders", () => {
+  const runtime = createVideoRuntime();
+  const api = runtime.sandbox;
+  const root = runtime.folders.get("course-root");
+  const staleFolder = root.createFolder("expired-upload");
+  staleFolder.setSharing("PRIVATE", "NONE");
+  staleFolder.setDescription("PortalVideoUpload|teacher@example.test|07.01|topic-1|lecture-1");
+  const staleId = "00000000-0000-4000-8000-000000000099";
+  const staleKey = "COURSE_VIDEO_UPLOAD_" + staleId;
+  runtime.properties.set(staleKey, JSON.stringify({
+    ownerEmail: "teacher@example.test", courseId: "07.01", topicId: "topic-1",
+    lectureId: "lecture-1", folderId: staleFolder.getId(), expiresAt: Date.now() - 1000
+  }));
+
+  const started = api.startCourseVideoUpload_({
+    token: "teacher", courseId: "07.01", topicId: "topic-1",
+    lectureId: "lecture-1", fileName: "fresh.mp4", mimeType: "video/mp4", size: 16
+  });
+
+  assert.equal(started.success, true);
+  assert.equal(staleFolder.isTrashed(), true, "expired temporary Drive folder should be trashed");
+  assert.equal(runtime.properties.get(staleKey), null, "expired session property should be removed");
+  assert.ok(runtime.properties.get("COURSE_VIDEO_UPLOAD_" + started.uploadId), "new upload session should remain available");
+});
 
 test("video upload completes a private MP4 round-trip and student playback retrieves intact chunks", () => {
   const runtime = createVideoRuntime();
