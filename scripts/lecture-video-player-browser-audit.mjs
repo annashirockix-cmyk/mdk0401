@@ -50,12 +50,18 @@ try {
       },
       getCourseFile: async (id, ref) => ({ success: true, data: btoa(id + "|" + ref), mimeType: id === "zip-1" ? "application/zip" : "application/pdf", fileName: id === "zip-1" ? "practice.zip" : "guide.pdf" })
     };
+    const nativeCreateObjectURL = URL.createObjectURL.bind(URL);
+    const nativeRevokeObjectURL = URL.revokeObjectURL.bind(URL);
     URL.createObjectURL = blob => {
+      if (!String(blob.type || "").startsWith("video/")) return nativeCreateObjectURL(blob);
       const url = "blob:lecture-video-audit-" + (window.__objectUrls.length + 1);
       window.__objectUrls.push({ url, type: blob.type, size: blob.size });
       return url;
     };
-    URL.revokeObjectURL = url => window.__revokedUrls.push(url);
+    URL.revokeObjectURL = url => {
+      if (String(url).startsWith("blob:lecture-video-audit-")) window.__revokedUrls.push(url);
+      else nativeRevokeObjectURL(url);
+    };
     HTMLMediaElement.prototype.load = function() { this.dataset.loadCalled = "true"; };
   `;
   const appSource = await readFile(new URL("../app.js", import.meta.url), "utf8");
