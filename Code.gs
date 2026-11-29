@@ -3225,7 +3225,10 @@ function getCourseVideoUploadStatus_(data) {
   uploaded.sort(function(a,b){ return a-b; });
   return { success: true, uploadId: loaded.id, fileName: session.fileName, size: session.size, mimeType: session.mimeType, chunkSize: session.chunkSize, chunkCount: session.chunkCount, uploadedChunks: uploaded, expiresAt: session.expiresAt };
 }
-function cleanupExpiredCourseVideoUploads_() {
+function cleanupExpiredCourseVideoUploads_(ownerEmail, courseId) {
+  const requestedOwner = email_(ownerEmail || "");
+  const requestedCourse = normalizeCourseId_(courseId || "");
+  if (!requestedOwner || !requestedCourse) return;
   const props = PropertiesService.getScriptProperties();
   const all = props.getProperties();
   const now = Date.now();
@@ -3234,6 +3237,7 @@ function cleanupExpiredCourseVideoUploads_() {
     let session = {};
     try { session = JSON.parse(all[key] || "{}"); } catch (e) { return; }
     const expiresAt = Number(session.expiresAt || 0);
+    if (email_(session.ownerEmail || "") !== requestedOwner || !sameCourseId_(session.courseId || "", requestedCourse)) return;
     if (!session.folderId || !expiresAt || expiresAt > now) return;
     try {
       const owner = email_(session.ownerEmail || "");
@@ -3251,7 +3255,7 @@ function cleanupExpiredCourseVideoUploads_() {
 }
 function startCourseVideoUpload_(data) {
   const courseId = normalizeCourseId_(data.courseId || data.mdkId || ""), user = editor_(data, courseId);
-  cleanupExpiredCourseVideoUploads_();
+  cleanupExpiredCourseVideoUploads_(user.email, courseId);
   const topicId = String(data.topicId || "").trim(), lectureId = String(data.lectureId || "").trim();
   const size = Number(data.size || 0), mime = String(data.mimeType || "").toLowerCase();
   const name = String(data.fileName || "").replace(/[\\/]/g, "_").slice(0, 120);
