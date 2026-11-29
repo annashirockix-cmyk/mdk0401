@@ -75,7 +75,7 @@ try {
     { id: "video-1", ref: "coursevideo:private-folder", index: 1 }
   ]);
   assert.equal(await page.locator("p").filter({ hasText: "Видео загружено" }).count(), 1);
-  assert.equal(await page.evaluate(() => window.__objectUrls[0]), { url: "blob:lecture-video-audit-1", type: "video/mp4", size: bytesA.length + bytesB.length });
+  assert.deepEqual(await page.evaluate(() => window.__objectUrls[0]), { url: "blob:lecture-video-audit-1", type: "video/mp4", size: bytesA.length + bytesB.length });
 
   await page.getByRole("button", { name: "↻ Загрузить видео повторно" }).click();
   await page.waitForFunction(() => window.__objectUrls.length === 2);
