@@ -163,6 +163,27 @@ function createVideoRuntime() {
   };
 }
 
+test("unauthorized upload requests cannot trigger expired-session cleanup", () => {
+  const runtime = createVideoRuntime();
+  const api = runtime.sandbox;
+  const root = runtime.folders.get("course-root");
+  const staleFolder = root.createFolder("expired-upload");
+  staleFolder.setSharing("PRIVATE", "NONE");
+  staleFolder.setDescription("PortalVideoUpload|teacher@example.test|07.01|topic-1|lecture-1");
+  const staleKey = "COURSE_VIDEO_UPLOAD_00000000-0000-4000-8000-000000000097";
+  runtime.properties.set(staleKey, JSON.stringify({
+    ownerEmail: "teacher@example.test", courseId: "07.01", topicId: "topic-1",
+    lectureId: "lecture-1", folderId: staleFolder.getId(), expiresAt: Date.now() - 1000
+  }));
+
+  assert.throws(() => api.startCourseVideoUpload_({
+    token: "unknown", courseId: "07.01", topicId: "topic-1",
+    lectureId: "lecture-1", fileName: "fresh.mp4", mimeType: "video/mp4", size: 16
+  }), /авторизац/i);
+  assert.equal(staleFolder.isTrashed(), false, "unauthorized request must not run Drive cleanup");
+  assert.ok(runtime.properties.has(staleKey), "expired session must remain untouched");
+});
+
 test("starting a new video upload removes expired private upload sessions and folders", () => {
   const runtime = createVideoRuntime();
   const api = runtime.sandbox;
