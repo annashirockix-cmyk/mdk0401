@@ -3193,8 +3193,14 @@ function trashCourseVideoFolder_(folder) {
   while (files.hasNext()) { try { files.next().setTrashed(true); } catch (e) {} }
   folder.setTrashed(true);
 }
+function withCourseVideoLock_(callback) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try { return callback(); }
+  finally { lock.releaseLock(); }
+}
 function courseVideoSessionKey_(id) { return "COURSE_VIDEO_UPLOAD_" + String(id || ""); }
-function courseVideoSession_(data) {
+function courseVideoSession_(data, lockHeld) {
   const user = auth_(data), id = String(data.uploadId || "");
   if (!/^[a-f0-9-]{30,40}$/i.test(id)) throw new Error("Сеанс загрузки видео указан неверно.");
   const props = PropertiesService.getScriptProperties(), raw = props.getProperty(courseVideoSessionKey_(id));
@@ -3203,18 +3209,22 @@ function courseVideoSession_(data) {
   try { session = JSON.parse(raw); } catch (e) { throw new Error("Данные сеанса загрузки повреждены."); }
   if (email_(session.ownerEmail || "") !== user.email) throw new Error("Этот сеанс загрузки принадлежит другому преподавателю.");
   if (Number(session.expiresAt || 0) < Date.now()) {
-    try {
-      const owner = email_(session.ownerEmail || "");
-      const folder = assertPortalPrivateFolder_(
-        DriveApp.getFolderById(session.folderId),
-        courseFileFolder_(),
-        "PortalVideoUpload|" + owner + "|" + session.courseId + "|" + session.topicId + "|" + session.lectureId
-      );
-      trashCourseVideoFolder_(folder);
-      props.deleteProperty(courseVideoSessionKey_(id));
-    } catch (cleanupError) {
-      // Keep metadata intact if ownership or private-storage validation fails.
-    }
+    const cleanup = function() {
+      try {
+        const owner = email_(session.ownerEmail || "");
+        const folder = assertPortalPrivateFolder_(
+          DriveApp.getFolderById(session.folderId),
+          courseFileFolder_(),
+          "PortalVideoUpload|" + owner + "|" + session.courseId + "|" + session.topicId + "|" + session.lectureId
+        );
+        trashCourseVideoFolder_(folder);
+        props.deleteProperty(courseVideoSessionKey_(id));
+      } catch (cleanupError) {
+        // Keep metadata intact if ownership or private-storage validation fails.
+      }
+    };
+    if (lockHeld) cleanup();
+    else withCourseVideoLock_(cleanup);
     throw new Error("Время загрузки истекло. Начните загрузку заново.");
   }
   editor_(data, session.courseId);
@@ -3236,6 +3246,7 @@ function getCourseVideoUploadStatus_(data) {
   return { success: true, uploadId: loaded.id, fileName: session.fileName, size: session.size, mimeType: session.mimeType, chunkSize: session.chunkSize, chunkCount: session.chunkCount, uploadedChunks: uploaded, expiresAt: session.expiresAt };
 }
 function cleanupExpiredCourseVideoUploads_(ownerEmail, courseId) {
+  return withCourseVideoLock_(function() {
   const requestedOwner = email_(ownerEmail || "");
   const requestedCourse = normalizeCourseId_(courseId || "");
   if (!requestedOwner || !requestedCourse) return;
@@ -3262,6 +3273,7 @@ function cleanupExpiredCourseVideoUploads_(ownerEmail, courseId) {
       // Keep the session so a transient Drive failure can be retried on the next upload.
     }
   });
+  });
 }
 function startCourseVideoUpload_(data) {
   const courseId = normalizeCourseId_(data.courseId || data.mdkId || ""), user = editor_(data, courseId);
@@ -3285,7 +3297,8 @@ function startCourseVideoUpload_(data) {
   return { success: true, uploadId: uploadId, chunkSize: chunkSize, chunkCount: chunkCount, maxSize: 150 * 1024 * 1024 };
 }
 function uploadCourseVideoChunk_(data) {
-  const loaded = courseVideoSession_(data), session = loaded.session;
+  return withCourseVideoLock_(function() {
+  const loaded = courseVideoSession_(data, true), session = loaded.session;
   const index = Number(data.index), encoded = String(data.chunkBase64 || "");
   if (!Number.isInteger(index) || index < 0 || index >= session.chunkCount) throw new Error("Номер части видео указан неверно.");
   if (!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded) || encoded.length > Math.ceil(session.chunkSize * 4 / 3) + 8) throw new Error("Часть видео имеет неверный формат или слишком большой размер.");
@@ -3296,9 +3309,11 @@ function uploadCourseVideoChunk_(data) {
   while (old.hasNext()) old.next().setTrashed(true);
   folder.createFile(Utilities.newBlob(bytes, "application/octet-stream", fileName));
   return { success: true, index: index, receivedBytes: bytes.length };
+  });
 }
 function finishCourseVideoUpload_(data) {
-  const loaded = courseVideoSession_(data), session = loaded.session;
+  return withCourseVideoLock_(function() {
+  const loaded = courseVideoSession_(data, true), session = loaded.session;
   const folder = assertPortalPrivateFolder_(DriveApp.getFolderById(session.folderId), courseFileFolder_(), "PortalVideoUpload|" + loaded.user.email + "|" + session.courseId + "|" + session.topicId + "|" + session.lectureId);
   const files = folder.getFiles(), byName = {};
   while (files.hasNext()) { const file = files.next(); byName[file.getName()] = file; }
@@ -3333,6 +3348,7 @@ function finishCourseVideoUpload_(data) {
     PropertiesService.getScriptProperties().deleteProperty(courseVideoSessionKey_(loaded.id));
     throw error;
   }
+  });
 }
 function getCourseVideoChunk_(data) {
   const user = auth_(data), itemId = String(data.itemId || ""), fileRef = String(data.fileRef || ""), index = Number(data.index);
