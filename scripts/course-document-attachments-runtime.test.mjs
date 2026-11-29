@@ -40,8 +40,12 @@ function createRuntime() {
       getScriptProperties: () => ({
         getProperty: key => properties.get(key) || null,
         setProperty: (key, value) => properties.set(key, value),
-        deleteProperty: key => properties.delete(key)
+        deleteProperty: key => properties.delete(key),
+        getProperties: () => Object.fromEntries(properties.entries())
       })
+    },
+    LockService: {
+      getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} })
     },
     DriveApp: {
       Access: { PRIVATE: "PRIVATE" }, Permission: { NONE: "NONE" },
@@ -75,13 +79,16 @@ function createRuntime() {
   sandbox.hasCourseAccess_ = (user, courseId) => user.courses.split(",").includes(courseId);
   sandbox.customContentIsOpen_ = () => published;
   sandbox.content_ = () => ({
-    getDataRange: () => ({ getValues: () => [[], ...contentRows.map(row => row.slice())] })
+    getDataRange: () => ({
+      getValues: () => [[], ...contentRows.map(row => row.slice())]
+    }),
+    deleteRow: rowNumber => { contentRows.splice(rowNumber - 2, 1); }
   });
   sandbox.saveCustomContent_ = data => {
     const id = "course-content-" + (++contentNo);
-    contentRows.push([id, data.mdkId, data.topicId, data.type, data.title, JSON.stringify({
-      fileRef: data.fileRef, fileName: data.fileName, mimeType: data.mimeType, size: data.size
-    })]);
+    const payload = { ...data };
+    ["token", "action", "id", "mdkId", "courseId", "topicId", "type", "title"].forEach(key => delete payload[key]);
+    contentRows.push([id, data.mdkId || data.courseId, data.topicId, data.type, data.title, JSON.stringify(payload), "teacher@example.test", ""]);
     return { success: true, id };
   };
   return { sandbox, files, get privateFolder() { return privateFolder; }, set published(value) { published = value; } };
@@ -138,4 +145,46 @@ test("course attachments require an editor, private storage and a published cour
     getParents: () => { let used = false; return {hasNext: () => !used, next: () => { used = true; return {getId: () => "another-folder"}; }}; },
     getDescription: () => "Учебный материал. Дисциплина: 07.01. Тема: topic-1." };
   assert.throws(() => api.assertPortalPrivateFile_(foreign, api.courseFileFolder_(), "Учебный материал. Дисциплина: 07.01. Тема: topic-1."), /вне закрытой папки/);
+});
+
+
+test("multiple protected attachments stay linked to one lecture and are deleted with it", () => {
+  const r = createRuntime(), api = r.sandbox;
+  const lecture = api.saveCustomContent_({
+    token: "teacher", mdkId: "07.01", topicId: "topic-1",
+    type: "lecture", title: "Урок с файлами"
+  });
+  const pdfBytes = Buffer.from("%PDF-1.4\\nLecture handout\\n%%EOF");
+  const zipBytes = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00]);
+  const pdf = api.uploadCourseFile_({
+    token: "teacher", courseId: "07.01", topicId: "topic-1",
+    lectureId: lecture.id, title: "Конспект", fileName: "notes.pdf",
+    dataUrl: "data:application/pdf;base64," + pdfBytes.toString("base64")
+  });
+  const zip = api.uploadCourseFile_({
+    token: "teacher", courseId: "07.01", topicId: "topic-1",
+    lectureId: lecture.id, title: "Практика", fileName: "practice.zip",
+    dataUrl: "data:application/zip;base64," + zipBytes.toString("base64")
+  });
+  assert.equal(pdf.success, true);
+  assert.equal(zip.success, true);
+
+  const rows = api.content_().getDataRange().getValues();
+  const linked = rows.slice(1).filter(row => row[3] === "file");
+  assert.equal(linked.length, 2);
+  assert.deepEqual(linked.map(row => JSON.parse(row[5]).lectureId), [lecture.id, lecture.id]);
+
+  r.published = true;
+  const pdfDownload = api.getCourseFile_({ token: "student", itemId: pdf.id, fileRef: pdf.fileRef });
+  const zipDownload = api.getCourseFile_({ token: "student", itemId: zip.id, fileRef: zip.fileRef });
+  assert.deepEqual(Buffer.from(pdfDownload.data, "base64"), pdfBytes);
+  assert.deepEqual(Buffer.from(zipDownload.data, "base64"), zipBytes);
+
+  const deleted = api.deleteCustomContent_({ token: "teacher", courseId: "07.01", id: lecture.id });
+  assert.equal(deleted.success, true);
+  assert.equal(deleted.deletedCount, 3);
+  assert.equal(deleted.deletedAttachments, 2);
+  assert.equal(api.content_().getDataRange().getValues().length, 1);
+  assert.equal([...r.files.values()].every(file => file.trashed), true);
+  assert.throws(() => api.getCourseFile_({ token: "student", itemId: pdf.id, fileRef: pdf.fileRef }), /не найден/);
 });
