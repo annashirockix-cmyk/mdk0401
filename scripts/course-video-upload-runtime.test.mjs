@@ -184,7 +184,7 @@ test("starting a new video upload removes expired private upload sessions and fo
 
   assert.equal(started.success, true);
   assert.equal(staleFolder.isTrashed(), true, "expired temporary Drive folder should be trashed");
-  assert.equal(runtime.properties.get(staleKey), null, "expired session property should be removed");
+  assert.equal(runtime.properties.has(staleKey), false, "expired session property should be removed");
   assert.ok(runtime.properties.get("COURSE_VIDEO_UPLOAD_" + started.uploadId), "new upload session should remain available");
 });
 
