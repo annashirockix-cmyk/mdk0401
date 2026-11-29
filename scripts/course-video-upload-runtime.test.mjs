@@ -17,10 +17,12 @@ function createVideoRuntime() {
   const folders = new Map();
   const properties = new Map();
   const rows = [
-    ["lecture-1", "07.01", "topic-1", "lecture", "Видеоурок", "{}", "teacher@example.test", ""]
+    ["lecture-1", "07.01", "topic-1", "lecture", "Видеоурок", "{}", "teacher@example.test", ""],
+    ["lecture-2", "07.01", "topic-1", "lecture", "Другой урок", "{}", "teacher@example.test", ""]
   ];
   let folderCounter = 0;
   let recordCounter = 0;
+  let uploadCounter = 0;
   let published = false;
 
   function makeFolder(id, parent = null) {
@@ -74,7 +76,7 @@ function createVideoRuntime() {
   const sandbox = {
     console,
     Utilities: {
-      getUuid: () => "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+      getUuid: () => "00000000-0000-4000-8000-" + String(++uploadCounter).padStart(12, "0"),
       base64Decode: value => Array.from(Buffer.from(value, "base64")),
       base64Encode: value => Buffer.from(value).toString("base64"),
       newBlob: (bytes, mime, name) => ({
@@ -264,16 +266,40 @@ test("deleting a lecture removes its completed video and unfinished upload sessi
   const iterator = completedFolder.getFiles();
   while (iterator.hasNext()) completedFiles.push(iterator.next());
 
-  api.startCourseVideoUpload_({
+  const otherBytes = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x00, 0x01]);
+  const otherStarted = api.startCourseVideoUpload_({
+    token: "teacher", courseId: "07.01", topicId: "topic-1",
+    lectureId: "lecture-2", fileName: "other.webm",
+    mimeType: "video/webm", size: otherBytes.length
+  });
+  api.uploadCourseVideoChunk_({
+    token: "teacher", uploadId: otherStarted.uploadId, index: 0,
+    chunkBase64: otherBytes.toString("base64")
+  });
+  const otherFinished = api.finishCourseVideoUpload_({ token: "teacher", uploadId: otherStarted.uploadId });
+  const otherRecord = api.content_().getDataRange().getValues().find(row => row[0] === otherFinished.id);
+  const otherFolderId = JSON.parse(otherRecord[5]).fileRef.slice("coursevideo:".length);
+  const otherFolder = runtime.folders.get(otherFolderId);
+
+  const unfinished = api.startCourseVideoUpload_({
     token: "teacher", courseId: "07.01", topicId: "topic-1",
     lectureId: "lecture-1", fileName: "unfinished.webm",
     mimeType: "video/webm", size: 12
   });
-  const sessionKey = Object.keys(api.PropertiesService.getScriptProperties().getProperties())
-    .find(key => key.indexOf("COURSE_VIDEO_UPLOAD_") === 0);
-  assert.ok(sessionKey, "unfinished upload session must be persisted");
-  const unfinishedFolderId = JSON.parse(api.PropertiesService.getScriptProperties().getProperty(sessionKey)).folderId;
+  const otherUnfinished = api.startCourseVideoUpload_({
+    token: "teacher", courseId: "07.01", topicId: "topic-1",
+    lectureId: "lecture-2", fileName: "other-unfinished.webm",
+    mimeType: "video/webm", size: 12
+  });
+  const properties = api.PropertiesService.getScriptProperties();
+  const sessionKey = "COURSE_VIDEO_UPLOAD_" + unfinished.uploadId;
+  const otherSessionKey = "COURSE_VIDEO_UPLOAD_" + otherUnfinished.uploadId;
+  assert.ok(properties.getProperty(sessionKey), "unfinished upload session must be persisted");
+  assert.ok(properties.getProperty(otherSessionKey), "other lecture upload session must be persisted");
+  const unfinishedFolderId = JSON.parse(properties.getProperty(sessionKey)).folderId;
+  const otherUnfinishedFolderId = JSON.parse(properties.getProperty(otherSessionKey)).folderId;
   const unfinishedFolder = runtime.folders.get(unfinishedFolderId);
+  const otherUnfinishedFolder = runtime.folders.get(otherUnfinishedFolderId);
 
   const deleted = api.deleteCustomContent_({
     token: "teacher", courseId: "07.01", id: "lecture-1"
@@ -281,7 +307,7 @@ test("deleting a lecture removes its completed video and unfinished upload sessi
   assert.equal(deleted.success, true);
   assert.equal(deleted.deletedCount, 2);
   assert.equal(deleted.deletedAttachments, 1);
-  assert.equal(api.content_().getDataRange().getValues().length, 1);
+  assert.equal(api.content_().getDataRange().getValues().length, 3);
   assert.equal(completedFolder.isTrashed(), true);
   assert.ok(completedFiles.length > 0);
   assert.ok(completedFiles.every(file => file.isTrashed()));
