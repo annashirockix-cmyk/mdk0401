@@ -258,6 +258,25 @@ test("expired upload cleanup preserves folders whose ownership metadata does not
   assert.ok(runtime.properties.has("COURSE_VIDEO_UPLOAD_" + started.uploadId), "new upload session should remain available");
 });
 
+test("expired upload status cannot trash a folder with mismatched ownership metadata", () => {
+  const runtime = createVideoRuntime();
+  const api = runtime.sandbox;
+  const root = runtime.folders.get("course-root");
+  const unrelatedFolder = root.createFolder("unrelated-expired-folder");
+  unrelatedFolder.setSharing("PRIVATE", "NONE");
+  unrelatedFolder.setDescription("PortalVideoUpload|someone-else@example.test|07.01|topic-1|lecture-1");
+  const uploadId = "00000000-0000-4000-8000-000000000095";
+  const key = "COURSE_VIDEO_UPLOAD_" + uploadId;
+  runtime.properties.set(key, JSON.stringify({
+    ownerEmail: "teacher@example.test", courseId: "07.01", topicId: "topic-1",
+    lectureId: "lecture-1", folderId: unrelatedFolder.getId(), expiresAt: Date.now() - 1000
+  }));
+
+  assert.throws(() => api.getCourseVideoUploadStatus_({ token: "teacher", uploadId }), /истекло/i);
+  assert.equal(unrelatedFolder.isTrashed(), false, "folder with mismatched ownership metadata must not be trashed");
+  assert.ok(runtime.properties.has(key), "session metadata must remain for safe inspection or retry");
+});
+
 test("video upload completes a private MP4 round-trip and student playback retrieves intact chunks", () => {
   const runtime = createVideoRuntime();
   const api = runtime.sandbox;
