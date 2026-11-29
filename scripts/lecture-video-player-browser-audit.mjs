@@ -11,6 +11,7 @@ const bytesB = Buffer.from("video-part-two");
 const encoded = [bytesA, bytesB].map(part => part.toString("base64"));
 
 try {
+  await page.goto("http://127.0.0.1:4173/manifest.json");
   await page.setContent('<!doctype html><html lang="ru"><head><meta charset="utf-8"></head><body><div id="crumbs"></div><main id="app"></main></body></html>');
   const setupSource = `
     window.state = { student: { role: "student", courses: ["07.01"] }, staff: null, results: {} };
