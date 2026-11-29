@@ -98,6 +98,8 @@ try {
   await page.getByText(/Не удалось загрузить видео: Тестовая ошибка выдачи части/).waitFor();
   assert.equal(await page.getByRole("button", { name: "Повторить загрузку видео" }).isEnabled(), true, "failed playback must leave a usable retry button");
   assert.equal(await player.getAttribute("src"), "blob:lecture-video-audit-2", "a failed replacement must not point the player at a partial video");
+  await page.evaluate(() => document.querySelector("video").dispatchEvent(new Event("error")));
+  await page.getByText(/Браузер не смог воспроизвести этот файл/).waitFor();
 
   const pdfDownloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "⬇ Скачать guide.pdf" }).click();
