@@ -95,3 +95,34 @@ test("legacy admin uploader uses the current protected course-file API", () => {
   assert.doesNotMatch(legacy, /API\.uploadFile/);
   assert.doesNotMatch(legacy, /fileUrl/);
 });
+
+
+test("deleting a lecture cascades to every linked attachment and unfinished video upload", () => {
+  const start = backend.indexOf("function deleteCustomContent_(data)");
+  const end = backend.indexOf("/* ---------- Administrator:", start);
+  assert.ok(start >= 0 && end > start);
+  const source = backend.slice(start, end);
+  assert.match(source, /targetType === "lecture"/);
+  assert.match(source, /String\(attachment\.lectureId \|\| ""\) === id/);
+  assert.match(source, /String\(row\[3\] \|\| ""\) !== "file"/);
+  assert.match(source, /coursefile:/);
+  assert.match(source, /coursevideo:/);
+  assert.match(source, /cloudfile:/);
+  assert.match(source, /COURSE_VIDEO_UPLOAD_/);
+  assert.match(source, /session\.lectureId \|\| ""\) !== id/);
+  assert.match(source, /trashCourseVideoFolder_\(folder\)/);
+  assert.ok(source.indexOf("trashCourseVideoFolder_(folder)") < source.indexOf("sheet.deleteRow"),
+    "stored video data must be removed before its sheet record");
+  assert.match(source, /deletedAttachments: rowsToDelete\.length - 1/);
+});
+
+test("student lecture video uses authenticated chunk retrieval and a local object URL", () => {
+  assert.match(app, /window\.API\.getCourseVideoChunk\(fileItem\.id, fileItem\.fileRef, partIndex\)/);
+  assert.match(app, /new Blob\(parts, \{ type: fileItem\.mimeType \|\| "video\/mp4" \}\)/);
+  assert.match(app, /URL\.createObjectURL\(videoBlob\)/);
+  assert.match(app, /URL\.revokeObjectURL\(player\.dataset\.objectUrl\)/);
+  assert.match(app, /player\.controls = true/);
+  assert.match(app, /loadButton\.disabled = false/);
+  assert.match(backend, /customContentIsOpen_\(courseId, itemId, String\(record\[2\] \|\| ""\), "file"\)/);
+  assert.match(backend, /assertPortalPrivateFolder_\(DriveApp\.getFolderById\(fileRef\.slice\("coursevideo:"\.length\)\)/);
+});
