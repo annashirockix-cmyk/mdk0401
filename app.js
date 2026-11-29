@@ -957,6 +957,9 @@ window.renderTopicPage = function(courseId, topicId, activeTab) {
                                 }
                                 var hint = document.createElement("p"); hint.style.cssText = "font-size:13px;color:var(--muted);margin:8px 0;"; hint.textContent = "Плеер готов. Нажмите кнопку ниже, чтобы загрузить видео для просмотра.";
                                 row.appendChild(hint);
+                                player.addEventListener("error", function() {
+                                    hint.textContent = "Браузер не смог воспроизвести этот файл. Проверьте формат и кодек: рекомендуется MP4 (H.264 + AAC).";
+                                });
                                 var loadButton = document.createElement("button"); loadButton.type = "button"; loadButton.className = "btn ghost"; loadButton.textContent = "▶ Загрузить видео в плеер";
                                 loadButton.addEventListener("click", async function() {
                                     loadButton.disabled = true; var parts = [];
