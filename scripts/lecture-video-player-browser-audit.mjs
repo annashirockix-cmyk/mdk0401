@@ -12,7 +12,7 @@ const encoded = [bytesA, bytesB].map(part => part.toString("base64"));
 
 try {
   await page.setContent('<!doctype html><html lang="ru"><head><meta charset="utf-8"></head><body><div id="crumbs"></div><main id="app"></main></body></html>');
-  await page.addScriptTag({ content: `
+  const setupSource = `
     window.state = { student: { role: "student", courses: ["07.01"] }, staff: null, results: {} };
     window.MDK_DATA = {
       "07.01": {
@@ -52,9 +52,10 @@ try {
     };
     URL.revokeObjectURL = url => window.__revokedUrls.push(url);
     HTMLMediaElement.prototype.load = function() { this.dataset.loadCalled = "true"; };
-  `});
+  `;
   const appSource = await readFile(new URL("../app.js", import.meta.url), "utf8");
   await page.addScriptTag({ content: appSource });
+  await page.addScriptTag({ content: setupSource });
   await page.evaluate(() => window.renderTopicPage("07.01", "topic-video", "lectures"));
 
   assert.equal(await page.locator("video[aria-label='Видеоурок: lesson.mp4']").count(), 1, "student should see the lecture video player");
