@@ -161,7 +161,7 @@ test("video upload enforces saved lecture, allowed formats and 150 MB limit", ()
   assert.match(source, /if \(!topicId \|\| !lectureId\)/);
   assert.match(source, /size > 150 \* 1024 \* 1024/);
   assert.match(source, /\["video\/mp4", "video\/webm", "video\/quicktime"\]/);
-  assert.ok(source.includes("mp4|webm|mov") && source.includes("test(name)"));
+  assert.ok(source.includes("/\\\\.(mp4|webm|mov)$/i.test(name)"), "video extension allowlist must be anchored to the filename");
   assert.match(source, /chunkSize = 1024 \* 1024/);
   assert.match(source, /folder\.setSharing\(DriveApp\.Access\.PRIVATE, DriveApp\.Permission\.NONE\)/);
   assert.match(source, /expiresAt: Date\.now\(\) \+ 6 \* 60 \* 60 \* 1000/);
