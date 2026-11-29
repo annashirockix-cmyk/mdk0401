@@ -81,6 +81,8 @@ jobs:
         run: node --test scripts/course-document-attachments.test.mjs scripts/course-document-attachments-runtime.test.mjs scripts/course-video-upload-runtime.test.mjs
       - name: Check lecture video player contract
         run: node --test scripts/lecture-video-player-contract.test.mjs
+      - name: Check lecture video player browser audit syntax
+        run: node --check scripts/lecture-video-player-browser-audit.mjs
       - name: Check protected exam document attachments
         run: node --test scripts/exam-document-attachments.test.mjs scripts/exam-document-attachments-runtime.test.mjs
       - name: Check attachment integration contracts
