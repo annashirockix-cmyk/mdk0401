@@ -106,7 +106,12 @@ try {
   await page.getByRole("button", { name: "⬇ Скачать practice.zip" }).click();
   assert.equal((await zipDownloadPromise).suggestedFilename(), "practice.zip");
 
-  console.log("Lecture video player browser audit passed: lecture-scoped rendering, multiple PDF/ZIP attachments, protected chunk retrieval, Blob playback setup, URL cleanup and retry handling.");
+  await page.evaluate(() => { document.getElementById("app").innerHTML = "<p>Другая страница</p>"; });
+  await page.waitForFunction(() => window.__revokedUrls.includes("blob:lecture-video-audit-2"));
+  assert.equal(await page.locator("video").count(), 0, "leaving the lecture must remove its player");
+  assert.deepEqual(await page.evaluate(() => window.__revokedUrls), ["blob:lecture-video-audit-1", "blob:lecture-video-audit-2"], "leaving the lecture must release the last video Blob URL");
+
+  console.log("Lecture video player browser audit passed: lecture-scoped rendering, multiple PDF/ZIP attachments, protected chunk retrieval, Blob playback setup, URL cleanup on reload and navigation, and retry handling.");
 } finally {
   await browser.close();
 }
