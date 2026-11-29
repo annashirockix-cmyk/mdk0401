@@ -933,6 +933,28 @@ window.renderTopicPage = function(courseId, topicId, activeTab) {
                                 var player = document.createElement("video"); player.controls = true; player.playsInline = true; player.preload = "none"; player.setAttribute("aria-label", "Видеоурок: " + String(fileItem.fileName || fileItem.title || ""));
                                 player.style.cssText = "display:block;width:100%;max-height:520px;min-height:180px;border-radius:10px;background:#000;";
                                 row.appendChild(player);
+                                if (!window.__lectureVideoCleanupObserver && window.MutationObserver) {
+                                    var lectureVideoAppRoot = document.getElementById("app");
+                                    if (lectureVideoAppRoot) {
+                                        window.__lectureVideoCleanupObserver = new MutationObserver(function(records) {
+                                            records.forEach(function(record) {
+                                                Array.from(record.removedNodes || []).forEach(function(removedNode) {
+                                                    if (!removedNode || removedNode.nodeType !== 1) return;
+                                                    var removedPlayers = [];
+                                                    if (removedNode.matches && removedNode.matches("video[data-object-url]")) removedPlayers.push(removedNode);
+                                                    if (removedNode.querySelectorAll) removedPlayers = removedPlayers.concat(Array.from(removedNode.querySelectorAll("video[data-object-url]")));
+                                                    removedPlayers.forEach(function(removedPlayer) {
+                                                        var oldObjectUrl = removedPlayer.dataset && removedPlayer.dataset.objectUrl;
+                                                        if (!oldObjectUrl) return;
+                                                        URL.revokeObjectURL(oldObjectUrl);
+                                                        delete removedPlayer.dataset.objectUrl;
+                                                    });
+                                                });
+                                            });
+                                        });
+                                        window.__lectureVideoCleanupObserver.observe(lectureVideoAppRoot, { childList: true, subtree: true });
+                                    }
+                                }
                                 var hint = document.createElement("p"); hint.style.cssText = "font-size:13px;color:var(--muted);margin:8px 0;"; hint.textContent = "Плеер готов. Нажмите кнопку ниже, чтобы загрузить видео для просмотра.";
                                 row.appendChild(hint);
                                 var loadButton = document.createElement("button"); loadButton.type = "button"; loadButton.className = "btn ghost"; loadButton.textContent = "▶ Загрузить видео в плеер";
