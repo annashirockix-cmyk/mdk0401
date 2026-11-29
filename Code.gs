@@ -3250,8 +3250,8 @@ function cleanupExpiredCourseVideoUploads_() {
   });
 }
 function startCourseVideoUpload_(data) {
-  cleanupExpiredCourseVideoUploads_();
   const courseId = normalizeCourseId_(data.courseId || data.mdkId || ""), user = editor_(data, courseId);
+  cleanupExpiredCourseVideoUploads_();
   const topicId = String(data.topicId || "").trim(), lectureId = String(data.lectureId || "").trim();
   const size = Number(data.size || 0), mime = String(data.mimeType || "").toLowerCase();
   const name = String(data.fileName || "").replace(/[\\/]/g, "_").slice(0, 120);
