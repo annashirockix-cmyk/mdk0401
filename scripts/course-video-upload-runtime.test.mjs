@@ -88,8 +88,12 @@ function createVideoRuntime() {
       getScriptProperties: () => ({
         getProperty: key => properties.get(key) || null,
         setProperty: (key, value) => properties.set(key, value),
-        deleteProperty: key => properties.delete(key)
+        deleteProperty: key => properties.delete(key),
+        getProperties: () => Object.fromEntries(properties.entries())
       })
+    },
+    LockService: {
+      getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} })
     },
     DriveApp: {
       Access: { PRIVATE: "PRIVATE" },
@@ -126,7 +130,8 @@ function createVideoRuntime() {
   };
   sandbox.courseFileFolder_ = () => root;
   sandbox.content_ = () => ({
-    getDataRange: () => ({ getValues: () => [[], ...rows.map(row => row.slice())] })
+    getDataRange: () => ({ getValues: () => [[], ...rows.map(row => row.slice())] }),
+    deleteRow: rowNumber => { rows.splice(rowNumber - 2, 1); }
   });
   sandbox.hasCourseAccess_ = (user, courseId) => user.courses.split(",").includes(courseId);
   sandbox.customContentIsOpen_ = () => published;
@@ -235,4 +240,51 @@ test("video upload completes a private MP4 round-trip and student playback retri
     fileRef,
     index: 1
   }), /не существует/);
+});
+
+
+test("deleting a lecture removes its completed video and unfinished upload session", () => {
+  const runtime = createVideoRuntime();
+  const api = runtime.sandbox;
+  const bytes = Buffer.from("0000ftypisom0000sample-video-data");
+  const started = api.startCourseVideoUpload_({
+    token: "teacher", courseId: "07.01", topicId: "topic-1",
+    lectureId: "lecture-1", fileName: "lesson.mp4",
+    mimeType: "video/mp4", size: bytes.length
+  });
+  api.uploadCourseVideoChunk_({
+    token: "teacher", uploadId: started.uploadId, index: 0,
+    chunkBase64: bytes.toString("base64")
+  });
+  const finished = api.finishCourseVideoUpload_({ token: "teacher", uploadId: started.uploadId });
+  const record = api.content_().getDataRange().getValues().find(row => row[0] === finished.id);
+  const completedFolderId = JSON.parse(record[5]).fileRef.slice("coursevideo:".length);
+  const completedFolder = runtime.folders.get(completedFolderId);
+  const completedFiles = [];
+  const iterator = completedFolder.getFiles();
+  while (iterator.hasNext()) completedFiles.push(iterator.next());
+
+  api.startCourseVideoUpload_({
+    token: "teacher", courseId: "07.01", topicId: "topic-1",
+    lectureId: "lecture-1", fileName: "unfinished.webm",
+    mimeType: "video/webm", size: 12
+  });
+  const sessionKey = Object.keys(api.PropertiesService.getScriptProperties().getProperties())
+    .find(key => key.indexOf("COURSE_VIDEO_UPLOAD_") === 0);
+  assert.ok(sessionKey, "unfinished upload session must be persisted");
+  const unfinishedFolderId = JSON.parse(api.PropertiesService.getScriptProperties().getProperty(sessionKey)).folderId;
+  const unfinishedFolder = runtime.folders.get(unfinishedFolderId);
+
+  const deleted = api.deleteCustomContent_({
+    token: "teacher", courseId: "07.01", id: "lecture-1"
+  });
+  assert.equal(deleted.success, true);
+  assert.equal(deleted.deletedCount, 2);
+  assert.equal(deleted.deletedAttachments, 1);
+  assert.equal(api.content_().getDataRange().getValues().length, 1);
+  assert.equal(completedFolder.isTrashed(), true);
+  assert.ok(completedFiles.length > 0);
+  assert.ok(completedFiles.every(file => file.isTrashed()));
+  assert.equal(unfinishedFolder.isTrashed(), true);
+  assert.equal(api.PropertiesService.getScriptProperties().getProperty(sessionKey), null);
 });
