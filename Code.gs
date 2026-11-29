@@ -3225,7 +3225,32 @@ function getCourseVideoUploadStatus_(data) {
   uploaded.sort(function(a,b){ return a-b; });
   return { success: true, uploadId: loaded.id, fileName: session.fileName, size: session.size, mimeType: session.mimeType, chunkSize: session.chunkSize, chunkCount: session.chunkCount, uploadedChunks: uploaded, expiresAt: session.expiresAt };
 }
+function cleanupExpiredCourseVideoUploads_() {
+  const props = PropertiesService.getScriptProperties();
+  const all = props.getProperties();
+  const now = Date.now();
+  Object.keys(all).forEach(function(key) {
+    if (key.indexOf("COURSE_VIDEO_UPLOAD_") !== 0) return;
+    let session = {};
+    try { session = JSON.parse(all[key] || "{}"); } catch (e) { return; }
+    const expiresAt = Number(session.expiresAt || 0);
+    if (!session.folderId || !expiresAt || expiresAt > now) return;
+    try {
+      const owner = email_(session.ownerEmail || "");
+      const folder = assertPortalPrivateFolder_(
+        DriveApp.getFolderById(session.folderId),
+        courseFileFolder_(),
+        "PortalVideoUpload|" + owner + "|" + session.courseId + "|" + session.topicId + "|" + session.lectureId
+      );
+      trashCourseVideoFolder_(folder);
+      props.deleteProperty(key);
+    } catch (cleanupError) {
+      // Keep the session so a transient Drive failure can be retried on the next upload.
+    }
+  });
+}
 function startCourseVideoUpload_(data) {
+  cleanupExpiredCourseVideoUploads_();
   const courseId = normalizeCourseId_(data.courseId || data.mdkId || ""), user = editor_(data, courseId);
   const topicId = String(data.topicId || "").trim(), lectureId = String(data.lectureId || "").trim();
   const size = Number(data.size || 0), mime = String(data.mimeType || "").toLowerCase();
