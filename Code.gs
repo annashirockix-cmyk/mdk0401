@@ -1331,7 +1331,7 @@ function auditLegacyMessages_(data) {
   const sh=messages_(), values=sh.getDataRange().getValues(), m=headerMap_(sh);
   const required=["Id","CourseId","SenderEmail","RecipientEmail","Body","CreatedAt"];
   required.forEach(function(key){if(m[key]===undefined)throw new Error("В листе Messages отсутствует столбец "+key+".");});
-  const usersByEmail={}, duplicateIds={}, courseCounts={}, pairKeys={};
+  const usersByEmail=Object.create(null), duplicateIds=Object.create(null), courseCounts=Object.create(null), pairKeys=Object.create(null);
   let total=0, nonEmpty=0, eligible=0, skipped=0, duplicateIdRows=0;
   const issues={missingId:0,missingCourse:0,missingSender:0,missingRecipient:0,missingBody:0,missingDate:0,invalidEmail:0,selfMessage:0,unknownSender:0,unknownRecipient:0,pairNotAllowed:0,duplicateId:0};
   function validEmail(value){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value||""));}
