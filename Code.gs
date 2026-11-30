@@ -237,6 +237,7 @@ function handleRequest_(e, bridge) {
       case "deletesavedmessage": result = deleteSavedMessage_(data); break;
       case "savechatmessagefavorite": result = saveChatMessageFavorite_(data); break;
       case "createchatconversation": result = createChatConversation_(data); break;
+      case "createdirectchat": result = createDirectChat_(data); break;
       case "getchatconversations": result = getChatConversations_(data); break;
       case "getchatmembers": result = getChatMembers_(data); break;
       case "getchatmessages": result = getChatMessages_(data); break;
@@ -1467,6 +1468,32 @@ function chatRequireManager_(ctx) {
   const role=String(ctx.member.data[ctx.member.map.Role]||"");
   if(role!=="owner" && role!=="admin") throw new Error("Недостаточно прав для управления чатом.");
 }
+function createDirectChat_(data) {
+  const user=auth_(data), targetEmail=email_(data.recipientEmail), courseId=chatText_(data.courseId,40);
+  if(!targetEmail||!courseId)throw new Error("Укажите собеседника и дисциплину.");
+  if(targetEmail===user.email)throw new Error("Нельзя открыть диалог с самим собой.");
+  const target=userByEmail_(targetEmail);
+  if(!target)throw new Error("Пользователь не найден.");
+  const allowed=user.role==="admin"?(target.role==="admin"||hasCourseAccess_(target,courseId)):target.role==="admin"?hasCourseAccess_(user,courseId):messagePairAllowed_(user,target,courseId);
+  if(!allowed)throw new Error("Личный диалог доступен только участникам одной дисциплины и разрешённым ролям.");
+  const lock=LockService.getScriptLock();lock.waitLock(10000);
+  try{
+    const conversations=chatConversations_(),rows=conversations.getDataRange().getValues(),map=headerMap_(conversations);
+    for(let i=1;i<rows.length;i++){
+      const row=rows[i],id=String(row[map.ConversationId]||"");
+      if(String(row[map.Type]||"")!=="direct"||String(row[map.CourseId]||"")!==courseId||String(row[map.Status]||"")!=="active")continue;
+      const members=chatActiveMembers_(id).map(function(x){return x.email;});
+      if(members.length===2&&members.indexOf(user.email)>=0&&members.indexOf(targetEmail)>=0)return {success:true,conversationId:id,existing:true};
+    }
+    const now=new Date().toISOString(),id=Utilities.getUuid();
+    appendMappedRecord_(conversations,{ConversationId:id,Type:"direct",Title:String(target.name||targetEmail),Description:"Личный диалог",CourseId:courseId,CreatedBy:user.email,CreatedAt:now,UpdatedAt:now,LastMessageAt:"",LastMessagePreview:"",Status:"active",JoinPolicy:"private"});
+    const members=chatMembers_();
+    appendMappedRecord_(members,{ConversationId:id,MemberEmail:user.email,Role:"member",AddedBy:user.email,AddedAt:now,LastReadAt:"",MutedAt:"",Status:"active"});
+    appendMappedRecord_(members,{ConversationId:id,MemberEmail:targetEmail,Role:"member",AddedBy:user.email,AddedAt:now,LastReadAt:"",MutedAt:"",Status:"active"});
+    createNotification_(targetEmail,"chat","Новый личный диалог","Вам написали в личный диалог.",courseId,id);
+    return {success:true,conversationId:id,existing:false};
+  }finally{lock.releaseLock();}
+}
 function createChatConversation_(data) {
   const user=auth_(data), type=String(data.type||"group").toLowerCase(), title=chatText_(data.title,100), description=chatText_(data.description,500), courseId=chatText_(data.courseId,40);
   if(type!=="group" && type!=="channel") throw new Error("Неверный тип чата.");
@@ -1506,7 +1533,14 @@ function getChatConversations_(data) {
   own.forEach(function(entry){
     const c=chatFindConversation_(entry.id); if(!c || String(c.data[c.map.Status]||"")!=="active") return;
     const courseId=String(c.data[c.map.CourseId]||""); if(courseId && !hasCourseAccess_(user,courseId)) return;
-    out.push({conversationId:entry.id,type:String(c.data[c.map.Type]||"group"),title:String(c.data[c.map.Title]||""),description:String(c.data[c.map.Description]||""),courseId:courseId,role:entry.role,lastReadAt:entry.lastReadAt,lastMessageAt:String(c.data[c.map.LastMessageAt]||""),lastMessagePreview:String(c.data[c.map.LastMessagePreview]||""),unreadCount:unreadByConversation[entry.id]||0});
+    const type=String(c.data[c.map.Type]||"group");
+    let title=String(c.data[c.map.Title]||"");
+    if(type==="direct"){
+      const other=chatActiveMembers_(entry.id).find(function(member){return member.email!==user.email;});
+      const profile=other?userByEmail_(other.email):null;
+      title=profile&&profile.name?String(profile.name):"Личный диалог";
+    }
+    out.push({conversationId:entry.id,type:type,title:title,description:String(c.data[c.map.Description]||""),courseId:courseId,role:entry.role,lastReadAt:entry.lastReadAt,lastMessageAt:String(c.data[c.map.LastMessageAt]||""),lastMessagePreview:String(c.data[c.map.LastMessagePreview]||""),unreadCount:unreadByConversation[entry.id]||0});
   });
   out.sort(function(a,b){return String(b.lastMessageAt).localeCompare(String(a.lastMessageAt));});
   return {success:true,conversations:out};
