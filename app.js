@@ -8,7 +8,7 @@ window.state = window.state || {
     unlockedAchievements: []
 };
 
-window.customContent = { topics: [], files: [], lectures: [], tests: [], flashcards: [], games: [], announcements: [] };
+window.customContent = { topics: [], files: [], lectures: [], tests: [], flashcards: [], games: [], announcements: [], lessonPlans: [] };
 
 try { 
     var savedState = localStorage.getItem("mdk.state"); 
