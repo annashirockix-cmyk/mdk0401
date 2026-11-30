@@ -70,18 +70,24 @@ function doGet(e) {
 }
 
 function doPost(e) {
-  return handleRequest_(e);
+  const bridge = !!(e && e.parameter && String(e.parameter.portalBridge || "") === "1");
+  return handleRequest_(e, bridge);
 }
 
-function handleRequest_(e) {
+function handleRequest_(e, bridge) {
+  const bridgeNonce = e && e.parameter ? String(e.parameter.portalNonce || "") : "";
   try {
     const data = {};
-    if (e && e.postData && e.postData.contents) {
+    if (e && e.parameter && e.parameter.payload) {
+      const parsed = JSON.parse(String(e.parameter.payload));
+      Object.keys(parsed || {}).forEach(function (key) { data[key] = parsed[key]; });
+    } else if (e && e.postData && e.postData.contents) {
       const parsed = JSON.parse(e.postData.contents || "{}");
       Object.keys(parsed || {}).forEach(function (key) { data[key] = parsed[key]; });
     }
     if (e && e.parameter) {
       Object.keys(e.parameter).forEach(function (key) {
+        if (key === "portalBridge" || key === "portalNonce" || key === "payload") return;
         if (data[key] === undefined) data[key] = e.parameter[key];
       });
     }
@@ -227,11 +233,25 @@ function handleRequest_(e) {
       default:
         result = { success: false, error: "Неизвестное действие: " + action };
     }
-    return json_(result);
+    return bridge ? portalBridgeHtml_(result, bridgeNonce) : json_(result);
   } catch (error) {
     console.error(error && error.stack ? error.stack : error);
-    return json_({ success: false, error: String(error && error.message ? error.message : error) });
+    const failure = { success: false, error: String(error && error.message ? error.message : error) };
+    return bridge ? portalBridgeHtml_(failure, bridgeNonce) : json_(failure);
   }
+}
+
+function portalBridgeHtml_(value, nonce) {
+  const envelope = JSON.stringify({
+    channel: "mdk-portal-api",
+    nonce: String(nonce || ""),
+    result: value
+  }).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
+  const html = '<!doctype html><html><head><meta charset="utf-8"></head><body><script>' +
+    'window.parent.postMessage(' + envelope + ', "*");' +
+    '</script></body></html>';
+  return HtmlService.createHtmlOutput(html)
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
 function json_(value) {
