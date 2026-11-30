@@ -1958,7 +1958,7 @@ test("course editor shows contextual accessible help for lecture files, storage 
 test("private course messages are authenticated and scoped to course participants", () => {
   const html = read("index.html"), api = read("api.js"), app = read("app.js"), server = read("Code.gs"), ui = read("messages.js"), sw = read("service-worker.js");
   assert.ok(html.includes('href="#/messages"'));
-  assert.match(html, /messages\.js\?v=2/);
+  assert.match(html, /messages\\.js\\?v=3/);
   assert.match(html, /messages\.css\?v=2/);
   assert.match(app, /page === "messages".*renderMessagesPage/);
   for (const action of ["getMessageContacts", "getMessages", "sendMessage"]) assert.ok(api.includes(action+":"));
@@ -2030,7 +2030,7 @@ test("group chats support private voice-message recording and validated audio at
   assert.match(chat, /getUserMedia\(\{audio:true\}\)/);
   assert.match(chat, /60000/);
   assert.match(chat, /data-audio-attachment/);
-  assert.match(html, /group-chats\.js\?v=8/);
+  assert.match(html, /group-chats\\.js\\?v=10/);
 });
 
 
