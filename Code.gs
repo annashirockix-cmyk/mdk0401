@@ -44,7 +44,7 @@ const HEADERS = {
   AssignmentFiles: ["Id", "AssignmentId", "StudentEmail", "DriveFileId", "FileName", "MimeType", "Size", "Status", "SubmissionId", "AttemptNo", "CreatedAt"],
   Notifications: ["Id", "RecipientEmail", "Type", "Title", "Message", "CourseId", "RelatedId", "CreatedAt", "ReadAt"],
   Messages: ["Id", "CourseId", "SenderEmail", "RecipientEmail", "Body", "CreatedAt", "ReadAt"],
-  SavedMessages: ["Id", "OwnerEmail", "Body", "CreatedAt", "UpdatedAt"],
+  SavedMessages: ["Id", "OwnerEmail", "Body", "CreatedAt", "UpdatedAt", "Kind", "ConversationId", "MessageId", "SenderEmail", "ChatTitle", "MessageCreatedAt", "AttachmentSummary"],
   ChatConversations: ["ConversationId", "Type", "Title", "Description", "CourseId", "CreatedBy", "CreatedAt", "UpdatedAt", "LastMessageAt", "LastMessagePreview", "Status", "JoinPolicy"],
   ChatMembers: ["ConversationId", "MemberEmail", "Role", "AddedBy", "AddedAt", "LastReadAt", "MutedAt", "Status"],
   ChatMessages: ["MessageId", "ConversationId", "SenderEmail", "Body", "CreatedAt", "EditedAt", "DeletedAt", "ReplyToMessageId", "ClientNonce", "PinnedAt", "PinnedBy", "ReactionsJSON"],
@@ -235,6 +235,7 @@ function handleRequest_(e, bridge) {
       case "getsavedmessages": result = getSavedMessages_(data); break;
       case "savesavedmessage": result = saveSavedMessage_(data); break;
       case "deletesavedmessage": result = deleteSavedMessage_(data); break;
+      case "savechatmessagefavorite": result = saveChatMessageFavorite_(data); break;
       case "createchatconversation": result = createChatConversation_(data); break;
       case "getchatconversations": result = getChatConversations_(data); break;
       case "getchatmembers": result = getChatMembers_(data); break;
@@ -456,7 +457,7 @@ function notifyProctorSanction_(student,courseId,testId,attemptNo,violationNo,pe
  * Функция создаёт недостающие листы и заголовки, но не удаляет данные.
  */
 function setupPortal() {
-  [CFG.USERS, CFG.RESULTS, CFG.CONTENT, "CourseContentChunks", CFG.SCHEDULE, CFG.INVITES, CFG.PASSWORD_REQUESTS, CFG.SETTINGS, CFG.GAME_ROOMS, CFG.GAME_ACTIONS, "Assignments", "AssignmentSubmissions", "AssignmentSubmissionHistory", "AssignmentFiles", "Notifications", "ProctorEvents", "AttemptAudit", "QuestionBank", "ExamFiles", "EnglishVPRBank", "EnglishExamVariantsBank", "EnglishExamAttempts", "ActivityLog", "ChatConversations", "ChatMembers", "ChatMessages", "SocialPosts", "SocialComments", "SocialReactions", "MusicTracks", "MusicFavorites", "SocialWorks"].forEach(ensureSheet_);
+  [CFG.USERS, CFG.RESULTS, CFG.CONTENT, "CourseContentChunks", CFG.SCHEDULE, CFG.INVITES, CFG.PASSWORD_REQUESTS, CFG.SETTINGS, CFG.GAME_ROOMS, CFG.GAME_ACTIONS, "Assignments", "AssignmentSubmissions", "AssignmentSubmissionHistory", "AssignmentFiles", "Notifications", "ProctorEvents", "AttemptAudit", "QuestionBank", "ExamFiles", "EnglishVPRBank", "EnglishExamVariantsBank", "EnglishExamAttempts", "ActivityLog", "SavedMessages", "ChatConversations", "ChatMembers", "ChatMessages", "ChatAttachments", "SocialPosts", "SocialComments", "SocialReactions", "MusicTracks", "MusicFavorites", "SocialWorks"].forEach(ensureSheet_);
   const ss = getSpreadsheet_();
   Logger.log("Портал настроен. Таблица: " + ss.getName());
   return "Готово. Созданы/проверены листы Users, Results, CourseContent, Schedule, Invites, PasswordRequests, PortalSettings, Assignments, AssignmentSubmissions, AssignmentSubmissionHistory, AssignmentFiles, Notifications, ProctorEvents, AttemptAudit, QuestionBank, EnglishExamVariantsBank, EnglishExamAttempts, ActivityLog.";
@@ -1390,7 +1391,7 @@ function getSavedMessages_(data) {
   for(let i=1;i<values.length;i++){
     const row=values[i];
     if(email_(row[m.OwnerEmail])!==user.email) continue;
-    items.push({id:String(row[m.Id]||""),body:String(row[m.Body]||""),createdAt:String(row[m.CreatedAt]||""),updatedAt:String(row[m.UpdatedAt]||"")});
+    items.push({id:String(row[m.Id]||""),body:String(row[m.Body]||""),createdAt:String(row[m.CreatedAt]||""),updatedAt:String(row[m.UpdatedAt]||""),kind:String(row[m.Kind]||"note"),conversationId:String(row[m.ConversationId]||""),messageId:String(row[m.MessageId]||""),senderEmail:String(row[m.SenderEmail]||""),chatTitle:String(row[m.ChatTitle]||""),messageCreatedAt:String(row[m.MessageCreatedAt]||""),attachmentSummary:String(row[m.AttachmentSummary]||"")});
   }
   items.sort(function(a,b){return String(b.createdAt).localeCompare(String(a.createdAt));});
   return {success:true,messages:items.slice(0,300)};
@@ -1412,6 +1413,24 @@ function deleteSavedMessage_(data) {
     sh.deleteRow(i+1); return {success:true};
   }
   throw new Error("Заметка не найдена.");
+}
+function saveChatMessageFavorite_(data) {
+  const conversationId=String(data.conversationId||"").trim(), messageId=String(data.messageId||"").trim();
+  if(!conversationId||!messageId)throw new Error("Не выбрано сообщение для избранного.");
+  const ctx=chatRequireAccess_(data,conversationId), messages=chatMessages_(), mm=headerMap_(messages), rows=messages.getDataRange().getValues();
+  let message=null;
+  for(let i=1;i<rows.length;i++)if(String(rows[i][mm.MessageId]||"")===messageId&&String(rows[i][mm.ConversationId]||"")===conversationId&&!String(rows[i][mm.DeletedAt]||"")){message=rows[i];break;}
+  if(!message)throw new Error("Сообщение удалено или недоступно.");
+  const lock=LockService.getScriptLock();lock.waitLock(10000);
+  try{
+    const sh=savedMessages_(),values=sh.getDataRange().getValues(),map=headerMap_(sh);
+    for(let i=1;i<values.length;i++)if(email_(values[i][map.OwnerEmail])===ctx.user.email&&String(values[i][map.ConversationId]||"")===conversationId&&String(values[i][map.MessageId]||"")===messageId)return {success:true,id:String(values[i][map.Id]||""),saved:true,duplicate:true};
+    const attachmentSheet=chatAttachments_(),attachmentRows=attachmentSheet.getDataRange().getValues(),am=headerMap_(attachmentSheet);
+    const attachmentCount=attachmentRows.slice(1).filter(function(row){return String(row[am.ConversationId]||"")===conversationId&&String(row[am.MessageId]||"")===messageId&&String(row[am.Status]||"")==="attached";}).length;
+    const now=new Date().toISOString(),id=Utilities.getUuid(),conversationTitle=String(ctx.conversation.data[ctx.conversation.map.Title]||"Чат");
+    appendMappedRecord_(sh,{Id:id,OwnerEmail:ctx.user.email,Body:String(message[mm.Body]||""),CreatedAt:now,UpdatedAt:now,Kind:"chat",ConversationId:conversationId,MessageId:messageId,SenderEmail:email_(message[mm.SenderEmail]),ChatTitle:conversationTitle,MessageCreatedAt:String(message[mm.CreatedAt]||""),AttachmentSummary:attachmentCount?"Вложения: "+attachmentCount:""});
+    return {success:true,id:id,saved:true};
+  }finally{lock.releaseLock();}
 }
 
 /* ---------- Private group chats and channels ---------- */
@@ -1507,6 +1526,8 @@ function getChatMessages_(data) {
   const limit=Math.max(1,Math.min(50,Number(data.limit)||30)), before=String(data.before||"");
   let cursorTime="",cursorId="";
   if(before){const parts=before.split("|");if(parts.length!==2)throw new Error("Некорректный курсор истории.");cursorTime=parts[0];cursorId=parts[1];}
+  const savedSheet=savedMessages_(),savedRows=savedSheet.getDataRange().getValues(),savedMap=headerMap_(savedSheet),savedByMessage={};
+  for(let si=1;si<savedRows.length;si++)if(email_(savedRows[si][savedMap.OwnerEmail])===ctx.user.email&&String(savedRows[si][savedMap.ConversationId]||"")===id&&String(savedRows[si][savedMap.MessageId]||""))savedByMessage[String(savedRows[si][savedMap.MessageId])]=String(savedRows[si][savedMap.Id]||"");
   const lastRow=sh.getLastRow(), candidates=[];
   if(lastRow>1){
     const conv=sh.getRange(2,m.ConversationId+1,lastRow-1,1).getValues();
@@ -1527,7 +1548,7 @@ function getChatMessages_(data) {
     const r=sh.getRange(entry.row,1,1,sh.getLastColumn()).getValues()[0];
     const reactionsRaw=String(r[m.ReactionsJSON]||"{}");let reactionMap={};try{reactionMap=JSON.parse(reactionsRaw)||{};}catch(_){reactionMap={};}const reactionCounts={like:0,heart:0,laugh:0,wow:0};Object.keys(reactionMap).forEach(function(email){if(Object.prototype.hasOwnProperty.call(reactionCounts,reactionMap[email]))reactionCounts[reactionMap[email]]++;});
     const attachments=attachmentRows.slice(1).filter(function(a){return String(a[attachmentMap.MessageId]||"")===entry.id&&String(a[attachmentMap.ConversationId]||"")===id&&String(a[attachmentMap.Status]||"")==="attached";}).map(function(a){return {id:String(a[attachmentMap.Id]||""),fileName:String(a[attachmentMap.FileName]||"Файл"),mimeType:String(a[attachmentMap.MimeType]||""),size:Number(a[attachmentMap.Size])||0};});
-    items.push({id:entry.id,senderEmail:email_(r[m.SenderEmail]),body:String(r[m.Body]||""),createdAt:entry.createdAt,editedAt:String(r[m.EditedAt]||""),replyToMessageId:String(r[m.ReplyToMessageId]||""),isMine:email_(r[m.SenderEmail])===ctx.user.email,pinned:!!String(r[m.PinnedAt]||""),reactions:reactionCounts,myReaction:reactionMap[ctx.user.email]||"",attachments:attachments});
+    items.push({id:entry.id,senderEmail:email_(r[m.SenderEmail]),body:String(r[m.Body]||""),createdAt:entry.createdAt,editedAt:String(r[m.EditedAt]||""),replyToMessageId:String(r[m.ReplyToMessageId]||""),isMine:email_(r[m.SenderEmail])===ctx.user.email,pinned:!!String(r[m.PinnedAt]||""),savedMessageId:savedByMessage[entry.id]||"",reactions:reactionCounts,myReaction:reactionMap[ctx.user.email]||"",attachments:attachments});
   });
   items.reverse();
   return {success:true,messages:items,nextCursor:hasMore&&oldest?oldest.createdAt+"|"+oldest.id:""};
