@@ -53,6 +53,7 @@ test("offline materials manager exposes inventory, refresh and selective removal
   const html = read("index.html");
   const worker = read("service-worker.js");
   assert.match(ui, /Обновить материалы/);
+  assert.match(ui, /Объявление/);
   assert.match(ui, /Удалить выбранные/);
   assert.match(ui, /Сбросить и загрузить всё/);
   assert.match(ui, /OfflineMaterialsCache\.summary/);
