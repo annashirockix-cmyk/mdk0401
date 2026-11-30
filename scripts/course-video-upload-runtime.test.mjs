@@ -23,6 +23,8 @@ function createVideoRuntime() {
   let folderCounter = 0;
   let recordCounter = 0;
   let uploadCounter = 0;
+  let lockWaits = 0;
+  let lockReleases = 0;
   let published = false;
 
   function makeFolder(id, parent = null) {
@@ -95,7 +97,10 @@ function createVideoRuntime() {
       })
     },
     LockService: {
-      getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} })
+      getScriptLock: () => ({
+        waitLock: () => { lockWaits++; },
+        releaseLock: () => { lockReleases++; }
+      })
     },
     DriveApp: {
       Access: { PRIVATE: "PRIVATE" },
@@ -159,6 +164,8 @@ function createVideoRuntime() {
     sandbox,
     folders,
     properties,
+    get lockWaits() { return lockWaits; },
+    get lockReleases() { return lockReleases; },
     get published() { return published; },
     set published(value) { published = value; }
   };
@@ -428,4 +435,26 @@ test("deleting a lecture removes its completed video and unfinished upload sessi
   assert.ok(completedFiles.every(file => file.isTrashed()));
   assert.equal(unfinishedFolder.isTrashed(), true);
   assert.equal(api.PropertiesService.getScriptProperties().getProperty(sessionKey), null);
+});
+
+test("video chunk writes and finalization use the shared script lock", () => {
+  const runtime = createVideoRuntime();
+  const api = runtime.sandbox;
+  const bytes = Buffer.from("0000ftypisom0000sample-video-data");
+  const started = api.startCourseVideoUpload_({
+    token: "teacher", courseId: "07.01", topicId: "topic-1",
+    lectureId: "lecture-1", fileName: "locked.mp4",
+    mimeType: "video/mp4", size: bytes.length
+  });
+  assert.equal(runtime.lockWaits, 1, "expired-session cleanup must hold the shared lock");
+
+  api.uploadCourseVideoChunk_({
+    token: "teacher", uploadId: started.uploadId, index: 0,
+    chunkBase64: bytes.toString("base64")
+  });
+  assert.equal(runtime.lockWaits, 2, "chunk replacement must be serialized");
+
+  api.finishCourseVideoUpload_({ token: "teacher", uploadId: started.uploadId });
+  assert.equal(runtime.lockWaits, 3, "finalization must not race with chunk writes");
+  assert.equal(runtime.lockReleases, runtime.lockWaits, "every acquired lock must be released");
 });
