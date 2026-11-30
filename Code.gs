@@ -3189,7 +3189,7 @@ function getCustomTest_(data) {
   let record = null;
   values.slice(1).forEach(function(row) {
     if (String(row[0]) === id && String(row[3]) === "test" && sameCourseId_(row[1], courseId)) {
-      record = {id:id,courseId:courseId,topicId:String(row[2]||""),title:String(row[4]||""),payload:JSON.parse(row[5]||"{}")};
+      record = {id:id,courseId:courseId,topicId:String(row[2]||""),title:String(row[4]||""),payload:readCourseContentPayload_(row[0], row[5])};
     }
   });
   if (!record) throw new Error("Тест не найден в выбранной дисциплине.");
@@ -3371,7 +3371,7 @@ function getGameAnswer_(data) {
   if (!id || !Number.isInteger(ci) || !Number.isInteger(qi) || ci < 0 || qi < 0) throw new Error("Некорректный запрос ответа.");
   const values = content_().getDataRange().getValues();
   let record = null;
-  values.slice(1).forEach(function(row) { if (String(row[0]) === id && String(row[3]) === "game") record = {id:id,courseId:normalizeCourseId_(row[1]||""),topicId:String(row[2]||""),type:"game",payload:JSON.parse(row[5]||"{}")}; });
+  values.slice(1).forEach(function(row) { if (String(row[0]) === id && String(row[3]) === "game") record = {id:id,courseId:normalizeCourseId_(row[1]||""),topicId:String(row[2]||""),type:"game",payload:readCourseContentPayload_(row[0], row[5])}; });
   if (!record) throw new Error("Игра не найдена.");
   if (!hasCourseAccess_(user, record.courseId)) throw new Error("Нет доступа к этой дисциплине.");
   if (!customContentIsOpen_(record.courseId, record.id, record.topicId, record.type)) throw new Error("Эта игра закрыта преподавателем.");
@@ -4049,7 +4049,7 @@ function deleteCustomContent_(data) {
       const row = values[i];
       if (String(row[3] || "") !== "file") return;
       let payload = {};
-      try { payload = JSON.parse(row[5] || "{}"); } catch (e) {}
+      try { payload = readCourseContentPayload_(row[0], row[5]); } catch (e) {}
       const fileRef = String(payload.fileRef || "");
       const fileMatch = fileRef.match(/^coursefile:([A-Za-z0-9_-]{10,})$/);
       const videoMatch = fileRef.match(/^coursevideo:([A-Za-z0-9_-]{10,})$/);
