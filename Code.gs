@@ -4001,7 +4001,7 @@ function saveCustomContent_(data) {
   const id = String(data.id || Utilities.getUuid());
   const type = String(data.type || "");
   if (["topic", "lecture", "test", "flashcards", "file", "announcement", "game", "lessonplan"].indexOf(type) === -1) {
-    throw new Error("Допустимые типы материалов: topic, lecture, test, flashcards, file, announcement, game.");
+    throw new Error("Допустимые типы материалов: topic, lecture, test, flashcards, file, announcement, game, lessonplan.");
   }
 
   // Serialize the read/modify/write sequence: simultaneous saves with the same
