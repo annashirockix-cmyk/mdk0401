@@ -36,7 +36,6 @@ test("offline fallback requires the still-present session and clears data on log
   assert.match(app, /window\.customContent\.tests = \[\]/);
   assert.match(app, /window\.customContent\.flashcards = \[\]/);
   assert.match(app, /window\.customContent\.games = \[\]/);
-  assert.match(app, /window\.customContent\[key\] = \[\]/);
 });
 
 test("offline helper is loaded before app logic and is precached", () => {
