@@ -346,6 +346,63 @@ window.loadGlobalCustomContent = function(callback) {
     });
 };
 
+// Refresh published student materials while the portal remains open.
+window.studentMaterialsRevision = function () {
+    var content = window.customContent || {};
+    return JSON.stringify(["topics", "files", "lectures", "tests", "flashcards", "games", "announcements"].map(function (key) {
+        return Array.isArray(content[key]) ? content[key] : [];
+    }));
+};
+
+window.refreshVisibleStudentMaterials = function (force) {
+    if (!window.state || !window.state.student || !window.API || !window.API.getCustomContent) return Promise.resolve(false);
+    if (document.visibilityState === "hidden") return Promise.resolve(false);
+    var now = Date.now();
+    if (window._studentMaterialsRefreshInFlight) return window._studentMaterialsRefreshInFlight;
+    if (!force && now - Number(window._studentMaterialsLastRefreshAt || 0) < 10000) return Promise.resolve(false);
+
+    var before = window.studentMaterialsRevision();
+    window._studentMaterialsLastRefreshAt = now;
+    var request = new Promise(function (resolve) {
+        window.loadGlobalCustomContent(function (success) {
+            if (!success || !window.state || !window.state.student) { resolve(false); return; }
+            var changed = before !== window.studentMaterialsRevision();
+            if (changed && document.visibilityState !== "hidden") {
+                var route = String(location.hash || "#/").slice(1) || "/";
+                var parts = route.split("/").filter(Boolean);
+                var isHome = parts.length === 0;
+                var isLectureView = parts[0] === "topic" && (!parts[3] || parts[3] === "lectures");
+                // Do not interrupt tests, editors, or other active workflows.
+                if ((isHome || isLectureView) && !document.querySelector("#app input:focus, #app textarea:focus, #app [contenteditable='true']:focus")) {
+                    window.router();
+                    window.showToast("Учебные материалы обновлены.", "ok");
+                }
+            }
+            resolve(changed);
+        });
+    });
+    window._studentMaterialsRefreshInFlight = request.finally(function () {
+        window._studentMaterialsRefreshInFlight = null;
+    });
+    return window._studentMaterialsRefreshInFlight;
+};
+
+window.setupStudentMaterialsAutoRefresh = function () {
+    if (window._studentMaterialsAutoRefreshReady) return;
+    window._studentMaterialsAutoRefreshReady = true;
+    window._studentMaterialsPoll = setInterval(function () {
+        window.refreshVisibleStudentMaterials(false);
+    }, 60000);
+    var refreshWhenVisible = function () {
+        if (document.visibilityState !== "hidden" && window.state && window.state.student) {
+            window.refreshVisibleStudentMaterials(true);
+        }
+    };
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    window.addEventListener("focus", refreshWhenVisible);
+    window.addEventListener("pageshow", refreshWhenVisible);
+};
+
 // ==========================================
 // 3. СОХРАНЕНИЕ ОТВЕТОВ
 // ==========================================
