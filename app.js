@@ -8,7 +8,7 @@ window.state = window.state || {
     unlockedAchievements: []
 };
 
-window.customContent = { topics: [], files: [], lectures: [], tests: [], flashcards: [], games: [], announcements: [] };
+window.customContent = { topics: [], files: [], lectures: [], tests: [], flashcards: [], games: [], announcements: [], lessonPlans: [] };
 
 try { 
     var savedState = localStorage.getItem("mdk.state"); 
@@ -174,7 +174,7 @@ window.invalidateGlobalCustomContentLoad = function(clearContent) {
     window._customContentLoadRequestId = (window._customContentLoadRequestId || 0) + 1;
     if (clearContent) {
         window.customContent = window.customContent || {};
-        ["topics", "files", "lectures", "tests", "flashcards", "games", "announcements"].forEach(function(key) {
+        ["topics", "files", "lectures", "tests", "flashcards", "games", "announcements", "lessonPlans"].forEach(function(key) {
             window.customContent[key] = [];
         });
     }
@@ -278,6 +278,7 @@ window.loadGlobalCustomContent = function(callback) {
             window.customContent.flashcards = rows.filter(function(d) { return d.type === "flashcards"; });
             window.customContent.games = rows.filter(function(d) { return d.type === "game"; });
             window.customContent.announcements = rows.filter(function(d) { return d.type === "announcement"; });
+            window.customContent.lessonPlans = rows.filter(function(d) { return d.type === "lessonplan"; });
         } else if (res && res.error) {
             // Keep the cached identity only while the server still accepts this token.
             var tokenAfterResponse = "";
@@ -317,6 +318,7 @@ window.loadGlobalCustomContent = function(callback) {
                 window.customContent.games = [];
                 // Announcements are already server-filtered for this account and safe to retain in its scoped snapshot.
                 window.customContent.announcements = cachedRows.filter(function(row) { return row.type === "announcement"; });
+                window.customContent.lessonPlans = cachedRows.filter(function(row) { return row.type === "lessonplan"; });
                 var hours = Math.max(1, Math.floor(snapshot.ageMs / 3600000));
                 if (window.showToast) window.showToast("Нет связи. Открыты сохранённые лекции, файлы и объявления (" + hours + " ч. назад).", "info");
                 if (window.OfflineMaterialsUI) window.OfflineMaterialsUI.refresh();
