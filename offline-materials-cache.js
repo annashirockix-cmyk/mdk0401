@@ -4,7 +4,7 @@
   var STORE = "snapshots";
   var MAX_AGE_MS = 24 * 60 * 60 * 1000;
   var MAX_BYTES = 8 * 1024 * 1024;
-  var ALLOWED_TYPES = { lecture: true, file: true, topic: true };
+  var ALLOWED_TYPES = { lecture: true, file: true, topic: true, announcement: true };
 
   function accountKey(user) {
     var email = String(user && user.email || "").trim().toLowerCase();
