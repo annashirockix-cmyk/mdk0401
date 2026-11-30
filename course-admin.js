@@ -414,9 +414,15 @@
          try{
            const result=await window.API.deleteCustomContent(b.dataset.id,courseSel.value);
            if(!result||!result.success)throw new Error(result&&result.error||"Не удалось полностью удалить лекцию.");
+           let planCleanupMessage="";
+           const linkedPlan=(window.customContent.lessonPlans||[]).find(function(item){return item.mdkId===courseSel.value&&String(item.lectureId||"")===String(b.dataset.id);});
+           if(linkedPlan){
+             try{const planResult=await window.API.deleteCustomContent(linkedPlan.id,courseSel.value);if(!planResult||!planResult.success)throw new Error(planResult&&planResult.error||"");}
+             catch(planError){planCleanupMessage=" Запись расписания не удалось удалить автоматически: "+(planError.message||"ошибка")+". Проверьте КТП.";}
+           }
            if(lectureId===b.dataset.id)resetLecture();
            await new Promise(resolve=>refreshContent(resolve));
-           $("lectureStatus").textContent="Лекция и связанные файлы удалены. Удалено вложений: "+Number(result.deletedAttachments||0)+".";
+           $("lectureStatus").textContent="Лекция и связанные файлы удалены. Удалено вложений: "+Number(result.deletedAttachments||0)+"."+planCleanupMessage;
          }catch(error){$("lectureStatus").textContent=error.message||"Ошибка удаления.";b.disabled=false;}
        });
       $("savedMaterials").querySelectorAll(".pick-test").forEach(b=>b.onclick=()=>{ $("testExisting").value=b.dataset.id;loadTest();$("previewTestBtn").click();});
