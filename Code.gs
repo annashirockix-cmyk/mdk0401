@@ -2170,22 +2170,21 @@ function setCustomContentAccess_(data) {
   return { success: true, open: open, id: item.id };
 }
 
-function customContentVisibleToStudentGroup_(payload, user) {
-  if (!payload || typeof payload !== "object") return true;
-  const raw = payload.targetGroups;
-  if (raw === undefined || raw === null || raw === "" || (Array.isArray(raw) && raw.length === 0)) return true;
-  const allowed = (Array.isArray(raw) ? raw : String(raw).split(/[;,\\n]/))
-    .map(function (value) { return normalizeGroupName_(value); })
-    .filter(Boolean);
-  if (!allowed.length) return true;
-  const studentGroup = normalizeGroupName_(user.group || "");
-  return !!studentGroup && allowed.indexOf(studentGroup) !== -1;
-}
-
 function getCustomContent_(data) {
   const user = auth_(data);
   const values = content_().getDataRange().getValues();
   const list = [];
+  function customContentVisibleToStudentGroup_(payload, user) {
+    if (!payload || typeof payload !== "object") return true;
+    const raw = payload.targetGroups;
+    if (raw === undefined || raw === null || raw === "" || (Array.isArray(raw) && raw.length === 0)) return true;
+    const allowed = (Array.isArray(raw) ? raw : String(raw).split(/[;,\\n]/))
+      .map(function (value) { return normalizeGroupName_(value); })
+      .filter(Boolean);
+    if (!allowed.length) return true;
+    const studentGroup = normalizeGroupName_(user.group || "");
+    return !!studentGroup && allowed.indexOf(studentGroup) !== -1;
+  }
   const lectureGroupTargets = {};
   values.slice(1).forEach(function (row) {
     if (String(row[3] || "") !== "lecture" || !row[0]) return;
