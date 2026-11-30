@@ -33,7 +33,7 @@ test("group chat UI supports list, creation, history, replies and management con
   assert.match(css, /@media\(max-width:700px\)/);
 });
 
-test("legacy one-to-one messages route and API remain separate", () => {
+test("legacy one-to-one messages route and API remain separate", () => {\n  // Regression guard: social group chats must not hijack private course messages.
   assert.match(app, /page === "messages"[\s\S]{0,150}renderMessagesPage/);
   assert.match(api, /getMessages:function\(courseId,contactEmail\)/);
   assert.match(api, /sendMessage:function\(courseId,recipientEmail,body\)/);
