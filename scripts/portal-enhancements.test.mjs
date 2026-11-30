@@ -2005,3 +2005,15 @@ test("Apps Script API uses a CORS-independent iframe bridge for all requests", (
   assert.match(server, /e\.parameter\.payload/);
   assert.match(server, /window\.parent\.postMessage/);
 });
+
+test("large course materials are chunked below the Google Sheets cell limit", () => {
+  const server = read("Code.gs");
+  const api = read("api.js");
+  assert.ok(server.includes('CourseContentChunks: ["ContentId", "VersionId", "ChunkIndex", "ChunkText", "UpdatedAt"]'));
+  assert.ok(server.includes("function writeCourseContentPayload_(contentId, payloadText)"));
+  assert.ok(server.includes("const chunkSize = 40000"));
+  assert.ok(server.includes("function readCourseContentPayload_(contentId, storedValue)"));
+  assert.ok(server.includes("readCourseContentPayload_(row[0], row[5])"));
+  assert.ok(server.includes("function deleteCourseContentChunks_"));
+  assert.ok(api.includes('saveCustomContent:function(data){return fetchAPI("saveCustomContent",data||{},"POST",120000);}'));
+});
