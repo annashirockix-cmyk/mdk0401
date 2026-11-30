@@ -82,5 +82,5 @@ test("lecture editor saves optional group targeting and explains the unrestricte
   assert.ok(editor.includes('id="lectureTargetGroups"'));
   assert.ok(editor.includes("targetGroups:targetGroups"));
   assert.ok(editor.includes("МДК-01; МДК-02"));
-  assert.ok(editor.includes("пусто — всем группам дисциплины"));
+  assert.ok(editor.includes("пусто означает все группы"));
 });
