@@ -20,7 +20,7 @@ const visibilitySource = extractFunction(
   "function customContentVisibleToStudentGroup_(payload, user)",
   "\n  const lectureGroupTargets"
 );
-const visibleToGroup = vm.runInNewContext("(" + visibilitySource + ")", { normalizeGroupName_ });
+const visibleToGroup = vm.runInNewContext("(" + visibilitySource + ")", { normalizeGroupName_: normalizeGroupName });
 
 test("legacy course materials without a group restriction remain visible", () => {
   const student = { group: "МДК-01" };
