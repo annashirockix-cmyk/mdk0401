@@ -31,6 +31,7 @@ const HEADERS = {
   Users: ["Email", "PasswordHash", "Name", "Group", "Role", "UpdatedAt", "Courses", "Payload", "PasswordSalt", "LoginChangedAt", "PasswordChangedAt"],
   Results: ["Email", "Name", "Group", "TestId", "TestTitle", "Grade", "Score", "MaxScore", "Percent", "TimeSpent", "Attempts", "FinishedAt", "CourseId", "Submission", "PenaltyPoints", "ViolationCount", "Feedback", "ReviewedBy", "ReviewedAt"],
   CourseContent: ["Id", "CourseId", "TopicId", "Type", "Title", "Payload", "UpdatedBy", "UpdatedAt"],
+  CourseContentChunks: ["ContentId", "VersionId", "ChunkIndex", "ChunkText", "UpdatedAt"],
   Schedule: ["Schedule"],
   Invites: ["Code", "Courses", "CreatedBy", "CreatedAt", "ExpiresAt", "MaxUses", "Uses", "Active"],
   PasswordRequests: ["Id", "Email", "RequestedAt", "Status", "Note", "ResolvedAt", "ResolvedBy"],
@@ -302,6 +303,60 @@ function resultAttemptRows_() {
   return lastRow>1?sheet.getRange(2,1,lastRow-1,13).getValues():[];
 }
 function content_() { return ensureSheet_(CFG.CONTENT); }
+function contentChunks_() { return ensureSheet_("CourseContentChunks"); }
+
+// Google Sheets cells are limited to 50,000 characters. Store large JSON payloads
+// as versioned 40k chunks and keep only a small manifest in CourseContent.
+function writeCourseContentPayload_(contentId, payloadText) {
+  const text = String(payloadText || "{}");
+  if (text.length <= 44000) return text;
+  const version = Utilities.getUuid();
+  const chunkSize = 40000;
+  const rows = [];
+  for (let offset = 0, index = 0; offset < text.length; offset += chunkSize, index++) {
+    rows.push([String(contentId), version, index, text.slice(offset, offset + chunkSize), new Date().toISOString()]);
+  }
+  const chunks = contentChunks_();
+  chunks.getRange(chunks.getLastRow() + 1, 1, rows.length, 5).setValues(rows);
+  return JSON.stringify({__portalChunked: 1, version: version, count: rows.length});
+}
+
+function readCourseContentMarker_(contentId) {
+  const sheet = content_(), lastRow = sheet.getLastRow();
+  if (lastRow < 2) return null;
+  const found = sheet.getRange(2, 1, lastRow - 1, 1).createTextFinder(String(contentId)).matchEntireCell(true).findNext();
+  if (!found) return null;
+  try {
+    const value = JSON.parse(String(sheet.getRange(found.getRow(), 6).getValue() || ""));
+    return value && value.__portalChunked === 1 ? value : null;
+  } catch (e) { return null; }
+}
+
+function readCourseContentPayload_(contentId, storedValue) {
+  let parsed = {};
+  try { parsed = JSON.parse(String(storedValue || "{}")); } catch (e) { return {}; }
+  if (!parsed || parsed.__portalChunked !== 1) return parsed;
+  const sheet = contentChunks_(), lastRow = sheet.getLastRow();
+  if (lastRow < 2) throw new Error("Не найдены части большого учебного материала: " + contentId);
+  const rows = sheet.getRange(2, 1, lastRow - 1, 5).getValues();
+  const selected = rows.filter(function(row) {
+    return String(row[0]) === String(contentId) && String(row[1]) === String(parsed.version);
+  }).sort(function(a, b) { return Number(a[2]) - Number(b[2]); });
+  if (selected.length !== Number(parsed.count)) throw new Error("Материал сохранён не полностью. Не хватает частей: " + contentId);
+  return JSON.parse(selected.map(function(row) { return String(row[3] || ""); }).join(""));
+}
+
+function deleteCourseContentChunks_(contentId, versionId) {
+  const sheet = contentChunks_(), lastRow = sheet.getLastRow();
+  if (lastRow < 2) return;
+  const rows = sheet.getRange(2, 1, lastRow - 1, 2).getValues();
+  const remove = [];
+  rows.forEach(function(row, index) {
+    if (String(row[0]) === String(contentId) && (!versionId || String(row[1]) === String(versionId))) remove.push(index + 2);
+  });
+  remove.sort(function(a, b) { return b - a; }).forEach(function(row) { sheet.deleteRow(row); });
+}
+
 function schedule_() { return ensureSheet_(CFG.SCHEDULE); }
 function invites_() { return ensureSheet_(CFG.INVITES); }
 function passwordRequests_() { return ensureSheet_(CFG.PASSWORD_REQUESTS); }
@@ -353,7 +408,7 @@ function notifyProctorSanction_(student,courseId,testId,attemptNo,violationNo,pe
  * Функция создаёт недостающие листы и заголовки, но не удаляет данные.
  */
 function setupPortal() {
-  [CFG.USERS, CFG.RESULTS, CFG.CONTENT, CFG.SCHEDULE, CFG.INVITES, CFG.PASSWORD_REQUESTS, CFG.SETTINGS, CFG.GAME_ROOMS, CFG.GAME_ACTIONS, "Assignments", "AssignmentSubmissions", "AssignmentSubmissionHistory", "AssignmentFiles", "Notifications", "ProctorEvents", "AttemptAudit", "QuestionBank", "ExamFiles", "EnglishVPRBank", "EnglishExamVariantsBank", "EnglishExamAttempts", "ActivityLog", "ChatConversations", "ChatMembers", "ChatMessages"].forEach(ensureSheet_);
+  [CFG.USERS, CFG.RESULTS, CFG.CONTENT, "CourseContentChunks", CFG.SCHEDULE, CFG.INVITES, CFG.PASSWORD_REQUESTS, CFG.SETTINGS, CFG.GAME_ROOMS, CFG.GAME_ACTIONS, "Assignments", "AssignmentSubmissions", "AssignmentSubmissionHistory", "AssignmentFiles", "Notifications", "ProctorEvents", "AttemptAudit", "QuestionBank", "ExamFiles", "EnglishVPRBank", "EnglishExamVariantsBank", "EnglishExamAttempts", "ActivityLog", "ChatConversations", "ChatMembers", "ChatMessages"].forEach(ensureSheet_);
   const ss = getSpreadsheet_();
   Logger.log("Портал настроен. Таблица: " + ss.getName());
   return "Готово. Созданы/проверены листы Users, Results, CourseContent, Schedule, Invites, PasswordRequests, PortalSettings, Assignments, AssignmentSubmissions, AssignmentSubmissionHistory, AssignmentFiles, Notifications, ProctorEvents, AttemptAudit, QuestionBank, EnglishExamVariantsBank, EnglishExamAttempts, ActivityLog.";
@@ -2422,7 +2477,7 @@ function getCustomContent_(data) {
   values.slice(1).forEach(function (row) {
     if (String(row[3] || "") !== "lecture" || !row[0]) return;
     let lecturePayload = {};
-    try { lecturePayload = JSON.parse(row[5] || "{}"); } catch (error) {}
+    try { lecturePayload = readCourseContentPayload_(row[0], row[5]); } catch (error) {}
     if (lecturePayload && lecturePayload.targetGroups && (Array.isArray(lecturePayload.targetGroups) ? lecturePayload.targetGroups.length : String(lecturePayload.targetGroups).trim())) {
       lectureGroupTargets[normalizeCourseId_(row[1] || "") + "::" + String(row[0])] = lecturePayload.targetGroups;
     }
@@ -2436,7 +2491,7 @@ function getCustomContent_(data) {
     if (user.role === "student" && !customContentIsOpen_(courseId, String(row[0] || ""), String(row[2] || ""), String(row[3] || ""))) return;
 
     let payload = {};
-    try { payload = JSON.parse(row[5] || "{}"); } catch (error) { payload = {}; }
+    try { payload = readCourseContentPayload_(row[0], row[5]); } catch (error) { payload = {}; }
 
     // Group targeting is enforced on the server. Legacy materials without targetGroups
     // remain visible to all students enrolled in the discipline. Lecture attachments
@@ -3134,7 +3189,7 @@ function getCustomTest_(data) {
   let record = null;
   values.slice(1).forEach(function(row) {
     if (String(row[0]) === id && String(row[3]) === "test" && sameCourseId_(row[1], courseId)) {
-      record = {id:id,courseId:courseId,topicId:String(row[2]||""),title:String(row[4]||""),payload:JSON.parse(row[5]||"{}")};
+      record = {id:id,courseId:courseId,topicId:String(row[2]||""),title:String(row[4]||""),payload:readCourseContentPayload_(row[0], row[5])};
     }
   });
   if (!record) throw new Error("Тест не найден в выбранной дисциплине.");
@@ -3316,7 +3371,7 @@ function getGameAnswer_(data) {
   if (!id || !Number.isInteger(ci) || !Number.isInteger(qi) || ci < 0 || qi < 0) throw new Error("Некорректный запрос ответа.");
   const values = content_().getDataRange().getValues();
   let record = null;
-  values.slice(1).forEach(function(row) { if (String(row[0]) === id && String(row[3]) === "game") record = {id:id,courseId:normalizeCourseId_(row[1]||""),topicId:String(row[2]||""),type:"game",payload:JSON.parse(row[5]||"{}")}; });
+  values.slice(1).forEach(function(row) { if (String(row[0]) === id && String(row[3]) === "game") record = {id:id,courseId:normalizeCourseId_(row[1]||""),topicId:String(row[2]||""),type:"game",payload:readCourseContentPayload_(row[0], row[5])}; });
   if (!record) throw new Error("Игра не найдена.");
   if (!hasCourseAccess_(user, record.courseId)) throw new Error("Нет доступа к этой дисциплине.");
   if (!customContentIsOpen_(record.courseId, record.id, record.topicId, record.type)) throw new Error("Эта игра закрыта преподавателем.");
@@ -3890,15 +3945,21 @@ function saveCustomContent_(data) {
     // the lock, immediately before touching the content sheet.
     const user = editor_(data, courseId);
     const sheet = content_();
-    const values = sheet.getDataRange().getValues();
+    const lastRow = sheet.getLastRow();
     let targetRow = 0;
-    for (let i = 1; i < values.length; i++) {
-      if (String(values[i][0]) === id) {
-        if (!sameCourseId_(values[i][1], courseId) && user.role !== "admin") {
-          throw new Error("Нельзя переносить материал между дисциплинами.");
+    let previousPayload = "";
+    if (lastRow > 1) {
+      // Read only identity columns; never load every large lesson JSON to locate an ID.
+      const identities = sheet.getRange(2, 1, lastRow - 1, 2).getValues();
+      for (let i = 0; i < identities.length; i++) {
+        if (String(identities[i][0]) === id) {
+          if (!sameCourseId_(identities[i][1], courseId) && user.role !== "admin") {
+            throw new Error("Нельзя переносить материал между дисциплинами.");
+          }
+          targetRow = i + 2;
+          previousPayload = String(sheet.getRange(targetRow, 6).getValue() || "");
+          break;
         }
-        targetRow = i + 1;
-        break;
       }
     }
 
@@ -3925,12 +3986,23 @@ function saveCustomContent_(data) {
 
     const row = [
       id, courseId, String(data.topicId || ""), type, String(data.title || ""),
-      JSON.stringify(payload), user.email, new Date().toISOString()
+      "", user.email, new Date().toISOString()
     ];
+    row[5] = writeCourseContentPayload_(id, JSON.stringify(payload));
 
     if (targetRow) sheet.getRange(targetRow, 1, 1, row.length).setValues([row]);
     else sheet.appendRow(row);
 
+    // Remove the previous chunk version only after the new manifest is committed.
+    try {
+      const previous = JSON.parse(previousPayload || "{}");
+      const current = JSON.parse(row[5] || "{}");
+      if (previous && previous.__portalChunked === 1 && previous.version !== current.version) {
+        deleteCourseContentChunks_(id, previous.version);
+      }
+    } catch (cleanupError) {
+      console.warn("Не удалось удалить старые части материала " + id + ": " + cleanupError);
+    }
     return { success: true, id: id };
   } finally {
     lock.releaseLock();
@@ -3977,7 +4049,7 @@ function deleteCustomContent_(data) {
       const row = values[i];
       if (String(row[3] || "") !== "file") return;
       let payload = {};
-      try { payload = JSON.parse(row[5] || "{}"); } catch (e) {}
+      try { payload = readCourseContentPayload_(row[0], row[5]); } catch (e) {}
       const fileRef = String(payload.fileRef || "");
       const fileMatch = fileRef.match(/^coursefile:([A-Za-z0-9_-]{10,})$/);
       const videoMatch = fileRef.match(/^coursevideo:([A-Za-z0-9_-]{10,})$/);
@@ -4027,6 +4099,13 @@ function deleteCustomContent_(data) {
     }
 
     // Delete rows from bottom to top so sheet row indexes remain valid.
+    rowsToDelete.forEach(function(index) {
+      let manifest = {};
+      try { manifest = JSON.parse(String(values[index][5] || "{}")); } catch (e) {}
+      if (manifest && manifest.__portalChunked === 1) {
+        deleteCourseContentChunks_(String(values[index][0] || ""), String(manifest.version || ""));
+      }
+    });
     rowsToDelete.sort(function(a, b) { return b - a; }).forEach(function(index) { sheet.deleteRow(index + 1); });
     return { success: true, deletedCount: rowsToDelete.length, deletedAttachments: rowsToDelete.length - 1 };
   } finally {
@@ -5833,7 +5912,7 @@ function backupTeacherMaterials_(data) {
     const row = rows[i], owner = email_(row[6] || ""), courseId = normalizeCourseId_(row[1] || "");
     if (owner !== user.email || !courseId || !hasCourseAccess_(user, courseId)) continue;
     let payload = {};
-    try { payload = JSON.parse(row[5] || "{}"); } catch (e) {}
+    try { payload = readCourseContentPayload_(row[0], row[5]); } catch (e) {}
     if (String(row[3] || "") === "file") {
       const attachment = teacherBackupAttachment_(row, payload, courseId);
       attachmentBytes += attachment.size;

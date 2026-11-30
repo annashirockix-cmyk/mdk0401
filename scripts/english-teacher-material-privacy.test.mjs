@@ -44,10 +44,10 @@ function makeReader(role) {
     teacher:{role:"teacher",email:"teacher@example.test",courses:"ENB"}
   };
   const fn = new Function(
-    "auth_", "content_", "normalizeCourseId_", "hasCourseAccess_", "customContentIsOpen_", "hydrateTestQuestionImages_",
+    "auth_", "content_", "readCourseContentPayload_", "normalizeCourseId_", "hasCourseAccess_", "customContentIsOpen_", "hydrateTestQuestionImages_",
     extractFunction(backend,"getCustomContent_") + "; return getCustomContent_;"
   )(
-    () => users[role], () => sheet, value => String(value || ""),
+    () => users[role], () => sheet, (id, value) => JSON.parse(value || "{}"), value => String(value || ""),
     (user, courseId) => String(user.courses || "").split(",").includes(courseId),
     () => true, questions => questions
   );
@@ -86,13 +86,14 @@ test("teacher content API returns authorized teacher-only companion records", ()
 
 test("content API applies course access checks before returning any audience content", () => {
   const fn = new Function(
-    "auth_", "content_", "normalizeCourseId_", "hasCourseAccess_", "customContentIsOpen_", "hydrateTestQuestionImages_",
+    "auth_", "content_", "readCourseContentPayload_", "normalizeCourseId_", "hasCourseAccess_", "customContentIsOpen_", "hydrateTestQuestionImages_",
     extractFunction(backend,"getCustomContent_") + "; return getCustomContent_;"
   )(
     () => ({role:"teacher",courses:"MAT"}), () => ({getDataRange:()=>({getValues:()=>[
       ["Id","CourseId","TopicId","Type","Title","Payload"],
       ["english-private","ENB","unit-1","lecture","English","{}"]
-    ]})}), value=>String(value||""),
+    ]})}), (id,value)=>JSON.parse(value||"{}"),
+    value=>String(value||""),
     (user,courseId)=>String(user.courses||"").split(",").includes(courseId),
     ()=>true, questions=>questions
   );

@@ -230,11 +230,11 @@ test("custom course materials normalize spreadsheet date-coerced course IDs", ()
   const server = read("Code.gs");
   assert.match(server, /const courseId = normalizeCourseId_\(row\[1\] \|\| ""\);/);
   assert.match(server, /sameCourseId_\(rows\[i\]\[1\], courseId\)/);
-  assert.match(server, /sameCourseId_\(values\[i\]\[1\], courseId\)/);
+  assert.match(server, /sameCourseId_\(identities\[i\]\[1\], courseId\)/);
   assert.match(server, /id: String\(row\[0\]\), mdkId: courseId, courseId: courseId,/);
   assert.match(server, /topicId: String\(row\[2\] \|\| ""\), type: String\(row\[3\] \|\| ""\)/);
   assert.match(server, /editor_\(data, courseId\)/);
-  assert.match(server, /sameCourseId_\(values\[i\]\[1\], courseId\)/);
+  assert.match(server, /sameCourseId_\(identities\[i\]\[1\], courseId\)/);
 });
 
 test("teacher-created materials have individual server-side visibility switches", () => {
@@ -1942,7 +1942,7 @@ test("course editor shows contextual accessible help for lecture files, storage 
   const help = read("course-editor-help.js");
   const worker = read("service-worker.js");
   assert.match(html, /course-editor-help\.js\?v=1/);
-  assert.match(worker, /portal-cache-v464/);
+  assert.match(worker, /portal-cache-v465/);
   assert.match(worker, /\.\/course-editor-help\.js/);
   for (const id of ["lectureBody","lectureFileInput","courseFileStorage","courseFileInput","examQuestionType","examQuestionOptions","examQuestionCorrect","examQuestionExtra","examQuestionTolerance","examFileInput"]) {
     assert.ok(help.includes(id+":"), "missing contextual help for "+id);
@@ -1972,7 +1972,7 @@ test("private course messages are authenticated and scoped to course participant
   assert.match(app, /notification\.type==="message".*#\/messages/s);
   assert.match(server, /"message", "Новое сообщение".*user\.email/);
   assert.match(ui, /textContent/);
-  assert.match(sw, /portal-cache-v464/);
+  assert.match(sw, /portal-cache-v465/);
   assert.match(sw, /\.\/messages\.js/);
 });
 
@@ -1983,9 +1983,9 @@ test("Apps Script API uses a CORS-independent iframe bridge for all requests", (
   const server = read("Code.gs");
   const html = read("index.html");
   const sw = read("service-worker.js");
-  assert.match(html, /api\.js\?v=58/);
-  assert.match(html, /service-worker\.js\?v=460/);
-  assert.match(sw, /portal-cache-v464/);
+  assert.match(html, /api\.js\?v=59/);
+  assert.match(html, /service-worker\.js\?v=461/);
+  assert.match(sw, /portal-cache-v465/);
   const fetchStart = api.indexOf("function fetchAPI(");
   const fetchEnd = api.indexOf("window.API = {", fetchStart);
   assert.ok(fetchStart >= 0 && fetchEnd > fetchStart);
@@ -2004,4 +2004,16 @@ test("Apps Script API uses a CORS-independent iframe bridge for all requests", (
   assert.match(server, /setXFrameOptionsMode\(HtmlService\.XFrameOptionsMode\.ALLOWALL\)/);
   assert.match(server, /e\.parameter\.payload/);
   assert.match(server, /window\.parent\.postMessage/);
+});
+
+test("large course materials are chunked below the Google Sheets cell limit", () => {
+  const server = read("Code.gs");
+  const api = read("api.js");
+  assert.ok(server.includes('CourseContentChunks: ["ContentId", "VersionId", "ChunkIndex", "ChunkText", "UpdatedAt"]'));
+  assert.ok(server.includes("function writeCourseContentPayload_(contentId, payloadText)"));
+  assert.ok(server.includes("const chunkSize = 40000"));
+  assert.ok(server.includes("function readCourseContentPayload_(contentId, storedValue)"));
+  assert.ok(server.includes("readCourseContentPayload_(row[0], row[5])"));
+  assert.ok(server.includes("function deleteCourseContentChunks_"));
+  assert.ok(api.includes('saveCustomContent:function(data){return fetchAPI("saveCustomContent",data||{},"POST",120000);}'));
 });

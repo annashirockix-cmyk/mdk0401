@@ -141,7 +141,7 @@ test("custom content upserts serialize duplicate-ID checks and writes", () => {
  const lock = save.indexOf("LockService.getScriptLock()");
  const wait = save.indexOf("lock.waitLock(10000)");
  const authorization = save.indexOf("editor_(data, courseId)");
- const readIndex = save.indexOf("sheet.getDataRange().getValues()");
+ const readIndex = save.indexOf("sheet.getRange(2, 1, lastRow - 1, 2).getValues()");
  const write = Math.max(save.indexOf("sheet.getRange(targetRow"), save.indexOf("sheet.appendRow(row)"));
  const release = save.indexOf("lock.releaseLock()");
  assert.ok(lock >= 0 && wait > lock, "acquire a script-wide lock before reading");
@@ -268,7 +268,7 @@ test("custom test grading reads the protected answer key from Sheets, not the br
  const launchEnd = server.indexOf("\nfunction submitCustomTest_", launchStart);
  const launch = server.slice(launchStart, launchEnd);
  assert.match(launch, /content_\(\)\.getDataRange\(\)\.getValues\(\)/);
- assert.match(launch, /payload:JSON\.parse\(row\[5\]\|\|"\{\}"\)/);
+ assert.match(launch, /payload:readCourseContentPayload_\(row\[0\], row\[5\]\)/);
  assert.match(launch, /const questions = Array\.isArray\(record\.payload\.questions\)/);
  assert.match(launch, /questions:questions,optionMaps:optionMaps/);
  assert.match(launch, /customContentIsOpen_\(record\.courseId, record\.id, record\.topicId, "test"\)/);
