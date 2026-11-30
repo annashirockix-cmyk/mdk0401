@@ -25,7 +25,9 @@ test("refresh controls reload the existing authorized contact and thread APIs", 
   assert.match(source, /loadContacts\(active\)/);
   assert.match(source, /threadRefresh\.onclick=function\(\)\{loadThread\(\);\}/);
   assert.match(source, /window\.API\.getMessageContacts\(select\.value\)/);
-  assert.match(source, /window\.API\.getMessages\(select\.value,active\)/);\n  assert.match(source, /return \{success:false,error:e\.message\}/);\n  assert.match(source, /result&&result\.success===false\?result\.error/);
+  assert.match(source, /window\.API\.getMessages\(select\.value,active\)/);
+  assert.match(source, /return \{success:false,error:e\.message\}/);
+  assert.match(source, /result&&result\.success===false\?result\.error/);
 });
 
 test("search and refresh controls remain responsive on narrow screens", () => {
