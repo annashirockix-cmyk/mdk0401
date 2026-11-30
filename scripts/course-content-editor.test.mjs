@@ -453,3 +453,15 @@ test("permanent lecture deletion cascades to linked files and unfinished video u
  assert.match(editor, /Удалить полностью/);
  assert.match(editor, /Ранее скачанные копии на устройствах студентов автоматически не удаляются/);
 });
+
+test("lecture editor supports optional group targeting and server enforces it", () => {
+ const server = read("Code.gs");
+ const editor = read("course-admin.js");
+ assert.match(editor, /lectureTargetGroups/);
+ assert.match(editor, /targetGroups:targetGroups/);
+ assert.match(server, /function customContentVisibleToStudentGroup_\(payload, user\)/);
+ assert.match(server, /normalizeGroupName_\(user\.group \|\| ""\)/);
+ assert.match(server, /customContentVisibleToStudentGroup_\(payload, user\)/);
+ assert.match(server, /delete payload\.targetGroups/);
+ assert.match(server, /Legacy materials without targetGroups/);
+});
