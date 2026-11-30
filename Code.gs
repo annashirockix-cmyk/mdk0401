@@ -1359,17 +1359,18 @@ function auditLegacyMessages_(data) {
     if(senderEmail&&recipientEmail&&senderEmail===recipientEmail)issue("selfMessage");
     if(id){if(duplicateIds[id]){issue("duplicateId");duplicateIdRows++;}else duplicateIds[id]=true;}
     if(course)courseCounts[course]=(courseCounts[course]||0)+1;
-    if(senderEmail&&recipientEmail&&course&&senderEmail!==recipientEmail){
-      const pair=[senderEmail,recipientEmail].sort().join("|")+"|"+course;
-      pairKeys[pair]=true;
-    }
     if(!bad){
       const sender=cachedUser(senderEmail),recipient=cachedUser(recipientEmail);
       if(!sender)issue("unknownSender");
       if(!recipient)issue("unknownRecipient");
       if(sender&&recipient&&!messagePairAllowed_(sender,recipient,course))issue("pairNotAllowed");
     }
-    if(bad)skipped++;else eligible++;
+    if(bad)skipped++;
+    else {
+      eligible++;
+      const pair=[senderEmail,recipientEmail].sort().join("|")+"|"+course;
+      pairKeys[pair]=true;
+    }
   }
   return {success:true,readOnly:true,total:total,nonEmpty:nonEmpty,eligible:eligible,skipped:skipped,uniqueConversations:Object.keys(pairKeys).length,duplicateIdRows:duplicateIdRows,issues:issues,courseCounts:courseCounts};
 }
