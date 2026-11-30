@@ -50,3 +50,15 @@ test("existing one-to-one messaging API remains intact", () => {
   assert.match(source, /case "getmessages": result = getMessages_\(data\)/);
   assert.match(source, /case "sendmessage": result = sendMessage_\(data\)/);
 });
+
+test("chat member listing is membership-gated and exposes email only to managers", () => {
+  assert.match(source, /case "getchatmembers": result = getChatMembers_\(data\)/);
+  const start = source.indexOf("function getChatMembers_(data)");
+  assert.notEqual(start, -1);
+  const end = source.indexOf("\nfunction ", start + 10);
+  const body = source.slice(start, end < 0 ? source.length : end);
+  assert.match(body, /chatRequireAccess_\(data,id\)/);
+  assert.match(body, /canManage=role==="owner"\|\|role==="admin"/);
+  assert.match(body, /email:canManage\?entry\.email:""/);
+  assert.match(body, /profile\.name/);
+});

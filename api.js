@@ -163,6 +163,7 @@ setUserRole:function(email,role){return fetchAPI("setUserRole",{email:email,role
  gradeAssignment:function(submissionId,grade,feedback,regrade){return fetchAPI("gradeAssignment",{submissionId:submissionId,grade:grade,feedback:feedback||"",regrade:regrade===true},"POST");},
  createChatConversation:function(data){return fetchAPI("createChatConversation",data||{},"POST");},
  getChatConversations:function(){return fetchAPI("getChatConversations",{},"POST");},
+ getChatMembers:function(conversationId){return fetchAPI("getChatMembers",{conversationId:conversationId},"POST");},
  getChatMessages:function(conversationId,limit,before){return fetchAPI("getChatMessages",{conversationId:conversationId,limit:limit||30,before:before||""},"POST");},
  sendChatMessage:function(conversationId,body,clientNonce,replyToMessageId){return fetchAPI("sendChatMessage",{conversationId:conversationId,body:body,clientNonce:clientNonce,replyToMessageId:replyToMessageId||""},"POST");},
  editChatMessage:function(conversationId,messageId,body){return fetchAPI("editChatMessage",{conversationId:conversationId,messageId:messageId,body:body},"POST");},
