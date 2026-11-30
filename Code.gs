@@ -2170,6 +2170,18 @@ function setCustomContentAccess_(data) {
   return { success: true, open: open, id: item.id };
 }
 
+function customContentVisibleToStudentGroup_(payload, user) {
+  if (!payload || typeof payload !== "object") return true;
+  const raw = payload.targetGroups;
+  if (raw === undefined || raw === null || raw === "" || (Array.isArray(raw) && raw.length === 0)) return true;
+  const allowed = (Array.isArray(raw) ? raw : String(raw).split(/[;\\n,]/))
+    .map(function (value) { return normalizeGroupName_(value); })
+    .filter(Boolean);
+  if (!allowed.length) return true;
+  const studentGroup = normalizeGroupName_(user.group || "");
+  return !!studentGroup && allowed.indexOf(studentGroup) !== -1;
+}
+
 function getCustomContent_(data) {
   const user = auth_(data);
   const values = content_().getDataRange().getValues();
@@ -2184,6 +2196,11 @@ function getCustomContent_(data) {
 
     let payload = {};
     try { payload = JSON.parse(row[5] || "{}"); } catch (error) { payload = {}; }
+
+    // Group targeting is enforced on the server. Legacy materials without targetGroups
+    // remain visible to all students enrolled in the discipline.
+    if (user.role === "student" && !customContentVisibleToStudentGroup_(payload, user)) return;
+    if (user.role === "student" && payload && typeof payload === "object") delete payload.targetGroups;
 
     // Dedicated teacher-only English companion records must never be sent to students.
     if (user.role === "student" && payload && payload.teacherOnly === true) return;
