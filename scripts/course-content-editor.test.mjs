@@ -11,7 +11,7 @@ test("custom lecture and test content has one student rendering path", () => {
  const editor = read("course-admin.js");
  const html = read("index.html");
  const sw = read("service-worker.js"); const css = read("style.css"); const enrichment = read("lecture-enrichment.js");
- assert.ok(html.includes("course-admin.js?v=38"));
+ assert.ok(html.includes("course-admin.js?v=39"));
  assert.ok(app.includes("customTopicLectures"));
  assert.ok(app.includes("customTopicTests"));
  assert.ok(app.includes("window.startCustomInlineTest"));
@@ -452,4 +452,18 @@ test("permanent lecture deletion cascades to linked files and unfinished video u
  assert.match(editor, /delete-lecture-full/);
  assert.match(editor, /Удалить полностью/);
  assert.match(editor, /Ранее скачанные копии на устройствах студентов автоматически не удаляются/);
+});
+
+test("lecture editor supports optional group targeting and server enforces it", () => {
+ const server = read("Code.gs");
+ const editor = read("course-admin.js");
+ assert.match(editor, /lectureTargetGroups/);
+ assert.match(editor, /targetGroups:targetGroups/);
+ assert.match(server, /function customContentVisibleToStudentGroup_\(payload, user\)/);
+ assert.match(server, /normalizeGroupName_\(user\.group \|\| ""\)/);
+ assert.match(server, /customContentVisibleToStudentGroup_\(payload, user\)/);
+ assert.match(server, /delete payload\.targetGroups/);
+ assert.match(server, /Legacy materials without targetGroups/);
+ assert.match(server, /lectureGroupTargets\[courseId \+ "::" \+ String\(payload\.lectureId\)\]/);
+ assert.match(server, /inherit the visibility of their parent lecture/);
 });
