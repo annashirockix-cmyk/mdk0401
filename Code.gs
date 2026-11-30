@@ -1320,23 +1320,32 @@ function getChatConversations_(data) {
   return {success:true,conversations:out};
 }
 function getChatMessages_(data) {
-  const id=String(data.conversationId||""), ctx=chatRequireAccess_(data,id), sh=chatMessages_(), vals=sh.getDataRange().getValues(), m=headerMap_(sh);
+  const id=String(data.conversationId||""), ctx=chatRequireAccess_(data,id), sh=chatMessages_(), m=headerMap_(sh);
   const limit=Math.max(1,Math.min(50,Number(data.limit)||30)), before=String(data.before||"");
   let cursorTime="",cursorId="";
   if(before){const parts=before.split("|");if(parts.length!==2)throw new Error("Некорректный курсор истории.");cursorTime=parts[0];cursorId=parts[1];}
-  const items=[];
-  for(let i=1;i<vals.length;i++){
-    const r=vals[i]; if(String(r[m.ConversationId]||"")!==id || String(r[m.DeletedAt]||"")) continue;
-    const created=String(r[m.CreatedAt]||""), mid=String(r[m.MessageId]||"");
-    if(before && !(created<cursorTime || (created===cursorTime && mid<cursorId))) continue;
-    items.push({id:mid,senderEmail:email_(r[m.SenderEmail]),body:String(r[m.Body]||""),createdAt:created,editedAt:String(r[m.EditedAt]||""),replyToMessageId:String(r[m.ReplyToMessageId]||""),isMine:email_(r[m.SenderEmail])===ctx.user.email});
+  const lastRow=sh.getLastRow(), candidates=[];
+  if(lastRow>1){
+    const conv=sh.getRange(2,m.ConversationId+1,lastRow-1,1).getValues();
+    const ids=sh.getRange(2,m.MessageId+1,lastRow-1,1).getValues();
+    const times=sh.getRange(2,m.CreatedAt+1,lastRow-1,1).getValues();
+    const deleted=sh.getRange(2,m.DeletedAt+1,lastRow-1,1).getValues();
+    for(let i=0;i<conv.length;i++){
+      if(String(conv[i][0]||"")!==id || String(deleted[i][0]||"")) continue;
+      const created=String(times[i][0]||""), mid=String(ids[i][0]||"");
+      if(before && !(created<cursorTime || (created===cursorTime && mid<cursorId))) continue;
+      candidates.push({row:i+2,id:mid,createdAt:created});
+    }
   }
-  items.sort(function(a,b){return String(b.createdAt).localeCompare(String(a.createdAt)) || String(b.id).localeCompare(String(a.id));});
-  const page=items.slice(0,limit), hasMore=items.length>limit, last=page[page.length-1];
-  page.reverse();
-  return {success:true,messages:page,nextCursor:hasMore&&last?last.createdAt+"|"+last.id:""};
-}
-function sendChatMessage_(data) {
+  candidates.sort(function(a,b){return String(b.createdAt).localeCompare(String(a.createdAt)) || String(b.id).localeCompare(String(a.id));});
+  const selected=candidates.slice(0,limit), hasMore=candidates.length>limit, oldest=selected[selected.length-1], items=[];
+  selected.forEach(function(entry){
+    const r=sh.getRange(entry.row,1,1,sh.getLastColumn()).getValues()[0];
+    items.push({id:entry.id,senderEmail:email_(r[m.SenderEmail]),body:String(r[m.Body]||""),createdAt:entry.createdAt,editedAt:String(r[m.EditedAt]||""),replyToMessageId:String(r[m.ReplyToMessageId]||""),isMine:email_(r[m.SenderEmail])===ctx.user.email});
+  });
+  items.reverse();
+  return {success:true,messages:items,nextCursor:hasMore&&oldest?oldest.createdAt+"|"+oldest.id:""};
+}function sendChatMessage_(data) {
   const id=String(data.conversationId||""), body=String(data.body||"").trim(), nonce=chatText_(data.clientNonce,100);
   if(!body || body.length>4000) throw new Error("Сообщение должно содержать от 1 до 4000 символов.");
   if(!nonce) throw new Error("Не указан ключ защиты от повторной отправки.");
@@ -1344,43 +1353,52 @@ function sendChatMessage_(data) {
   try {
     const ctx=chatRequireAccess_(data,id), type=String(ctx.conversation.data[ctx.conversation.map.Type]||"group"), role=String(ctx.member.data[ctx.member.map.Role]||"member");
     if(type==="channel" && role!=="owner" && role!=="admin") throw new Error("Публиковать сообщения в канале могут только администраторы.");
-    const sh=chatMessages_(), vals=sh.getDataRange().getValues(), m=headerMap_(sh);
-    for(let i=1;i<vals.length;i++) if(String(vals[i][m.ConversationId]||"")===id && email_(vals[i][m.SenderEmail])===ctx.user.email && String(vals[i][m.ClientNonce]||"")===nonce) return {success:true,id:String(vals[i][m.MessageId]||""),duplicate:true};
-    const now=new Date().toISOString(), messageId=Utilities.getUuid();
-    const replyTo=String(data.replyToMessageId||"").trim();
-    if(replyTo){let validReply=false;for(let i=1;i<vals.length;i++)if(String(vals[i][m.MessageId]||"")===replyTo&&String(vals[i][m.ConversationId]||"")===id&&!String(vals[i][m.DeletedAt]||"")){validReply=true;break;}if(!validReply)throw new Error("Нельзя ответить на это сообщение.");}
+    const sh=chatMessages_(), m=headerMap_(sh), last=sh.getLastRow();
+    if(last>1){
+      const conv=sh.getRange(2,m.ConversationId+1,last-1,1).getValues(), senders=sh.getRange(2,m.SenderEmail+1,last-1,1).getValues(), nonces=sh.getRange(2,m.ClientNonce+1,last-1,1).getValues(), ids=sh.getRange(2,m.MessageId+1,last-1,1).getValues();
+      for(let i=0;i<conv.length;i++) if(String(conv[i][0]||"")===id && email_(senders[i][0])===ctx.user.email && String(nonces[i][0]||"")===nonce) return {success:true,id:String(ids[i][0]||""),duplicate:true};
+    }
+    const now=new Date().toISOString(), messageId=Utilities.getUuid(), replyTo=String(data.replyToMessageId||"").trim();
+    if(replyTo){
+      let validReply=false;
+      if(last>1){const conv=sh.getRange(2,m.ConversationId+1,last-1,1).getValues(),ids=sh.getRange(2,m.MessageId+1,last-1,1).getValues(),deleted=sh.getRange(2,m.DeletedAt+1,last-1,1).getValues();for(let i=0;i<conv.length;i++)if(String(ids[i][0]||"")===replyTo&&String(conv[i][0]||"")===id&&!String(deleted[i][0]||"")){validReply=true;break;}}
+      if(!validReply)throw new Error("Нельзя ответить на это сообщение.");
+    }
     appendMappedRecord_(sh,{MessageId:messageId,ConversationId:id,SenderEmail:ctx.user.email,Body:body,CreatedAt:now,EditedAt:"",DeletedAt:"",ReplyToMessageId:replyTo,ClientNonce:nonce});
     updateMappedRecord_(chatConversations_(),ctx.conversation.row,{UpdatedAt:now,LastMessageAt:now,LastMessagePreview:body.slice(0,120)});
     chatActiveMembers_(id).forEach(function(member){if(member.email!==ctx.user.email)createNotification_(member.email,"chat","Новое сообщение","Откройте чат, чтобы прочитать новое сообщение.",ctx.courseId,id);});
     return {success:true,id:messageId,createdAt:now};
   } finally {lock.releaseLock();}
-}
-function editChatMessage_(data) {
+}function editChatMessage_(data) {
   const id=String(data.conversationId||""), messageId=String(data.messageId||""), body=String(data.body||"").trim();
   if(!body || body.length>4000) throw new Error("Сообщение должно содержать от 1 до 4000 символов.");
   const lock=LockService.getScriptLock();lock.waitLock(10000);
   try {
-    const ctx=chatRequireAccess_(data,id), sh=chatMessages_(), vals=sh.getDataRange().getValues(), m=headerMap_(sh);
-    for(let i=1;i<vals.length;i++) if(String(vals[i][m.MessageId]||"")===messageId && String(vals[i][m.ConversationId]||"")===id){
-      if(email_(vals[i][m.SenderEmail])!==ctx.user.email || String(vals[i][m.DeletedAt]||"")) throw new Error("Нельзя изменить это сообщение.");
-      const now=new Date().toISOString();updateMappedRecord_(sh,i+1,{Body:body,EditedAt:now});return {success:true,editedAt:now};
+    const ctx=chatRequireAccess_(data,id), sh=chatMessages_(), m=headerMap_(sh), last=sh.getLastRow();
+    if(last>1){
+      const ids=sh.getRange(2,m.MessageId+1,last-1,1).getValues(),convs=sh.getRange(2,m.ConversationId+1,last-1,1).getValues(),senders=sh.getRange(2,m.SenderEmail+1,last-1,1).getValues(),deleted=sh.getRange(2,m.DeletedAt+1,last-1,1).getValues();
+      for(let i=0;i<ids.length;i++)if(String(ids[i][0]||"")===messageId&&String(convs[i][0]||"")===id){
+        if(email_(senders[i][0])!==ctx.user.email||String(deleted[i][0]||""))throw new Error("Нельзя изменить это сообщение.");
+        const now=new Date().toISOString();updateMappedRecord_(sh,i+2,{Body:body,EditedAt:now});return {success:true,editedAt:now};
+      }
     }
     throw new Error("Сообщение не найдено.");
   } finally {lock.releaseLock();}
-}
-function deleteChatMessage_(data) {
+}function deleteChatMessage_(data) {
   const id=String(data.conversationId||""), messageId=String(data.messageId||"");
   const lock=LockService.getScriptLock();lock.waitLock(10000);
   try {
-    const ctx=chatRequireAccess_(data,id), sh=chatMessages_(), vals=sh.getDataRange().getValues(), m=headerMap_(sh);
-    for(let i=1;i<vals.length;i++) if(String(vals[i][m.MessageId]||"")===messageId && String(vals[i][m.ConversationId]||"")===id){
-      if(email_(vals[i][m.SenderEmail])!==ctx.user.email || String(vals[i][m.DeletedAt]||"")) throw new Error("Нельзя удалить это сообщение.");
-      updateMappedRecord_(sh,i+1,{Body:"",DeletedAt:new Date().toISOString()});return {success:true};
+    const ctx=chatRequireAccess_(data,id), sh=chatMessages_(), m=headerMap_(sh), last=sh.getLastRow();
+    if(last>1){
+      const ids=sh.getRange(2,m.MessageId+1,last-1,1).getValues(),convs=sh.getRange(2,m.ConversationId+1,last-1,1).getValues(),senders=sh.getRange(2,m.SenderEmail+1,last-1,1).getValues(),deleted=sh.getRange(2,m.DeletedAt+1,last-1,1).getValues();
+      for(let i=0;i<ids.length;i++)if(String(ids[i][0]||"")===messageId&&String(convs[i][0]||"")===id){
+        if(email_(senders[i][0])!==ctx.user.email||String(deleted[i][0]||""))throw new Error("Нельзя удалить это сообщение.");
+        updateMappedRecord_(sh,i+2,{Body:"",DeletedAt:new Date().toISOString()});return {success:true};
+      }
     }
     throw new Error("Сообщение не найдено.");
   } finally {lock.releaseLock();}
-}
-function addChatMember_(data) {
+}function addChatMember_(data) {
   const id=String(data.conversationId||""), targetEmail=email_(data.memberEmail);
   if(!targetEmail) throw new Error("Не указан участник.");
   const lock=LockService.getScriptLock();lock.waitLock(10000);
