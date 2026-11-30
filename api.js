@@ -226,7 +226,7 @@ setUserRole:function(email,role){return fetchAPI("setUserRole",{email:email,role
  getChatMembers:function(conversationId){return fetchAPI("getChatMembers",{conversationId:conversationId},"POST");},
  getChatMessages:function(conversationId,limit,before){return fetchAPI("getChatMessages",{conversationId:conversationId,limit:limit||30,before:before||""},"POST");},
  searchChatMessages:function(conversationId,query){return fetchAPI("searchChatMessages",{conversationId:conversationId,query:query},"POST");},
- sendChatMessage:function(conversationId,body,clientNonce,replyToMessageId){return fetchAPI("sendChatMessage",{conversationId:conversationId,body:body,clientNonce:clientNonce,replyToMessageId:replyToMessageId||""},"POST");},
+ sendChatMessage:function(conversationId,body,clientNonce,replyToMessageId,attachmentIds){return fetchAPI("sendChatMessage",{conversationId:conversationId,body:body,clientNonce:clientNonce,replyToMessageId:replyToMessageId||"",attachmentIds:attachmentIds||[]},"POST");},
  uploadChatAttachment:function(conversationId,fileName,dataUrl){return fetchAPI("uploadChatAttachment",{conversationId:conversationId,fileName:fileName,dataUrl:dataUrl},"POST",60000);},
  getChatAttachment:function(conversationId,attachmentId){return fetchAPI("getChatAttachment",{conversationId:conversationId,attachmentId:attachmentId},"POST",60000);},
  editChatMessage:function(conversationId,messageId,body){return fetchAPI("editChatMessage",{conversationId:conversationId,messageId:messageId,body:body},"POST");},
