@@ -2186,6 +2186,15 @@ function getCustomContent_(data) {
   const user = auth_(data);
   const values = content_().getDataRange().getValues();
   const list = [];
+  const lectureGroupTargets = {};
+  values.slice(1).forEach(function (row) {
+    if (String(row[3] || "") !== "lecture" || !row[0]) return;
+    let lecturePayload = {};
+    try { lecturePayload = JSON.parse(row[5] || "{}"); } catch (error) {}
+    if (lecturePayload && lecturePayload.targetGroups && (Array.isArray(lecturePayload.targetGroups) ? lecturePayload.targetGroups.length : String(lecturePayload.targetGroups).trim())) {
+      lectureGroupTargets[normalizeCourseId_(row[1] || "") + "::" + String(row[0])] = lecturePayload.targetGroups;
+    }
+  });
 
   values.slice(1).forEach(function (row) {
     if (!row[0]) return;
@@ -2198,8 +2207,13 @@ function getCustomContent_(data) {
     try { payload = JSON.parse(row[5] || "{}"); } catch (error) { payload = {}; }
 
     // Group targeting is enforced on the server. Legacy materials without targetGroups
-    // remain visible to all students enrolled in the discipline.
+    // remain visible to all students enrolled in the discipline. Lecture attachments
+    // inherit the visibility of their parent lecture rather than leaking to other groups.
     if (user.role === "student" && !customContentVisibleToStudentGroup_(payload, user)) return;
+    if (user.role === "student" && String(row[3] || "") === "file" && payload && payload.lectureId) {
+      const parentTargets = lectureGroupTargets[courseId + "::" + String(payload.lectureId)];
+      if (parentTargets && !customContentVisibleToStudentGroup_({targetGroups: parentTargets}, user)) return;
+    }
     if (user.role === "student" && payload && typeof payload === "object") delete payload.targetGroups;
 
     // Dedicated teacher-only English companion records must never be sent to students.
