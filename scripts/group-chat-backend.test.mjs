@@ -13,14 +13,14 @@ test("group chat sheets are declared and initialized additively", () => {
 });
 
 test("all group chat endpoints are routed", () => {
-  for (const action of ["createchatconversation", "getchatconversations", "getchatmessages", "sendchatmessage", "editchatmessage", "deletechatmessage", "addchatmember", "removechatmember", "leavechatconversation", "markchatread", "updatechatconversation", "archivechatconversation"]) {
+  for (const action of ["createchatconversation", "getchatconversations", "getchatmessages", "searchchatmessages", "sendchatmessage", "editchatmessage", "deletechatmessage", "addchatmember", "removechatmember", "leavechatconversation", "markchatread", "updatechatconversation", "archivechatconversation"]) {
     assert.match(source, new RegExp('case "' + action + '"'));
   }
 });
 
 test("every conversation read and write is guarded by authenticated active membership", () => {
   assert.match(source, /function chatRequireAccess_\(data, conversationId\)[\s\S]*?auth_\(data\)[\s\S]*?chatFindMember_\(conversationId,user\.email\)[\s\S]*?Status[\s\S]*?hasCourseAccess_\(user,courseId\)/);
-  for (const fn of ["getChatMessages_", "sendChatMessage_", "editChatMessage_", "deleteChatMessage_", "addChatMember_", "removeChatMember_", "leaveChatConversation_", "markChatRead_", "updateChatConversation_", "archiveChatConversation_"]) {
+  for (const fn of ["getChatMessages_", "searchChatMessages_", "sendChatMessage_", "editChatMessage_", "deleteChatMessage_", "addChatMember_", "removeChatMember_", "leaveChatConversation_", "markChatRead_", "updateChatConversation_", "archiveChatConversation_"]) {
     const start = source.indexOf("function " + fn + "(");
     assert.notEqual(start, -1, fn + " exists");
     const end = source.indexOf("\nfunction ", start + 10);
@@ -74,4 +74,16 @@ test("conversation list calculates unread messages per member without exposing m
   assert.match(body, /messageSenders\[i\]\[0\]\)===user\.email/);
   assert.match(body, /unreadCount:unreadByConversation\[entry\.id\]\|\|0/);
   assert.doesNotMatch(body, /messageBodies|Body\]/);
+});
+
+
+test("chat message search is membership-gated and limited to the selected conversation", () => {
+  const start = source.indexOf("function searchChatMessages_(data)");
+  const end = source.indexOf("\nfunction sendChatMessage_", start);
+  const body = source.slice(start, end);
+  assert.match(body, /chatRequireAccess_\(data,id\)/);
+  assert.match(body, /String\(conversations\[i\]\[0\]\|\|""\)!==id/);
+  assert.match(body, /String\(deleted\[i\]\[0\]\|\|""\)/);
+  assert.match(body, /matches\.slice\(0,30\)/);
+  assert.match(body, /query\.length<2/);
 });

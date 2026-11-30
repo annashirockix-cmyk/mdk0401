@@ -234,6 +234,7 @@ function handleRequest_(e, bridge) {
       case "getchatconversations": result = getChatConversations_(data); break;
       case "getchatmembers": result = getChatMembers_(data); break;
       case "getchatmessages": result = getChatMessages_(data); break;
+      case "searchchatmessages": result = searchChatMessages_(data); break;
       case "sendchatmessage": result = sendChatMessage_(data); break;
       case "editchatmessage": result = editChatMessage_(data); break;
       case "deletechatmessage": result = deleteChatMessage_(data); break;
@@ -1488,7 +1489,30 @@ function getChatMessages_(data) {
   });
   items.reverse();
   return {success:true,messages:items,nextCursor:hasMore&&oldest?oldest.createdAt+"|"+oldest.id:""};
-}function sendChatMessage_(data) {
+}function searchChatMessages_(data) {
+  const id=String(data.conversationId||""), ctx=chatRequireAccess_(data,id);
+  const query=chatText_(data.query,100).toLocaleLowerCase();
+  if(query.length<2)throw new Error("Введите не менее двух символов для поиска.");
+  const sh=chatMessages_(),m=headerMap_(sh),last=sh.getLastRow(),matches=[];
+  if(last>1){
+    const conversations=sh.getRange(2,m.ConversationId+1,last-1,1).getValues();
+    const ids=sh.getRange(2,m.MessageId+1,last-1,1).getValues();
+    const senders=sh.getRange(2,m.SenderEmail+1,last-1,1).getValues();
+    const bodies=sh.getRange(2,m.Body+1,last-1,1).getValues();
+    const times=sh.getRange(2,m.CreatedAt+1,last-1,1).getValues();
+    const deleted=sh.getRange(2,m.DeletedAt+1,last-1,1).getValues();
+    const pinned=sh.getRange(2,m.PinnedAt+1,last-1,1).getValues();
+    for(let i=0;i<conversations.length;i++){
+      if(String(conversations[i][0]||"")!==id||String(deleted[i][0]||""))continue;
+      const body=String(bodies[i][0]||"");
+      if(body.toLocaleLowerCase().indexOf(query)<0)continue;
+      matches.push({id:String(ids[i][0]||""),senderEmail:email_(senders[i][0]),body:body,createdAt:String(times[i][0]||""),isMine:email_(senders[i][0])===ctx.user.email,pinned:!!String(pinned[i][0]||""),editedAt:"",replyToMessageId:"",reactions:{like:0,heart:0,laugh:0,wow:0},myReaction:""});
+    }
+  }
+  matches.sort(function(a,b){return String(b.createdAt).localeCompare(String(a.createdAt))||String(b.id).localeCompare(String(a.id));});
+  return {success:true,messages:matches.slice(0,30),total:matches.length,query:query};
+}
+function sendChatMessage_(data) {
   const id=String(data.conversationId||""), body=String(data.body||"").trim(), nonce=chatText_(data.clientNonce,100);
   if(!body || body.length>4000) throw new Error("Сообщение должно содержать от 1 до 4000 символов.");
   if(!nonce) throw new Error("Не указан ключ защиты от повторной отправки.");

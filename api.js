@@ -225,6 +225,7 @@ setUserRole:function(email,role){return fetchAPI("setUserRole",{email:email,role
  getChatConversations:function(){return fetchAPI("getChatConversations",{},"POST");},
  getChatMembers:function(conversationId){return fetchAPI("getChatMembers",{conversationId:conversationId},"POST");},
  getChatMessages:function(conversationId,limit,before){return fetchAPI("getChatMessages",{conversationId:conversationId,limit:limit||30,before:before||""},"POST");},
+ searchChatMessages:function(conversationId,query){return fetchAPI("searchChatMessages",{conversationId:conversationId,query:query},"POST");},
  sendChatMessage:function(conversationId,body,clientNonce,replyToMessageId){return fetchAPI("sendChatMessage",{conversationId:conversationId,body:body,clientNonce:clientNonce,replyToMessageId:replyToMessageId||""},"POST");},
  editChatMessage:function(conversationId,messageId,body){return fetchAPI("editChatMessage",{conversationId:conversationId,messageId:messageId,body:body},"POST");},
  deleteChatMessage:function(conversationId,messageId){return fetchAPI("deleteChatMessage",{conversationId:conversationId,messageId:messageId},"POST");},
