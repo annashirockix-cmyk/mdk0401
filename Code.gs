@@ -2586,7 +2586,16 @@ function getCustomContent_(data) {
     if (user.role === "student" && !customContentIsOpen_(courseId, String(row[0] || ""), String(row[2] || ""), String(row[3] || ""))) return;
 
     let payload = {};
-    try { payload = readPayload(row); } catch (error) { payload = {}; }
+    try {
+      payload = readPayload(row);
+    } catch (error) {
+      // Never return a broken lecture/file as an apparently valid empty record.
+      // Failing the whole snapshot lets the client retain its last known-good
+      // offline copy instead of replacing it with blank material.
+      throw new Error("Не удалось прочитать материал «" + String(row[4] || row[0]) +
+        "» (" + String(row[3] || "материал") + ", ID " + String(row[0]) +
+        "): " + String(error && error.message || error));
+    }
 
     // Group targeting is enforced on the server. Legacy materials without targetGroups
     // remain visible to all students enrolled in the discipline. Lecture attachments
