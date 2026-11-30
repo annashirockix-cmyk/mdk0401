@@ -35,12 +35,12 @@ test("student material refresh preserves the existing offline snapshot on failed
   assert.ok(loaderStart >= 0 && loaderEnd > loaderStart);
   assert.match(loader, /A normal network failure must not sign the user out or erase the last/);
   assert.match(loader, /OfflineMaterialsCache\.load\(identity\)/);
-  assert.match(loader, /Нет связи\. Открыты сохранённые лекции и файлы/);
+  assert.match(loader, /Нет связи\. Открыты сохранённые лекции, файлы и объявления/);
 });
 
 test("service worker cache is refreshed for automatic student content synchronization", () => {
   const worker = read("service-worker.js");
-  assert.match(worker, /portal-cache-v459/);
+  assert.match(worker, /portal-cache-v460/);
   assert.match(worker, /\.\/app\.js/);
   assert.match(worker, /\.\/course-announcements\.js/);
 });

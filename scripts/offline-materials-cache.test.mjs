@@ -16,10 +16,10 @@ test("offline material cache is account- and role-scoped with a short expiry", (
   assert.match(cache, /indexedDB\.open/);
 });
 
-test("only server-authorized reading materials are stored, never assessments or answer banks", () => {
+test("only server-authorized reading materials and announcements are stored, never assessments or answer banks", () => {
   const cache = read("offline-materials-cache.js");
-  assert.match(cache, /ALLOWED_TYPES = \{ lecture: true, file: true, topic: true \}/);
-  assert.doesNotMatch(cache, /test:\s*true|game:\s*true|announcement:\s*true|flashcards:\s*true/);
+  assert.match(cache, /ALLOWED_TYPES = \{ lecture: true, file: true, topic: true, announcement: true \}/);
+  assert.doesNotMatch(cache, /test:\s*true|game:\s*true|flashcards:\s*true|questionBank:\s*true/);
   assert.match(cache, /MAX_BYTES = 8 \* 1024 \* 1024/);
   assert.match(cache, /serialized\.length \* 2 > MAX_BYTES/);
 });
@@ -31,8 +31,11 @@ test("offline fallback requires the still-present session and clears data on log
   assert.match(app, /OfflineMaterialsCache\.clear\(logoutUser\)/);
   assert.match(app, /OfflineMaterialsCache\.clear\(expiredUser\)/);
   assert.match(app, /OfflineMaterialsCache\.clearOtherUsers/);
-  assert.match(app, /\["tests", "flashcards", "games", "announcements"\]\.forEach/);
-  assert.match(app, /window\.customContent\[key\] = \[\]/);
+  assert.match(app, /window\.customContent\.announcements = cachedRows\.filter/);
+  assert.match(app, /row\.type === "lecture" && row\.teacherOnly !== true/);
+  assert.match(app, /window\.customContent\.tests = \[\]/);
+  assert.match(app, /window\.customContent\.flashcards = \[\]/);
+  assert.match(app, /window\.customContent\.games = \[\]/);
 });
 
 test("offline helper is loaded before app logic and is precached", () => {
@@ -50,6 +53,7 @@ test("offline materials manager exposes inventory, refresh and selective removal
   const html = read("index.html");
   const worker = read("service-worker.js");
   assert.match(ui, /Обновить материалы/);
+  assert.match(ui, /Объявление/);
   assert.match(ui, /Удалить выбранные/);
   assert.match(ui, /Сбросить и загрузить всё/);
   assert.match(ui, /OfflineMaterialsCache\.summary/);
