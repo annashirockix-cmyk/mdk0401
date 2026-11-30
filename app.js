@@ -239,7 +239,13 @@ window.loadGlobalCustomContent = function(callback) {
     return window.API.getCustomContent().then(function(res) {
         if (!isCurrentRequest()) return;
         if (res && res.success) {
-            var rows = Array.isArray(res.data) ? res.data : [];
+            // A successful envelope without an array is not a valid snapshot.
+            // Treat it as a transport/protocol failure so the last known-good
+            // offline materials are preserved instead of being replaced by [].
+            if (!Array.isArray(res.data)) {
+                throw new Error("Сервер вернул неполный снимок учебных материалов: отсутствует список data.");
+            }
+            var rows = res.data;
             if (window.OfflineMaterialsCache && identity) {
                 window.OfflineMaterialsCache.save(rows, identity).then(function() {
                     if (window.OfflineMaterialsUI) window.OfflineMaterialsUI.refresh();
