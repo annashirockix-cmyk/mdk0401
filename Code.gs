@@ -1425,11 +1425,28 @@ function createChatConversation_(data) {
 function getChatConversations_(data) {
   const user=auth_(data), sh=chatMembers_(), vals=sh.getDataRange().getValues(), m=headerMap_(sh), own=[];
   for(let i=1;i<vals.length;i++) if(email_(vals[i][m.MemberEmail])===user.email && String(vals[i][m.Status]||"")==="active") own.push({id:String(vals[i][m.ConversationId]||""),role:String(vals[i][m.Role]||"member"),lastReadAt:String(vals[i][m.LastReadAt]||"")});
+  // Считаем непрочитанные сообщения одним проходом по нужным столбцам,
+  // не перечитывая весь лист для каждого чата.
+  const unreadByConversation={};
+  const messageSheet=chatMessages_(), messageMap=headerMap_(messageSheet), messageLast=messageSheet.getLastRow();
+  if(messageLast>1){
+    const messageConversations=messageSheet.getRange(2,messageMap.ConversationId+1,messageLast-1,1).getValues();
+    const messageSenders=messageSheet.getRange(2,messageMap.SenderEmail+1,messageLast-1,1).getValues();
+    const messageTimes=messageSheet.getRange(2,messageMap.CreatedAt+1,messageLast-1,1).getValues();
+    const messageDeleted=messageSheet.getRange(2,messageMap.DeletedAt+1,messageLast-1,1).getValues();
+    const readByConversation={};own.forEach(function(entry){readByConversation[entry.id]=entry.lastReadAt;});
+    for(let i=0;i<messageConversations.length;i++){
+      const conversationId=String(messageConversations[i][0]||"");
+      if(!Object.prototype.hasOwnProperty.call(readByConversation,conversationId))continue;
+      if(email_(messageSenders[i][0])===user.email || String(messageDeleted[i][0]||""))continue;
+      if(String(messageTimes[i][0]||"")>String(readByConversation[conversationId]||""))unreadByConversation[conversationId]=(unreadByConversation[conversationId]||0)+1;
+    }
+  }
   const out=[];
   own.forEach(function(entry){
     const c=chatFindConversation_(entry.id); if(!c || String(c.data[c.map.Status]||"")!=="active") return;
     const courseId=String(c.data[c.map.CourseId]||""); if(courseId && !hasCourseAccess_(user,courseId)) return;
-    out.push({conversationId:entry.id,type:String(c.data[c.map.Type]||"group"),title:String(c.data[c.map.Title]||""),description:String(c.data[c.map.Description]||""),courseId:courseId,role:entry.role,lastMessageAt:String(c.data[c.map.LastMessageAt]||""),lastMessagePreview:String(c.data[c.map.LastMessagePreview]||"")});
+    out.push({conversationId:entry.id,type:String(c.data[c.map.Type]||"group"),title:String(c.data[c.map.Title]||""),description:String(c.data[c.map.Description]||""),courseId:courseId,role:entry.role,lastReadAt:entry.lastReadAt,lastMessageAt:String(c.data[c.map.LastMessageAt]||""),lastMessagePreview:String(c.data[c.map.LastMessagePreview]||""),unreadCount:unreadByConversation[entry.id]||0});
   });
   out.sort(function(a,b){return String(b.lastMessageAt).localeCompare(String(a.lastMessageAt));});
   return {success:true,conversations:out};
