@@ -47,6 +47,7 @@ const HEADERS = {
   ChatConversations: ["ConversationId", "Type", "Title", "Description", "CourseId", "CreatedBy", "CreatedAt", "UpdatedAt", "LastMessageAt", "LastMessagePreview", "Status", "JoinPolicy"],
   ChatMembers: ["ConversationId", "MemberEmail", "Role", "AddedBy", "AddedAt", "LastReadAt", "MutedAt", "Status"],
   ChatMessages: ["MessageId", "ConversationId", "SenderEmail", "Body", "CreatedAt", "EditedAt", "DeletedAt", "ReplyToMessageId", "ClientNonce", "PinnedAt", "PinnedBy", "ReactionsJSON"],
+  ChatAttachments: ["Id", "ConversationId", "MessageId", "UploadedBy", "DriveFileId", "FileName", "MimeType", "Size", "Status", "CreatedAt"],
   ProctorEvents: ["Id", "StudentEmail", "StudentName", "Group", "CourseId", "TestId", "AttemptNo", "EventType", "Page", "ClientTime", "ServerTime", "Details", "ViolationNo", "Action", "PenaltyPoints"],
   AttemptAudit: ["Id", "EventType", "ActorEmail", "StudentEmail", "StudentName", "Group", "CourseId", "TestId", "TestTitle", "ExtraAttempts", "AttemptNo", "Grade", "Score", "MaxScore", "Percent", "CreatedAt", "PreviousGrade", "PreviousFeedback", "Feedback"],
   QuestionBank: ["CourseId", "BankId", "QuestionId", "QuestionJSON", "UpdatedAt", "UpdatedBy"],
@@ -236,6 +237,9 @@ function handleRequest_(e, bridge) {
       case "getchatmessages": result = getChatMessages_(data); break;
       case "searchchatmessages": result = searchChatMessages_(data); break;
       case "sendchatmessage": result = sendChatMessage_(data); break;
+      case "uploadchatattachment": result = uploadChatAttachment_(data); break;
+      case "getchatattachment": result = getChatAttachment_(data); break;
+      case "discardchatattachments": result = discardChatAttachments_(data); break;
       case "editchatmessage": result = editChatMessage_(data); break;
       case "deletechatmessage": result = deleteChatMessage_(data); break;
       case "togglechatreaction": result = toggleChatReaction_(data); break;
@@ -1379,6 +1383,7 @@ function sendMessage_(data) {
 function chatConversations_() { return ensureSheet_("ChatConversations"); }
 function chatMembers_() { return ensureSheet_("ChatMembers"); }
 function chatMessages_() { return ensureSheet_("ChatMessages"); }
+function chatAttachments_() { return ensureSheet_("ChatAttachments"); }
 function chatText_(value, max) { return String(value === null || value === undefined ? "" : value).trim().slice(0, max); }
 function chatFindConversation_(id) {
   const sh=chatConversations_(), vals=sh.getDataRange().getValues(), m=headerMap_(sh), wanted=String(id||"");
@@ -1482,10 +1487,12 @@ function getChatMessages_(data) {
   }
   candidates.sort(function(a,b){return String(b.createdAt).localeCompare(String(a.createdAt)) || String(b.id).localeCompare(String(a.id));});
   const selected=candidates.slice(0,limit), hasMore=candidates.length>limit, oldest=selected[selected.length-1], items=[];
+  const attachmentSheet=chatAttachments_(),attachmentRows=attachmentSheet.getDataRange().getValues(),attachmentMap=headerMap_(attachmentSheet);
   selected.forEach(function(entry){
     const r=sh.getRange(entry.row,1,1,sh.getLastColumn()).getValues()[0];
     const reactionsRaw=String(r[m.ReactionsJSON]||"{}");let reactionMap={};try{reactionMap=JSON.parse(reactionsRaw)||{};}catch(_){reactionMap={};}const reactionCounts={like:0,heart:0,laugh:0,wow:0};Object.keys(reactionMap).forEach(function(email){if(Object.prototype.hasOwnProperty.call(reactionCounts,reactionMap[email]))reactionCounts[reactionMap[email]]++;});
-    items.push({id:entry.id,senderEmail:email_(r[m.SenderEmail]),body:String(r[m.Body]||""),createdAt:entry.createdAt,editedAt:String(r[m.EditedAt]||""),replyToMessageId:String(r[m.ReplyToMessageId]||""),isMine:email_(r[m.SenderEmail])===ctx.user.email,pinned:!!String(r[m.PinnedAt]||""),reactions:reactionCounts,myReaction:reactionMap[ctx.user.email]||""});
+    const attachments=attachmentRows.slice(1).filter(function(a){return String(a[attachmentMap.MessageId]||"")===entry.id&&String(a[attachmentMap.ConversationId]||"")===id&&String(a[attachmentMap.Status]||"")==="attached";}).map(function(a){return {id:String(a[attachmentMap.Id]||""),fileName:String(a[attachmentMap.FileName]||"Файл"),mimeType:String(a[attachmentMap.MimeType]||""),size:Number(a[attachmentMap.Size])||0};});
+    items.push({id:entry.id,senderEmail:email_(r[m.SenderEmail]),body:String(r[m.Body]||""),createdAt:entry.createdAt,editedAt:String(r[m.EditedAt]||""),replyToMessageId:String(r[m.ReplyToMessageId]||""),isMine:email_(r[m.SenderEmail])===ctx.user.email,pinned:!!String(r[m.PinnedAt]||""),reactions:reactionCounts,myReaction:reactionMap[ctx.user.email]||"",attachments:attachments});
   });
   items.reverse();
   return {success:true,messages:items,nextCursor:hasMore&&oldest?oldest.createdAt+"|"+oldest.id:""};
@@ -1512,9 +1519,68 @@ function getChatMessages_(data) {
   matches.sort(function(a,b){return String(b.createdAt).localeCompare(String(a.createdAt))||String(b.id).localeCompare(String(a.id));});
   return {success:true,messages:matches.slice(0,30),total:matches.length,query:query};
 }
+function chatAttachmentFolder_() {
+  const props=PropertiesService.getScriptProperties(),key="CHAT_ATTACHMENT_FOLDER_ID";
+  let folder=null;const saved=props.getProperty(key);
+  if(saved){try{folder=DriveApp.getFolderById(saved);}catch(e){}}
+  if(!folder){folder=DriveApp.createFolder("Учебный портал — вложения групповых чатов");props.setProperty(key,folder.getId());}
+  folder.setSharing(DriveApp.Access.PRIVATE,DriveApp.Permission.NONE);return folder;
+}
+function uploadChatAttachment_(data){
+  const conversationId=String(data.conversationId||"").trim(),ctx=chatRequireAccess_(data,conversationId);
+  const chatType=String(ctx.conversation.data[ctx.conversation.map.Type]||"group"),chatRole=String(ctx.member.data[ctx.member.map.Role]||"member");
+  if(chatType==="channel"&&chatRole!=="owner"&&chatRole!=="admin")throw new Error("Прикреплять файлы в канал могут только администраторы.");
+  const raw=String(data.dataUrl||""),match=raw.match(/^data:(image\/(?:jpeg|png|webp)|application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document);base64,([A-Za-z0-9+/=]+)$/i);
+  if(!match)throw new Error("Поддерживаются JPG, PNG, WEBP, PDF, DOC и DOCX.");
+  if(match[2].length>4200000)throw new Error("Размер одного файла не должен превышать 3 МБ.");
+  const bytes=Utilities.base64Decode(match[2]);if(!bytes.length||bytes.length>3000000)throw new Error("Размер одного файла не должен превышать 3 МБ.");
+  const mime=match[1].toLowerCase(),sig=bytes.slice(0,12).map(function(b){return (b+256)%256;}),starts=function(t){return String.fromCharCode.apply(null,sig.slice(0,t.length))===t;};
+  const valid=mime==="application/pdf"?starts("%PDF-"):mime==="image/jpeg"?starts("\xFF\xD8\xFF"):mime==="image/png"?starts("\x89PNG\r\n\x1A\n"):mime==="image/webp"?starts("RIFF")&&String.fromCharCode.apply(null,bytes.slice(8,12))==="WEBP":mime==="application/msword"?starts("\xD0\xCF\x11\xE0"):starts("PK\x03\x04");
+  if(!valid)throw new Error("Содержимое файла не соответствует заявленному формату.");
+  const original=String(data.fileName||"attachment").replace(/[\\\\/]/g,"_").replace(/[<>:"|?*\x00-\x1F]/g,"_").slice(0,100);
+  const ext=mime==="image/jpeg"?".jpg":mime==="image/png"?".png":mime==="image/webp"?".webp":mime==="application/pdf"?".pdf":mime==="application/msword"?".doc":".docx";
+  const namedExt=(original.match(/\.(jpg|jpeg|png|webp|pdf|doc|docx)$/i)||[])[0]||"";
+  const matches=!namedExt||(mime==="image/jpeg"?/^\.(jpg|jpeg)$/i.test(namedExt):mime==="image/png"?namedExt.toLowerCase()===".png":mime==="image/webp"?namedExt.toLowerCase()===".webp":mime==="application/pdf"?namedExt.toLowerCase()===".pdf":mime==="application/msword"?namedExt.toLowerCase()===".doc":namedExt.toLowerCase()===".docx");
+  if(!matches)throw new Error("Расширение имени файла не соответствует его формату.");
+  const name=namedExt?original:original+ext,lock=LockService.getScriptLock();lock.waitLock(10000);let file=null;
+  try{
+    const sh=chatAttachments_(),rows=sh.getDataRange().getValues(),m=headerMap_(sh),now=Date.now();let pending=0;
+    rows.slice(1).forEach(function(r,i){if(String(r[m.ConversationId]||"")!==conversationId||email_(r[m.UploadedBy])!==ctx.user.email||String(r[m.Status]||"")!=="pending")return;const created=new Date(r[m.CreatedAt]||0).getTime();if(created&&now-created>24*60*60*1000){try{DriveApp.getFileById(String(r[m.DriveFileId]||"")).setTrashed(true);}catch(e){}updateMappedRecord_(sh,i+2,{Status:"expired"});}else pending++;});
+    if(pending>=5)throw new Error("Можно подготовить не более пяти вложений одновременно.");
+    const folder=chatAttachmentFolder_();file=folder.createFile(Utilities.newBlob(bytes,mime,name));assertPortalPrivateFile_(file,folder,null);
+    const id=Utilities.getUuid();appendMappedRecord_(sh,{Id:id,ConversationId:conversationId,MessageId:"",UploadedBy:ctx.user.email,DriveFileId:file.getId(),FileName:name,MimeType:mime,Size:bytes.length,Status:"pending",CreatedAt:new Date().toISOString()});
+    return {success:true,id:id,fileName:name,mimeType:mime,size:bytes.length};
+  }catch(error){if(file){try{file.setTrashed(true);}catch(e){}}throw error;}finally{lock.releaseLock();}
+}
+function discardChatAttachments_(data){
+  const conversationId=String(data.conversationId||""),ctx=chatRequireAccess_(data,conversationId);
+  const ids=Array.isArray(data.attachmentIds)?data.attachmentIds.map(function(x){return String(x||"").trim();}).filter(Boolean):[];
+  if(!ids.length||ids.length>5||new Set(ids).size!==ids.length)throw new Error("Укажите от 1 до 5 разных вложений.");
+  const lock=LockService.getScriptLock();lock.waitLock(10000);
+  try{
+    const sh=chatAttachments_(),rows=sh.getDataRange().getValues(),m=headerMap_(sh);
+    const targets=ids.map(function(id){const index=rows.slice(1).findIndex(function(r){return String(r[m.Id]||"")===id;});if(index<0)throw new Error("Вложение не найдено.");const row=rows[index+1];if(String(row[m.ConversationId]||"")!==conversationId||email_(row[m.UploadedBy])!==ctx.user.email||String(row[m.Status]||"")!=="pending")throw new Error("Нельзя удалить это вложение.");return {row:index+2,driveId:String(row[m.DriveFileId]||"")};});
+    targets.forEach(function(t){if(t.driveId)DriveApp.getFileById(t.driveId).setTrashed(true);updateMappedRecord_(sh,t.row,{Status:"discarded"});});
+    return {success:true,discarded:targets.length};
+  }finally{lock.releaseLock();}
+}
+function getChatAttachment_(data){
+  const conversationId=String(data.conversationId||"");chatRequireAccess_(data,conversationId);const id=String(data.attachmentId||"");
+  if(!id)throw new Error("Не указан файл.");
+  const sh=chatAttachments_(),rows=sh.getDataRange().getValues(),m=headerMap_(sh),row=rows.slice(1).find(function(r){return String(r[m.Id]||"")===id&&String(r[m.ConversationId]||"")===conversationId&&String(r[m.Status]||"")==="attached";});
+  if(!row)throw new Error("Вложение не найдено.");
+  const messages=chatMessages_(),messageRows=messages.getDataRange().getValues(),messageMap=headerMap_(messages);
+  const linkedMessage=messageRows.slice(1).find(function(r){return String(r[messageMap.MessageId]||"")===String(row[m.MessageId]||"")&&String(r[messageMap.ConversationId]||"")===conversationId&&!String(r[messageMap.DeletedAt]||"");});
+  if(!linkedMessage)throw new Error("Сообщение с вложением удалено или недоступно.");
+  const folder=chatAttachmentFolder_(),file=assertPortalPrivateFile_(DriveApp.getFileById(String(row[m.DriveFileId]||"")),folder,null),blob=file.getBlob(),bytes=blob.getBytes(),mime=String(blob.getContentType()||"");
+  if(bytes.length>3000000||mime!==String(row[m.MimeType]||""))throw new Error("Файл не прошёл проверку размера или типа.");
+  return {success:true,fileName:String(row[m.FileName]||file.getName()),mimeType:mime,data:Utilities.base64Encode(bytes),size:bytes.length};
+}
 function sendChatMessage_(data) {
   const id=String(data.conversationId||""), body=String(data.body||"").trim(), nonce=chatText_(data.clientNonce,100);
-  if(!body || body.length>4000) throw new Error("Сообщение должно содержать от 1 до 4000 символов.");
+  const attachmentIds=Array.isArray(data.attachmentIds)?data.attachmentIds.map(function(x){return String(x||"").trim();}).filter(Boolean):[];
+  if(attachmentIds.length>5||new Set(attachmentIds).size!==attachmentIds.length)throw new Error("Можно прикрепить не более пяти разных файлов.");
+  if((!body&&!attachmentIds.length)||body.length>4000) throw new Error("Введите сообщение или прикрепите файл (текст — до 4000 символов).");
   if(!nonce) throw new Error("Не указан ключ защиты от повторной отправки.");
   const lock=LockService.getScriptLock();lock.waitLock(10000);
   try {
@@ -1525,6 +1591,8 @@ function sendChatMessage_(data) {
       const conv=sh.getRange(2,m.ConversationId+1,last-1,1).getValues(), senders=sh.getRange(2,m.SenderEmail+1,last-1,1).getValues(), nonces=sh.getRange(2,m.ClientNonce+1,last-1,1).getValues(), ids=sh.getRange(2,m.MessageId+1,last-1,1).getValues();
       for(let i=0;i<conv.length;i++) if(String(conv[i][0]||"")===id && email_(senders[i][0])===ctx.user.email && String(nonces[i][0]||"")===nonce) return {success:true,id:String(ids[i][0]||""),duplicate:true};
     }
+    const attachmentSheet=chatAttachments_(),attachmentRows=attachmentSheet.getDataRange().getValues(),attachmentMap=headerMap_(attachmentSheet);
+    const selectedAttachments=attachmentIds.map(function(fileId){const index=attachmentRows.slice(1).findIndex(function(row){return String(row[attachmentMap.Id]||"")===fileId;});if(index<0)throw new Error("Одно из вложений не найдено.");const row=attachmentRows[index+1];if(String(row[attachmentMap.ConversationId]||"")!==id||email_(row[attachmentMap.UploadedBy])!==ctx.user.email||String(row[attachmentMap.Status]||"")!=="pending")throw new Error("Нет доступа к одному из вложений или оно уже отправлено.");return index+2;});
     const now=new Date().toISOString(), messageId=Utilities.getUuid(), replyTo=String(data.replyToMessageId||"").trim();
     if(replyTo){
       let validReply=false;
@@ -1532,9 +1600,11 @@ function sendChatMessage_(data) {
       if(!validReply)throw new Error("Нельзя ответить на это сообщение.");
     }
     appendMappedRecord_(sh,{MessageId:messageId,ConversationId:id,SenderEmail:ctx.user.email,Body:body,CreatedAt:now,EditedAt:"",DeletedAt:"",ReplyToMessageId:replyTo,ClientNonce:nonce});
-    updateMappedRecord_(chatConversations_(),ctx.conversation.row,{UpdatedAt:now,LastMessageAt:now,LastMessagePreview:body.slice(0,120)});
+    selectedAttachments.forEach(function(rowNumber){updateMappedRecord_(attachmentSheet,rowNumber,{MessageId:messageId,Status:"attached"});});
+    const preview=body||(attachmentIds.length===1?"📎 Вложение":"📎 "+attachmentIds.length+" вложения");
+    updateMappedRecord_(chatConversations_(),ctx.conversation.row,{UpdatedAt:now,LastMessageAt:now,LastMessagePreview:preview.slice(0,120)});
     chatActiveMembers_(id).forEach(function(member){if(member.email!==ctx.user.email)createNotification_(member.email,"chat","Новое сообщение","Откройте чат, чтобы прочитать новое сообщение.",ctx.courseId,id);});
-    return {success:true,id:messageId,createdAt:now};
+    return {success:true,id:messageId,createdAt:now,attachments:attachmentIds.length};
   } finally {lock.releaseLock();}
 }function editChatMessage_(data) {
   const id=String(data.conversationId||""), messageId=String(data.messageId||""), body=String(data.body||"").trim();
