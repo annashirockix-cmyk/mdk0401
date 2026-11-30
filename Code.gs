@@ -1295,6 +1295,7 @@ function chatRequireManager_(ctx) {
 function createChatConversation_(data) {
   const user=auth_(data), type=String(data.type||"group").toLowerCase(), title=chatText_(data.title,100), description=chatText_(data.description,500), courseId=chatText_(data.courseId,40);
   if(type!=="group" && type!=="channel") throw new Error("Неверный тип чата.");
+  if(type==="channel" && user.role!=="teacher" && user.role!=="admin") throw new Error("Создавать каналы могут только преподаватели и администраторы.");
   if(!title) throw new Error("Укажите название чата.");
   if(courseId && !hasCourseAccess_(user,courseId)) throw new Error("Нет доступа к выбранной дисциплине.");
   if(!courseId && user.role!=="teacher" && user.role!=="admin") throw new Error("Создавать чаты вне дисциплин могут только преподаватели и администраторы.");
@@ -1307,7 +1308,7 @@ function createChatConversation_(data) {
   } finally {lock.releaseLock();}
 }
 function getChatConversations_(data) {
-  const user=auth_(data), members=chatActiveMembers_(""), sh=chatMembers_(), vals=sh.getDataRange().getValues(), m=headerMap_(sh), own=[];
+  const user=auth_(data), sh=chatMembers_(), vals=sh.getDataRange().getValues(), m=headerMap_(sh), own=[];
   for(let i=1;i<vals.length;i++) if(email_(vals[i][m.MemberEmail])===user.email && String(vals[i][m.Status]||"")==="active") own.push({id:String(vals[i][m.ConversationId]||""),role:String(vals[i][m.Role]||"member"),lastReadAt:String(vals[i][m.LastReadAt]||"")});
   const out=[];
   own.forEach(function(entry){
@@ -1346,7 +1347,9 @@ function sendChatMessage_(data) {
     const sh=chatMessages_(), vals=sh.getDataRange().getValues(), m=headerMap_(sh);
     for(let i=1;i<vals.length;i++) if(String(vals[i][m.ConversationId]||"")===id && email_(vals[i][m.SenderEmail])===ctx.user.email && String(vals[i][m.ClientNonce]||"")===nonce) return {success:true,id:String(vals[i][m.MessageId]||""),duplicate:true};
     const now=new Date().toISOString(), messageId=Utilities.getUuid();
-    appendMappedRecord_(sh,{MessageId:messageId,ConversationId:id,SenderEmail:ctx.user.email,Body:body,CreatedAt:now,EditedAt:"",DeletedAt:"",ReplyToMessageId:"",ClientNonce:nonce});
+    const replyTo=String(data.replyToMessageId||"").trim();
+    if(replyTo){let validReply=false;for(let i=1;i<vals.length;i++)if(String(vals[i][m.MessageId]||"")===replyTo&&String(vals[i][m.ConversationId]||"")===id&&!String(vals[i][m.DeletedAt]||"")){validReply=true;break;}if(!validReply)throw new Error("Нельзя ответить на это сообщение.");}
+    appendMappedRecord_(sh,{MessageId:messageId,ConversationId:id,SenderEmail:ctx.user.email,Body:body,CreatedAt:now,EditedAt:"",DeletedAt:"",ReplyToMessageId:replyTo,ClientNonce:nonce});
     updateMappedRecord_(chatConversations_(),ctx.conversation.row,{UpdatedAt:now,LastMessageAt:now,LastMessagePreview:body.slice(0,120)});
     chatActiveMembers_(id).forEach(function(member){if(member.email!==ctx.user.email)createNotification_(member.email,"chat","Новое сообщение","Откройте чат, чтобы прочитать новое сообщение.",ctx.courseId,id);});
     return {success:true,id:messageId,createdAt:now};
