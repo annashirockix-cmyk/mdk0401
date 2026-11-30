@@ -318,7 +318,7 @@ window.loadGlobalCustomContent = function(callback) {
                 // Announcements are already server-filtered for this account and safe to retain in its scoped snapshot.
                 window.customContent.announcements = cachedRows.filter(function(row) { return row.type === "announcement"; });
                 var hours = Math.max(1, Math.floor(snapshot.ageMs / 3600000));
-                if (window.showToast) window.showToast("Нет связи. Открыты сохранённые лекции и файлы (" + hours + " ч. назад).", "info");
+                if (window.showToast) window.showToast("Нет связи. Открыты сохранённые лекции, файлы и объявления (" + hours + " ч. назад).", "info");
                 if (window.OfflineMaterialsUI) window.OfflineMaterialsUI.refresh();
             }).catch(function(cacheError) {
                 console.warn("Офлайн-кэш материалов недоступен", cacheError);
