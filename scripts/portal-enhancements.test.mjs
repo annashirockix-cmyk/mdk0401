@@ -2032,3 +2032,19 @@ test("group chats support private voice-message recording and validated audio at
   assert.match(chat, /data-audio-attachment/);
   assert.match(html, /group-chats\.js\?v=8/);
 });
+
+
+test("chat messages can be saved to private personal favorites", () => {
+  const server = read("Code.gs");
+  const chat = read("group-chats.js");
+  const messages = read("messages.js");
+  const api = read("api.js");
+  assert.match(server, /SavedMessages: \["Id", "OwnerEmail", "Body", "CreatedAt", "UpdatedAt", "Kind", "ConversationId", "MessageId"/);
+  assert.match(server, /function saveChatMessageFavorite_\(data\)/);
+  assert.match(server, /chatRequireAccess_\(data,conversationId\)/);
+  assert.match(server, /savedByMessage\[entry.id\]/);
+  assert.match(chat, /data-save-chat-message/);
+  assert.match(chat, /saveChatMessageFavorite\(active.conversationId/);
+  assert.match(api, /saveChatMessageFavorite:function/);
+  assert.match(messages, /Из чата:/);
+});
