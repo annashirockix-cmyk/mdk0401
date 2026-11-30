@@ -36,7 +36,7 @@ test("channel posting, message length, idempotency, replies and soft deletion ar
   assert.match(source, /duplicate:true/);
   assert.match(source, /validReply/);
   assert.match(source, /DeletedAt:new Date\(\)\.toISOString\(\)/);
-  assert.match(source, /String\(r\[m\.DeletedAt\]\|\|""\)\) continue/);
+  assert.match(source, /String\(deleted\[i\]\[0\]\|\|""\)\) continue/);
 });
 
 test("chat notifications do not include private message content", () => {
