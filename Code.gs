@@ -44,6 +44,7 @@ const HEADERS = {
   AssignmentFiles: ["Id", "AssignmentId", "StudentEmail", "DriveFileId", "FileName", "MimeType", "Size", "Status", "SubmissionId", "AttemptNo", "CreatedAt"],
   Notifications: ["Id", "RecipientEmail", "Type", "Title", "Message", "CourseId", "RelatedId", "CreatedAt", "ReadAt"],
   Messages: ["Id", "CourseId", "SenderEmail", "RecipientEmail", "Body", "CreatedAt", "ReadAt"],
+  SavedMessages: ["Id", "OwnerEmail", "Body", "CreatedAt", "UpdatedAt"],
   ChatConversations: ["ConversationId", "Type", "Title", "Description", "CourseId", "CreatedBy", "CreatedAt", "UpdatedAt", "LastMessageAt", "LastMessagePreview", "Status", "JoinPolicy"],
   ChatMembers: ["ConversationId", "MemberEmail", "Role", "AddedBy", "AddedAt", "LastReadAt", "MutedAt", "Status"],
   ChatMessages: ["MessageId", "ConversationId", "SenderEmail", "Body", "CreatedAt", "EditedAt", "DeletedAt", "ReplyToMessageId", "ClientNonce", "PinnedAt", "PinnedBy", "ReactionsJSON"],
@@ -231,6 +232,9 @@ function handleRequest_(e, bridge) {
       case "gradewrittenresult": result = gradeWrittenResult_(data); break;
       case "getmessagescontacts": result = getMessageContacts_(data); break;
       case "getmessages": result = getMessages_(data); break;
+      case "getsavedmessages": result = getSavedMessages_(data); break;
+      case "savesavedmessage": result = saveSavedMessage_(data); break;
+      case "deletesavedmessage": result = deleteSavedMessage_(data); break;
       case "createchatconversation": result = createChatConversation_(data); break;
       case "getchatconversations": result = getChatConversations_(data); break;
       case "getchatmembers": result = getChatMembers_(data); break;
@@ -1378,6 +1382,37 @@ function sendMessage_(data) {
   } finally { lock.releaseLock(); }
 }
 
+
+/* ---------- Personal saved messages ---------- */
+function savedMessages_() { return ensureSheet_("SavedMessages"); }
+function getSavedMessages_(data) {
+  const user=auth_(data), sh=savedMessages_(), values=sh.getDataRange().getValues(), m=headerMap_(sh), items=[];
+  for(let i=1;i<values.length;i++){
+    const row=values[i];
+    if(email_(row[m.OwnerEmail])!==user.email) continue;
+    items.push({id:String(row[m.Id]||""),body:String(row[m.Body]||""),createdAt:String(row[m.CreatedAt]||""),updatedAt:String(row[m.UpdatedAt]||"")});
+  }
+  items.sort(function(a,b){return String(b.createdAt).localeCompare(String(a.createdAt));});
+  return {success:true,messages:items.slice(0,300)};
+}
+function saveSavedMessage_(data) {
+  const user=auth_(data), body=chatText_(data.body,4000);
+  if(!body) throw new Error("Введите текст заметки.");
+  const sh=savedMessages_(), now=new Date().toISOString(), id=Utilities.getUuid();
+  appendMappedRecord_(sh,{Id:id,OwnerEmail:user.email,Body:body,CreatedAt:now,UpdatedAt:now});
+  return {success:true,id:id,createdAt:now};
+}
+function deleteSavedMessage_(data) {
+  const user=auth_(data), id=String(data.id||"");
+  if(!id) throw new Error("Не указана заметка.");
+  const sh=savedMessages_(), values=sh.getDataRange().getValues(), m=headerMap_(sh);
+  for(let i=1;i<values.length;i++){
+    if(String(values[i][m.Id]||"")!==id) continue;
+    if(email_(values[i][m.OwnerEmail])!==user.email) throw new Error("Нет доступа к этой заметке.");
+    sh.deleteRow(i+1); return {success:true};
+  }
+  throw new Error("Заметка не найдена.");
+}
 
 /* ---------- Private group chats and channels ---------- */
 function chatConversations_() { return ensureSheet_("ChatConversations"); }
