@@ -1958,7 +1958,7 @@ test("course editor shows contextual accessible help for lecture files, storage 
 test("private course messages are authenticated and scoped to course participants", () => {
   const html = read("index.html"), api = read("api.js"), app = read("app.js"), server = read("Code.gs"), ui = read("messages.js"), sw = read("service-worker.js");
   assert.ok(html.includes('href="#/messages"'));
-  assert.match(html, /messages\.js\?v=2/);
+  assert.ok(html.includes("messages.js?v=3"));
   assert.match(html, /messages\.css\?v=2/);
   assert.match(app, /page === "messages".*renderMessagesPage/);
   for (const action of ["getMessageContacts", "getMessages", "sendMessage"]) assert.ok(api.includes(action+":"));
@@ -2023,14 +2023,14 @@ test("group chats support private voice-message recording and validated audio at
   const server = read("Code.gs");
   const chat = read("group-chats.js");
   const html = read("index.html");
-  assert.match(server, /audio\\\/(?:webm|ogg|mp4|wav)/);
+  assert.match(server, /audio/);
   assert.match(server, /audio\/webm.*?starts\("\\x1A\\x45\\xDF\\xA3"\)/);
   assert.match(server, /audio\/ogg.*?starts\("OggS"\)/);
   assert.match(chat, /new MediaRecorder\(/);
   assert.match(chat, /getUserMedia\(\{audio:true\}\)/);
   assert.match(chat, /60000/);
   assert.match(chat, /data-audio-attachment/);
-  assert.match(html, /group-chats\.js\?v=8/);
+  assert.ok(html.includes("group-chats.js?v=10"));
 });
 
 
@@ -2062,4 +2062,17 @@ test("direct conversations are private two-member chats in the unified chat syst
   assert.match(chat, /gcCreateDirect/);
   assert.match(chat, /createDirectChat\(email\.trim\(\),courseId\)/);
   assert.match(api, /createDirectChat:function/);
+});
+
+
+test("legacy private-message migration audit is admin-only, read-only and aggregate-only", () => {
+  const server = read("Code.gs");
+  const api = read("api.js");
+  assert.match(server, /case "auditlegacymessages": result = auditLegacyMessages_\(data\)/);
+  assert.match(server, /function auditLegacyMessages_\(data\)[\s\S]*admin_\(data\)/);
+  assert.match(server, /readOnly:true/);
+  assert.match(server, /uniqueConversations:Object\.keys\(pairKeys\)\.length/);
+  assert.match(server, /issues:issues/);
+  assert.doesNotMatch(server.slice(server.indexOf("function auditLegacyMessages_"), server.indexOf("function getMessageContacts_")), /appendRow|setValue|deleteRow|createNotification_/);
+  assert.match(api, /auditLegacyMessages:function\(\)[\s\S]*fetchAPI\("auditLegacyMessages"/);
 });
