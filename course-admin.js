@@ -163,10 +163,11 @@
   };
 
   function getTopics(courseId){
-    const result=[];
-    const c=window.MDK_DATA[courseId];
-    if(c)(c.sections||[]).forEach(s=>(s.topics||[]).forEach(t=>result.push({id:t.id,title:(t.code||"")+" "+(t.title||"")})));
-    (window.customContent.topics||[]).filter(t=>t.mdkId===courseId&&!t.sourceTopicId).forEach(t=>result.push({id:t.id,title:t.title}));
+    const result=[],course=window.MDK_DATA[courseId],custom=(window.customContent.topics||[]).filter(t=>t.mdkId===courseId&&!t.sourceTopicId);
+    if(course)(course.sections||[]).forEach(section=>(section.topics||[]).forEach(topic=>result.push({id:topic.id,title:(topic.code||"")+" "+(topic.title||""),parentTopicId:"",kind:"builtin"})));
+    const byId=Object.create(null);custom.forEach(topic=>byId[String(topic.id)]=topic);
+    function depth(topic){let n=0,p=topic.parentTopicId,seen={};while(p&&byId[String(p)]&&!seen[String(p)]&&n<8){seen[String(p)]=true;n++;p=byId[String(p)].parentTopicId;}return n;}
+    custom.forEach(topic=>{const level=depth(topic),parent=topic.parentTopicId&&byId[String(topic.parentTopicId)];result.push({id:topic.id,title:(level?"　".repeat(Math.min(level,4))+"↳ ":"")+(topic.code?topic.code+" ":"")+String(topic.title||""),parentTopicId:topic.parentTopicId||"",kind:topic.parentTopicId?"subtopic":"section",parentTitle:parent&&parent.title||""});});
     return result;
   }
   function getBuiltInTopics(courseId){
@@ -182,8 +183,9 @@
     app.innerHTML='<a href="#/" class="backlink">← На главную</a>'+
       '<section class="hero"><h1>Редактор учебного курса</h1><p>Создание, просмотр, изменение и удаление учебных материалов. Изменения доступны только в назначенных дисциплинах.</p></section>'+
       '<div class="module"><label>Дисциплина</label><select id="editorCourse" class="self-input">'+ids.map(id=>'<option value="'+id+'" '+(id===selected?"selected":"")+'>'+esc(COURSE_LABELS[id])+'</option>').join("")+'</select></div>'+
-      '<div class="module"><h3>1. Создать новую тему</h3><input id="newTopicCode" class="self-input" placeholder="Код темы, например Тема 12" style="margin:8px 0"><input id="newTopicTitle" class="self-input" placeholder="Название темы" style="margin:8px 0"><button class="btn" id="createTopicBtn">Создать тему</button> <span id="topicStatus" aria-live="polite"></span></div>'+
-      '<div class="module"><h3>1а. Изменить основную тему</h3><p style="color:var(--muted)">Изменение кода и названия существующей темы без удаления исходных учебных материалов.</p><select id="mainTopicExisting" class="self-input"></select><input id="mainTopicCode" class="self-input" placeholder="Код темы" style="margin:8px 0"><input id="mainTopicTitle" class="self-input" placeholder="Название темы" style="margin:8px 0"><button class="btn" id="saveMainTopicBtn" type="button">Сохранить название основной темы</button> <span id="mainTopicStatus" aria-live="polite"></span></div>'+
+      '<div class="module"><h3>1. Создать новую тему</h3><input id="newTopicCode" class="self-input" placeholder="Код темы, например Тема 12" style="margin:8px 0"><input id="newTopicTitle" class="self-input" placeholder="Название темы" style="margin:8px 0"><label for="newTopicParent" style="display:block;margin:8px 0 4px">Родительская тема (необязательно)</label><select id="newTopicParent" class="self-input" style="margin:4px 0 8px"><option value="">Главная тема / новый раздел</option></select><button class="btn" id="createTopicBtn">Создать тему</button> <span id="topicStatus" aria-live="polite"></span></div>'+
+      '<div class="module" id="topicHierarchyPanel"><h3>Структура дисциплины</h3><p style="font-size:12px;color:var(--muted)">Разделы и вложенные темы отображаются сразу. Подтема создаётся через поле «Родительская тема» выше.</p><div id="topicHierarchyTree"></div></div>'+
+      <div class="module"><h3>1а. Изменить основную тему</h3><p style="color:var(--muted)">Изменение кода и названия существующей темы без удаления исходных учебных материалов.</p><select id="mainTopicExisting" class="self-input"></select><input id="mainTopicCode" class="self-input" placeholder="Код темы" style="margin:8px 0"><input id="mainTopicTitle" class="self-input" placeholder="Название темы" style="margin:8px 0"><button class="btn" id="saveMainTopicBtn" type="button">Сохранить название основной темы</button> <span id="mainTopicStatus" aria-live="polite"></span></div>'+
       '<div class="module"><h3>2. Лекции</h3><p style="color:var(--muted)">Выберите существующую лекцию для изменения или создайте новую. Текст поддерживает простую HTML-разметку.</p>'+
       '<label>Тема</label><select id="lectureTopic" class="self-input"></select><label style="display:block;margin-top:8px">Существующая лекция</label><select id="lectureExisting" class="self-input"><option value="">— Новая лекция —</option></select>'+
       '<input id="lectureTitle" class="self-input" placeholder="Название лекции" style="margin:8px 0"><label for="lectureTargetGroups" style="display:block;margin-top:8px">Учебные группы, которым доступна лекция (необязательно)</label><input id="lectureTargetGroups" class="self-input" placeholder="Например: МДК-01; МДК-02 — пусто означает все группы" style="margin:6px 0"><p style="font-size:12px;color:var(--muted)">Укажите точные названия групп через точку с запятой. Ограничение проверяется сервером. Пустое поле оставляет лекцию доступной всем группам дисциплины.</p><textarea id="lectureBody" class="self-input" rows="12" placeholder="Текст лекции: заголовки, абзацы, таблицы, списки." style="margin:8px 0"></textarea><div class="module" style="padding:10px;margin:8px 0"><b>📎 Файл непосредственно к этой лекции</b><p style="color:var(--muted);font-size:13px">Сначала сохраните лекцию. PDF, DOC и DOCX — до 3,5 МБ; выберите, куда сохранить документ. Видео MP4, WEBM и MOV — до 150 МБ; загружаются частями только в закрытое хранилище портала. Для совместимости рекомендуется MP4 (H.264 + AAC); воспроизведение зависит от кодеков браузера. ZIP, PDF, DOC и DOCX — до 3,5 МБ. Можно выбрать сразу несколько файлов.</p><label for="lectureFileStorage">Сохранить документ в</label><select id="lectureFileStorage" class="self-input"><option value="portal">Google Drive портала — защищённая папка</option></select><input id="lectureFileInput" type="file" accept=".pdf,.doc,.docx,.zip,.mp4,.webm,.mov,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip,video/mp4,video/webm,video/quicktime" multiple class="self-input"><button class="btn ghost" id="uploadLectureFileBtn" type="button" style="margin-top:8px">Прикрепить файл к лекции</button> <span id="lectureFileStatus" aria-live="polite"></span></div>'+
@@ -327,11 +329,28 @@
     }
     async function loadExamBank(){const status=$("examBankStatus"),btn=$("loadExamBankBtn");btn.disabled=true;status.textContent="Загрузка защищённого банка…";try{const result=await window.API.getQuestionBank(courseSel.value,examBankSel.value);if(!result||!result.success)throw new Error(result&&result.error||"Не удалось загрузить банк.");examBankRows=(result.questions||[]).map(x=>({questionId:x.questionId,question:x.question||{}}));drawExamFiles(result.attachments||[]);resetExamQuestionForm();drawExamBankRows();status.textContent="Загружено заданий: "+examBankRows.length+". Ключи остаются в редакторе преподавателя.";}catch(error){status.textContent=error.message||"Ошибка загрузки.";}finally{btn.disabled=false;}}
     async function saveExamBank(){const status=$("examBankStatus"),btn=$("saveExamBankBtn");if(!examBankRows.length){status.textContent="Добавьте хотя бы одно задание.";return;}if(!confirm("Сохранить "+examBankRows.length+" заданий в банке «"+examBankSel.value+"»? Предыдущая версия будет сохранена в резервной копии."))return;btn.disabled=true;status.textContent="Сохранение и резервное копирование…";try{const result=await window.API.saveQuestionBank(courseSel.value,examBankSel.value,examBankRows);if(!result||!result.success)throw new Error(result&&result.error||"Не удалось сохранить банк.");await loadExamBank();status.textContent="Сохранено: "+result.questionsSaved+". Резервная копия: "+result.backupId;}catch(error){status.textContent=error.message||"Ошибка сохранения.";}finally{btn.disabled=false;}}
+    function renderTopicHierarchy(){
+      const host=$("topicHierarchyTree");if(!host)return;
+      const all=topics(),children=Object.create(null);
+      all.forEach(t=>{const p=String(t.parentTopicId||"");(children[p]||(children[p]=[])).push(t);});
+      const builtins=getBuiltInTopics(courseSel.value).map(t=>({id:t.id,title:(t.code||"")+" "+(t.title||""),parentTopicId:""}));
+      const roots=builtins.concat((children[""]||[]));
+      function node(topic,level,path){
+        if(path.indexOf(String(topic.id))>=0)return "";
+        const nested=children[String(topic.id)]||[];
+        return '<div style="margin-left:'+Math.min(level,6)*18+'px;padding:7px 9px;border-left:2px solid var(--border);margin-top:4px"><div><b>'+(level?"↳ ":"📁 ")+esc(topic.title)+'</b> <span style="font-size:11px;color:var(--muted)">'+(level?"подтема":"раздел / главная тема")+'</span></div>'+nested.map(child=>node(child,level+1,path.concat(String(topic.id)))).join("")+'</div>';
+      }
+      host.innerHTML=roots.map(t=>node(t,0,[])).join("")||'<p style="color:var(--muted)">Тем пока нет.</p>';
+    }
     function fillTopics(){
       const opts=topics().map(t=>'<option value="'+esc(t.id)+'">'+esc(t.title)+'</option>').join("");
       topicSel.innerHTML=opts;fileTopicSel.innerHTML=opts;testSel.innerHTML=opts;
       mainTopicSel.innerHTML=getBuiltInTopics(courseSel.value).map(t=>'<option value="'+esc(t.id)+'">'+esc(t.code+" "+t.title)+'</option>').join("");
+      const parentSelect=$("newTopicParent"),oldParent=parentSelect.value;
+      parentSelect.innerHTML='<option value="">Главная тема / новый раздел</option>'+topics().map(t=>'<option value="'+esc(t.id)+'">'+esc(t.title)+'</option>').join("");
+      if(Array.from(parentSelect.options).some(o=>o.value===oldParent))parentSelect.value=oldParent;
       loadMainTopic();
+      renderTopicHierarchy();
       renderSaved();
     }
     function renderLessonPlanSection(topicId, lectureRows, builtInTopic){
@@ -596,10 +615,10 @@
     $("createTopicBtn").onclick=function(){
       const code=$("newTopicCode").value.trim(),title=$("newTopicTitle").value.trim(),status=$("topicStatus");
       if(!code||!title){status.textContent="Заполните код и название.";return;}
-      const id="custom-"+Date.now();status.textContent="Сохранение…";
-      window.API.saveCustomContent({id:id,mdkId:courseSel.value,type:"topic",title:code+" "+title,content:"",code:code}).then(r=>{
+      const id="custom-"+Date.now(),parentTopicId=$("newTopicParent").value;status.textContent="Сохранение…";
+      window.API.saveCustomContent({id:id,mdkId:courseSel.value,type:"topic",title:title,content:"",code:code,parentTopicId:parentTopicId}).then(r=>{
         if(!r.success)throw new Error(r.error||"Ошибка");return window.loadGlobalCustomContent?new Promise(resolve=>window.loadGlobalCustomContent(resolve)):null;
-      }).then(()=>{fillTopics();topicSel.value=id;testSel.value=id;renderSaved();status.textContent="Тема создана ✓";$("newTopicCode").value="";$("newTopicTitle").value="";}).catch(e=>status.textContent=e.message);
+      }).then(()=>{fillTopics();topicSel.value=id;testSel.value=id;renderSaved();status.textContent="Тема создана ✓";$("newTopicCode").value="";$("newTopicTitle").value="";$("newTopicParent").value="";}).catch(e=>status.textContent=e.message);
     };
     $("saveLectureBtn").onclick=function(){
       const topicId=topicSel.value,title=$("lectureTitle").value.trim(),content=$("lectureBody").value.trim(),status=$("lectureStatus");
