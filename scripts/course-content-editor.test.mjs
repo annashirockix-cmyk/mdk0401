@@ -268,7 +268,7 @@ test("custom test grading reads the protected answer key from Sheets, not the br
  const launchEnd = server.indexOf("\nfunction submitCustomTest_", launchStart);
  const launch = server.slice(launchStart, launchEnd);
  assert.match(launch, /content_\(\)\.getDataRange\(\)\.getValues\(\)/);
- assert.match(launch, /payload:JSON\.parse\(row\[5\]\|\|"\{\}"\)/);
+ assert.match(launch, /payload:readCourseContentPayload_\(row\[0\], row\[5\]\)/);
  assert.match(launch, /const questions = Array\.isArray\(record\.payload\.questions\)/);
  assert.match(launch, /questions:questions,optionMaps:optionMaps/);
  assert.match(launch, /customContentIsOpen_\(record\.courseId, record\.id, record\.topicId, "test"\)/);
