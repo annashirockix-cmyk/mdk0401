@@ -2012,8 +2012,23 @@ test("large course materials are chunked below the Google Sheets cell limit", ()
   assert.ok(server.includes('CourseContentChunks: ["ContentId", "VersionId", "ChunkIndex", "ChunkText", "UpdatedAt"]'));
   assert.ok(server.includes("function writeCourseContentPayload_(contentId, payloadText)"));
   assert.ok(server.includes("const chunkSize = 40000"));
-  assert.ok(server.includes("function readCourseContentPayload_(contentId, storedValue)"));
+  assert.match(server, /function readCourseContentPayload_\(contentId, storedValue, chunkIndex\)/);
   assert.ok(server.includes("readCourseContentPayload_(row[0], row[5])"));
   assert.ok(server.includes("function deleteCourseContentChunks_"));
   assert.ok(api.includes('saveCustomContent:function(data){return fetchAPI("saveCustomContent",data||{},"POST",120000);}'));
+});
+
+
+test("group chats support private voice-message recording and validated audio attachments", () => {
+  const server = read("Code.gs");
+  const chat = read("group-chats.js");
+  const html = read("index.html");
+  assert.match(server, /audio\\\/(?:webm|ogg|mp4|wav)/);
+  assert.match(server, /audio\/webm.*?starts\("\\x1A\\x45\\xDF\\xA3"\)/);
+  assert.match(server, /audio\/ogg.*?starts\("OggS"\)/);
+  assert.match(chat, /new MediaRecorder\(/);
+  assert.match(chat, /getUserMedia\(\{audio:true\}\)/);
+  assert.match(chat, /60000/);
+  assert.match(chat, /data-audio-attachment/);
+  assert.match(html, /group-chats\.js\?v=8/);
 });
