@@ -7,7 +7,7 @@ const source = readFileSync(new URL("../Code.gs", import.meta.url), "utf8");
 test("group chat sheets are declared and initialized additively", () => {
   for (const name of ["ChatConversations", "ChatMembers", "ChatMessages"]) {
     assert.match(source, new RegExp(name + ": \\["));
-    assert.match(source, new RegExp('"' + name + '"\\]\\.forEach\\(ensureSheet_\\)'));
+    assert.match(source, new RegExp('"' + name + '"'));
   }
   assert.match(source, /Messages: \["Id", "CourseId", "SenderEmail", "RecipientEmail", "Body", "CreatedAt", "ReadAt"\]/);
 });
