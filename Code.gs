@@ -208,6 +208,7 @@ function handleRequest_(e) {
       case "getmessages": result = getMessages_(data); break;
       case "createchatconversation": result = createChatConversation_(data); break;
       case "getchatconversations": result = getChatConversations_(data); break;
+      case "getchatmembers": result = getChatMembers_(data); break;
       case "getchatmessages": result = getChatMessages_(data); break;
       case "sendchatmessage": result = sendChatMessage_(data); break;
       case "editchatmessage": result = editChatMessage_(data); break;
@@ -1318,6 +1319,16 @@ function getChatConversations_(data) {
   });
   out.sort(function(a,b){return String(b.lastMessageAt).localeCompare(String(a.lastMessageAt));});
   return {success:true,conversations:out};
+}
+function getChatMembers_(data) {
+  const id=String(data.conversationId||""), ctx=chatRequireAccess_(data,id);
+  const role=String(ctx.member.data[ctx.member.map.Role]||""), canManage=role==="owner"||role==="admin";
+  const members=chatActiveMembers_(id).map(function(entry){
+    const profile=userByEmail_(entry.email);
+    return {name:profile&&profile.name?String(profile.name):"Участник",group:profile?String(profile.group||""):"",role:entry.role,isMe:entry.email===ctx.user.email,email:canManage?entry.email:""};
+  });
+  members.sort(function(a,b){const rank={owner:0,admin:1,member:2};return (rank[a.role]||3)-(rank[b.role]||3)||a.name.localeCompare(b.name,"ru");});
+  return {success:true,members:members,canManage:canManage};
 }
 function getChatMessages_(data) {
   const id=String(data.conversationId||""), ctx=chatRequireAccess_(data,id), sh=chatMessages_(), m=headerMap_(sh);
