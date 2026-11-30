@@ -369,13 +369,28 @@ function readCourseContentPayload_(contentId, storedValue) {
 
 function deleteCourseContentChunks_(contentId, versionId) {
   const sheet = contentChunks_(), lastRow = sheet.getLastRow();
-  if (lastRow < 2) return;
+  if (lastRow < 2) return 0;
+  // Do not call deleteRow once per chunk: that forces Sheets to shift the
+  // remaining grid repeatedly and can keep saveCustomContent_ running for minutes.
+  // Chunk rows are immutable and versioned, so clear matching contiguous ranges
+  // in a few batched operations instead. Empty rows are safe; readers select by
+  // ContentId + VersionId and ignore them.
   const rows = sheet.getRange(2, 1, lastRow - 1, 2).getValues();
   const remove = [];
   rows.forEach(function(row, index) {
     if (String(row[0]) === String(contentId) && (!versionId || String(row[1]) === String(versionId))) remove.push(index + 2);
   });
-  remove.sort(function(a, b) { return b - a; }).forEach(function(row) { sheet.deleteRow(row); });
+  if (!remove.length) return 0;
+  remove.sort(function(a, b) { return a - b; });
+  let start = remove[0], previous = remove[0], cleared = 0;
+  for (let i = 1; i <= remove.length; i++) {
+    const current = remove[i];
+    if (current === previous + 1) { previous = current; continue; }
+    sheet.getRange(start, 1, previous - start + 1, 5).clearContent();
+    cleared += previous - start + 1;
+    if (i < remove.length) start = previous = current;
+  }
+  return cleared;
 }
 
 function schedule_() { return ensureSheet_(CFG.SCHEDULE); }
@@ -4047,15 +4062,19 @@ function saveCustomContent_(data) {
     if (targetRow) sheet.getRange(targetRow, 1, 1, row.length).setValues([row]);
     else sheet.appendRow(row);
 
-    // Remove the previous chunk version only after the new manifest is committed.
+    // Commit the new manifest before cleaning the old immutable chunk version.
+    // Cleanup uses batched clearContent() ranges (never repeated deleteRow calls).
     try {
       const previous = JSON.parse(previousPayload || "{}");
       const current = JSON.parse(row[5] || "{}");
       if (previous && previous.__portalChunked === 1 && previous.version !== current.version) {
-        deleteCourseContentChunks_(id, previous.version);
+        const cleared = deleteCourseContentChunks_(id, previous.version);
+        console.log("Course content chunk cleanup: id=" + id + ", rows=" + cleared);
       }
     } catch (cleanupError) {
-      console.warn("Не удалось удалить старые части материала " + id + ": " + cleanupError);
+      // The new manifest is already committed. A cleanup failure must not turn a
+      // successful lesson save into a timeout/error; orphaned versions are harmless.
+      console.warn("Не удалось очистить старые части материала " + id + ": " + cleanupError);
     }
     return { success: true, id: id };
   } finally {
