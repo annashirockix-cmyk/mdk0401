@@ -24,7 +24,7 @@ const CFG = {
   SESSION_PREFIX: "portal_session:",
   SESSION_TTL: 604800, // 7 дней; серверное хранилище сессий не зависит от вытесняемого CacheService
   LEGACY_SALT: "portal_spo_2026",
-  COURSES: ["07.01", "04.01", "02.01", "02.02", "MCAM", "MAT", "MET", "OT", "PFI", "EN", "ENB", "ENT"]
+  COURSES: ["07.01", "04.01", "02.01", "02.02", "MCAM", "MAT", "MET", "OT", "PFI", "SPRUT_TP", "SAPR", "OTP", "NALADKA", "EN", "ENB", "ENT"]
 };
 
 const HEADERS = {
