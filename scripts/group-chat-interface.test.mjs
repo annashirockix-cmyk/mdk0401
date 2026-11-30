@@ -29,6 +29,7 @@ test("group chat UI supports list, creation, history, replies and management con
   }
   assert.match(page, /maxlength="4000"/);
   assert.match(page, /var nonce=/);
+  assert.match(page, /active\.role==="owner"\|\|active\.role==="admin"\?/);
   assert.match(css, /@media\(max-width:700px\)/);
 });
 
