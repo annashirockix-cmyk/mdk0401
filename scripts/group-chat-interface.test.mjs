@@ -44,3 +44,12 @@ test("channel members cannot see management controls or compose messages", () =>
   assert.match(page, /setComposer\(active\.type!=="channel"\|\|canManage\)/);
   assert.match(page, /var membersButton=\$\("gcMembers"\);if\(membersButton\)membersButton\.onclick=addMember/);
 });
+
+test("group chat participants panel uses the authorized member API and removal control", () => {
+  assert.match(api, /getChatMembers:function\(conversationId\)/);
+  assert.match(page, /gcShowMembers/);
+  assert.match(page, /gcMembersPanel/);
+  assert.match(page, /API\.getChatMembers\(active\.conversationId\)/);
+  assert.match(page, /API\.removeChatMember\(active\.conversationId,b\.dataset\.removeMember\)/);
+  assert.match(page, /r\.canManage&&m\.role!=="owner"/);
+});
