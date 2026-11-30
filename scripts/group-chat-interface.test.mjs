@@ -61,3 +61,12 @@ test("chat owners and administrators can edit conversation title and description
   assert.match(page, /API\.updateChatConversation\(active\.conversationId,title,description\.trim\(\)\)/);
   assert.match(api, /updateChatConversation:function\(conversationId,title,description\)/);
 });
+
+
+test("group chat list displays last message preview and unread count", () => {
+  assert.match(page, /c\.lastMessagePreview/);
+  assert.match(page, /c\.unreadCount/);
+  assert.match(page, /gc-unread-badge/);
+  assert.match(css, /\.gc-chat-preview/);
+  assert.match(css, /\.gc-unread-badge/);
+});
