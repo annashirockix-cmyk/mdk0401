@@ -53,3 +53,11 @@ test("group chat participants panel uses the authorized member API and removal c
   assert.match(page, /API\.removeChatMember\(active\.conversationId,b\.dataset\.removeMember\)/);
   assert.match(page, /r\.canManage&&m\.role!=="owner"/);
 });
+
+
+test("chat owners and administrators can edit conversation title and description", () => {
+  assert.match(page, /id="gcEditDetails"/);
+  assert.match(page, /editDetailsButton\.onclick=editChatDetails/);
+  assert.match(page, /API\.updateChatConversation\(active\.conversationId,title,description\.trim\(\)\)/);
+  assert.match(api, /updateChatConversation:function\(conversationId,title,description\)/);
+});
