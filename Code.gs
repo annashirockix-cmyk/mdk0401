@@ -46,7 +46,7 @@ const HEADERS = {
   Messages: ["Id", "CourseId", "SenderEmail", "RecipientEmail", "Body", "CreatedAt", "ReadAt"],
   ChatConversations: ["ConversationId", "Type", "Title", "Description", "CourseId", "CreatedBy", "CreatedAt", "UpdatedAt", "LastMessageAt", "LastMessagePreview", "Status", "JoinPolicy"],
   ChatMembers: ["ConversationId", "MemberEmail", "Role", "AddedBy", "AddedAt", "LastReadAt", "MutedAt", "Status"],
-  ChatMessages: ["MessageId", "ConversationId", "SenderEmail", "Body", "CreatedAt", "EditedAt", "DeletedAt", "ReplyToMessageId", "ClientNonce"],
+  ChatMessages: ["MessageId", "ConversationId", "SenderEmail", "Body", "CreatedAt", "EditedAt", "DeletedAt", "ReplyToMessageId", "ClientNonce", "PinnedAt", "PinnedBy", "ReactionsJSON"],
   ProctorEvents: ["Id", "StudentEmail", "StudentName", "Group", "CourseId", "TestId", "AttemptNo", "EventType", "Page", "ClientTime", "ServerTime", "Details", "ViolationNo", "Action", "PenaltyPoints"],
   AttemptAudit: ["Id", "EventType", "ActorEmail", "StudentEmail", "StudentName", "Group", "CourseId", "TestId", "TestTitle", "ExtraAttempts", "AttemptNo", "Grade", "Score", "MaxScore", "Percent", "CreatedAt", "PreviousGrade", "PreviousFeedback", "Feedback"],
   QuestionBank: ["CourseId", "BankId", "QuestionId", "QuestionJSON", "UpdatedAt", "UpdatedBy"],
@@ -235,6 +235,8 @@ function handleRequest_(e, bridge) {
       case "sendchatmessage": result = sendChatMessage_(data); break;
       case "editchatmessage": result = editChatMessage_(data); break;
       case "deletechatmessage": result = deleteChatMessage_(data); break;
+      case "togglechatreaction": result = toggleChatReaction_(data); break;
+      case "pinchatmessage": result = pinChatMessage_(data); break;
       case "addchatmember": result = addChatMember_(data); break;
       case "removechatmember": result = removeChatMember_(data); break;
       case "leavechatconversation": result = leaveChatConversation_(data); break;
@@ -1442,7 +1444,8 @@ function getChatMessages_(data) {
   const selected=candidates.slice(0,limit), hasMore=candidates.length>limit, oldest=selected[selected.length-1], items=[];
   selected.forEach(function(entry){
     const r=sh.getRange(entry.row,1,1,sh.getLastColumn()).getValues()[0];
-    items.push({id:entry.id,senderEmail:email_(r[m.SenderEmail]),body:String(r[m.Body]||""),createdAt:entry.createdAt,editedAt:String(r[m.EditedAt]||""),replyToMessageId:String(r[m.ReplyToMessageId]||""),isMine:email_(r[m.SenderEmail])===ctx.user.email});
+    const reactionsRaw=String(r[m.ReactionsJSON]||"{}");let reactionMap={};try{reactionMap=JSON.parse(reactionsRaw)||{};}catch(_){reactionMap={};}const reactionCounts={like:0,heart:0,laugh:0,wow:0};Object.keys(reactionMap).forEach(function(email){if(Object.prototype.hasOwnProperty.call(reactionCounts,reactionMap[email]))reactionCounts[reactionMap[email]]++;});
+    items.push({id:entry.id,senderEmail:email_(r[m.SenderEmail]),body:String(r[m.Body]||""),createdAt:entry.createdAt,editedAt:String(r[m.EditedAt]||""),replyToMessageId:String(r[m.ReplyToMessageId]||""),isMine:email_(r[m.SenderEmail])===ctx.user.email,pinned:!!String(r[m.PinnedAt]||""),reactions:reactionCounts,myReaction:reactionMap[ctx.user.email]||""});
   });
   items.reverse();
   return {success:true,messages:items,nextCursor:hasMore&&oldest?oldest.createdAt+"|"+oldest.id:""};
@@ -1499,7 +1502,39 @@ function getChatMessages_(data) {
     }
     throw new Error("Сообщение не найдено.");
   } finally {lock.releaseLock();}
-}function addChatMember_(data) {
+}function toggleChatReaction_(data){
+  const id=String(data.conversationId||""),messageId=String(data.messageId||""),reaction=String(data.reaction||"");
+  if(["like","heart","laugh","wow"].indexOf(reaction)<0)throw new Error("Неизвестная реакция.");
+  const lock=LockService.getScriptLock();lock.waitLock(10000);
+  try{
+    const ctx=chatRequireAccess_(data,id),sh=chatMessages_(),m=headerMap_(sh),last=sh.getLastRow();
+    for(let row=2;row<=last;row++){
+      const values=sh.getRange(row,1,1,sh.getLastColumn()).getValues()[0];
+      if(String(values[m.MessageId]||"")!==messageId||String(values[m.ConversationId]||"")!==id||String(values[m.DeletedAt]||""))continue;
+      let reactions={};try{reactions=JSON.parse(String(values[m.ReactionsJSON]||"{}"))||{};}catch(_){reactions={};}
+      if(reactions[ctx.user.email]===reaction)delete reactions[ctx.user.email];else reactions[ctx.user.email]=reaction;
+      updateMappedRecord_(sh,row,{ReactionsJSON:JSON.stringify(reactions)});
+      const counts={like:0,heart:0,laugh:0,wow:0};Object.keys(reactions).forEach(function(email){if(Object.prototype.hasOwnProperty.call(counts,reactions[email]))counts[reactions[email]]++;});
+      return {success:true,myReaction:reactions[ctx.user.email]||"",reactions:counts};
+    }
+    throw new Error("Сообщение не найдено.");
+  }finally{lock.releaseLock();}
+}
+function pinChatMessage_(data){
+  const id=String(data.conversationId||""),messageId=String(data.messageId||""),lock=LockService.getScriptLock();lock.waitLock(10000);
+  try{
+    const ctx=chatRequireAccess_(data,id);chatRequireManager_(ctx);const sh=chatMessages_(),m=headerMap_(sh),last=sh.getLastRow();
+    for(let row=2;row<=last;row++){
+      const values=sh.getRange(row,1,1,sh.getLastColumn()).getValues()[0];
+      if(String(values[m.MessageId]||"")!==messageId||String(values[m.ConversationId]||"")!==id||String(values[m.DeletedAt]||""))continue;
+      const pinned=!!String(values[m.PinnedAt]||"");
+      updateMappedRecord_(sh,row,{PinnedAt:pinned?"":new Date().toISOString(),PinnedBy:pinned?"":ctx.user.email});
+      return {success:true,pinned:!pinned};
+    }
+    throw new Error("Сообщение не найдено.");
+  }finally{lock.releaseLock();}
+}
+function addChatMember_(data) {
   const id=String(data.conversationId||""), targetEmail=email_(data.memberEmail);
   if(!targetEmail) throw new Error("Не указан участник.");
   const lock=LockService.getScriptLock();lock.waitLock(10000);
