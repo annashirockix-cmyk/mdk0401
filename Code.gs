@@ -64,6 +64,7 @@ const HEADERS = {
   SocialReactions: ["PostId", "Email", "Reaction", "CreatedAt", "UpdatedAt"],
   MusicTracks: ["TrackId", "Title", "Artist", "Genre", "SourceName", "SourceUrl", "AddedBy", "AddedAt", "Active"],
   MusicFavorites: ["Email", "TrackId", "CreatedAt"],
+  SocialWorks: ["WorkId", "OwnerEmail", "Title", "WorkType", "Body", "Status", "CreatedAt", "UpdatedAt", "PublishedAt"],
   TeacherCloudBackups: ["BackupId", "OwnerEmail", "Provider", "FileRef", "FileName", "CreatedAt", "ItemCount", "CourseCount", "FormatVersion"]
 };
 
@@ -118,6 +119,9 @@ function handleRequest_(e, bridge) {
       case "togglemusicfavorite": result = toggleMusicFavorite_(data); break;
       case "getdonationsettings": result = getDonationSettings_(data); break;
       case "savedonationsettings": result = saveDonationSettings_(data); break;
+      case "getmyworks": result = getMyWorks_(data); break;
+      case "savemywork": result = saveMyWork_(data); break;
+      case "deletemywork": result = deleteMyWork_(data); break;
       case "setgamesaccess": result = setGamesAccess_(data); break;
       case "register": result = register_(data); break;
       case "savestudent": result = saveStudent_(data); break;
@@ -425,7 +429,7 @@ function notifyProctorSanction_(student,courseId,testId,attemptNo,violationNo,pe
  * Функция создаёт недостающие листы и заголовки, но не удаляет данные.
  */
 function setupPortal() {
-  [CFG.USERS, CFG.RESULTS, CFG.CONTENT, "CourseContentChunks", CFG.SCHEDULE, CFG.INVITES, CFG.PASSWORD_REQUESTS, CFG.SETTINGS, CFG.GAME_ROOMS, CFG.GAME_ACTIONS, "Assignments", "AssignmentSubmissions", "AssignmentSubmissionHistory", "AssignmentFiles", "Notifications", "ProctorEvents", "AttemptAudit", "QuestionBank", "ExamFiles", "EnglishVPRBank", "EnglishExamVariantsBank", "EnglishExamAttempts", "ActivityLog", "ChatConversations", "ChatMembers", "ChatMessages", "SocialPosts", "SocialComments", "SocialReactions", "MusicTracks", "MusicFavorites"].forEach(ensureSheet_);
+  [CFG.USERS, CFG.RESULTS, CFG.CONTENT, "CourseContentChunks", CFG.SCHEDULE, CFG.INVITES, CFG.PASSWORD_REQUESTS, CFG.SETTINGS, CFG.GAME_ROOMS, CFG.GAME_ACTIONS, "Assignments", "AssignmentSubmissions", "AssignmentSubmissionHistory", "AssignmentFiles", "Notifications", "ProctorEvents", "AttemptAudit", "QuestionBank", "ExamFiles", "EnglishVPRBank", "EnglishExamVariantsBank", "EnglishExamAttempts", "ActivityLog", "ChatConversations", "ChatMembers", "ChatMessages", "SocialPosts", "SocialComments", "SocialReactions", "MusicTracks", "MusicFavorites", "SocialWorks"].forEach(ensureSheet_);
   const ss = getSpreadsheet_();
   Logger.log("Портал настроен. Таблица: " + ss.getName());
   return "Готово. Созданы/проверены листы Users, Results, CourseContent, Schedule, Invites, PasswordRequests, PortalSettings, Assignments, AssignmentSubmissions, AssignmentSubmissionHistory, AssignmentFiles, Notifications, ProctorEvents, AttemptAudit, QuestionBank, EnglishExamVariantsBank, EnglishExamAttempts, ActivityLog.";
@@ -4415,6 +4419,36 @@ function setGamesAccess_(data) {
 
 
 /* ---------- Community feed, music library and DonationAlerts ---------- */
+function socialWorks_(){return ensureSheet_("SocialWorks");}
+function getMyWorks_(data){
+  const user=auth_(data),sh=socialWorks_(),values=sh.getDataRange().getValues(),map=headerMap_(sh),items=[];
+  for(let i=1;i<values.length;i++){const row=values[i];if(email_(row[map.OwnerEmail])!==user.email)continue;items.push({id:String(row[map.WorkId]||""),title:String(row[map.Title]||""),type:String(row[map.WorkType]||"story"),body:String(row[map.Body]||""),status:String(row[map.Status]||"draft"),createdAt:String(row[map.CreatedAt]||""),updatedAt:String(row[map.UpdatedAt]||""),publishedAt:String(row[map.PublishedAt]||"")});}
+  items.sort(function(x,y){return String(y.updatedAt).localeCompare(String(x.updatedAt));});
+  return {success:true,works:items};
+}
+function saveMyWork_(data){
+  const user=auth_(data),id=String(data.id||"").trim(),title=String(data.title||"").trim(),type=String(data.type||"story"),body=String(data.body||""),status=String(data.status||"draft");
+  const types=["story","poem","article","fanfic","essay","script","book","other"];
+  if(!title||title.length>160)throw new Error("Название обязательно и не должно превышать 160 символов.");
+  if(types.indexOf(type)<0)throw new Error("Неизвестный тип текста.");
+  if(body.length>20000)throw new Error("Текст не должен превышать 20 000 символов за одну запись.");
+  if(["draft","published"].indexOf(status)<0)throw new Error("Неизвестный статус публикации.");
+  const lock=LockService.getScriptLock();lock.waitLock(10000);
+  try{
+    const sh=socialWorks_(),values=sh.getDataRange().getValues(),map=headerMap_(sh),now=new Date().toISOString();let rowNo=0,existing=null;
+    if(id)for(let i=1;i<values.length;i++)if(String(values[i][map.WorkId]||"")===id&&email_(values[i][map.OwnerEmail])===user.email){rowNo=i+1;existing=values[i];break;}
+    if(id&&!existing)throw new Error("Текст не найден или недоступен.");
+    const workId=id||Utilities.getUuid(),created=existing?String(existing[map.CreatedAt]||now):now,publishedAt=status==="published"?(existing&&existing[map.PublishedAt]?String(existing[map.PublishedAt]):now):"";
+    const record={WorkId:workId,OwnerEmail:user.email,Title:title,WorkType:type,Body:body,Status:status,CreatedAt:created,UpdatedAt:now,PublishedAt:publishedAt};
+    if(rowNo)updateMappedRecord_(sh,rowNo,record);else appendMappedRecord_(sh,record);
+    return {success:true,id:workId,updatedAt:now,status:status};
+  }finally{lock.releaseLock();}
+}
+function deleteMyWork_(data){
+  const user=auth_(data),id=String(data.id||""),sh=socialWorks_(),values=sh.getDataRange().getValues(),map=headerMap_(sh);
+  for(let i=1;i<values.length;i++)if(String(values[i][map.WorkId]||"")===id&&email_(values[i][map.OwnerEmail])===user.email){sh.deleteRow(i+1);return {success:true};}
+  throw new Error("Текст не найден или недоступен.");
+}
 function socialPosts_(){return ensureSheet_("SocialPosts");}
 function socialComments_(){return ensureSheet_("SocialComments");}
 function socialReactions_(){return ensureSheet_("SocialReactions");}
