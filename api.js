@@ -244,8 +244,6 @@ setUserRole:function(email,role){return fetchAPI("setUserRole",{email:email,role
  getMusicLibrary:function(){return fetchAPI("getMusicLibrary",{},"POST");},
  addMusicTrack:function(data){return fetchAPI("addMusicTrack",data||{},"POST");},
  toggleMusicFavorite:function(trackId){return fetchAPI("toggleMusicFavorite",{trackId:trackId},"POST");},
- getDonationSettings:function(){return fetchAPI("getDonationSettings",{},"POST");},
- saveDonationSettings:function(data){return fetchAPI("saveDonationSettings",data||{},"POST");},
  getMyWorks:function(){return fetchAPI("getMyWorks",{},"POST");},
  saveMyWork:function(data){return fetchAPI("saveMyWork",data||{},"POST");},
  deleteMyWork:function(id){return fetchAPI("deleteMyWork",{id:id},"POST");},
