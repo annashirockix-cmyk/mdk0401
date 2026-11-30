@@ -222,6 +222,7 @@ setUserRole:function(email,role){return fetchAPI("setUserRole",{email:email,role
  submitAssignment:function(assignmentId,answer,attachmentIds){return fetchAPI("submitAssignment",{assignmentId:assignmentId,answer:answer,attachmentIds:attachmentIds||[]},"POST");},
  gradeAssignment:function(submissionId,grade,feedback,regrade){return fetchAPI("gradeAssignment",{submissionId:submissionId,grade:grade,feedback:feedback||"",regrade:regrade===true},"POST");},
  createChatConversation:function(data){return fetchAPI("createChatConversation",data||{},"POST");},
+ createDirectChat:function(recipientEmail,courseId){return fetchAPI("createDirectChat",{recipientEmail:recipientEmail,courseId:courseId},"POST");},
  getChatConversations:function(){return fetchAPI("getChatConversations",{},"POST");},
  getChatMembers:function(conversationId){return fetchAPI("getChatMembers",{conversationId:conversationId},"POST");},
  getChatMessages:function(conversationId,limit,before){return fetchAPI("getChatMessages",{conversationId:conversationId,limit:limit||30,before:before||""},"POST");},
