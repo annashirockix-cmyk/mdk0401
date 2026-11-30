@@ -1975,3 +1975,32 @@ test("private course messages are authenticated and scoped to course participant
   assert.match(sw, /portal-cache-v463/);
   assert.match(sw, /\.\/messages\.js/);
 });
+
+
+test("Apps Script API uses a CORS-independent iframe bridge for all requests", () => {
+  const api = read("api.js");
+  const server = read("Code.gs");
+  const html = read("index.html");
+  const sw = read("service-worker.js");
+  assert.match(html, /api\\.js\\?v=58/);
+  assert.match(html, /service-worker\\.js\\?v=460/);
+  assert.match(sw, /portal-cache-v464/);
+  const fetchStart = api.indexOf("function fetchAPI(");
+  const fetchEnd = api.indexOf("window.API = {", fetchStart);
+  assert.ok(fetchStart >= 0 && fetchEnd > fetchStart);
+  const transport = api.slice(fetchStart, fetchEnd);
+  assert.match(transport, /document\\.createElement\\("iframe"\\)/);
+  assert.match(transport, /document\\.createElement\\("form"\\)/);
+  assert.match(transport, /form\\.target = frameName/);
+  assert.match(transport, /addField\\("portalBridge", "1"\\)/);
+  assert.match(transport, /addField\\("payload", JSON\\.stringify\\(params\\)\\)/);
+  assert.match(transport, /event\\.source !== iframe\\.contentWindow/);
+  assert.match(transport, /message\\.channel !== "mdk-portal-api"/);
+  assert.doesNotMatch(transport, /\\bfetch\\s*\\(/);
+  assert.match(server, /function doPost\\(e\\)[\\s\\S]*?portalBridge/);
+  assert.match(server, /function portalBridgeHtml_\\(value, nonce\\)/);
+  assert.match(server, /HtmlService\\.createHtmlOutput\\(html\\)/);
+  assert.match(server, /setXFrameOptionsMode\\(HtmlService\\.XFrameOptionsMode\\.ALLOWALL\\)/);
+  assert.match(server, /e\\.parameter\\.payload/);
+  assert.match(server, /window\\.parent\\.postMessage/);
+});
