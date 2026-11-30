@@ -230,6 +230,7 @@ function handleRequest_(e, bridge) {
       case "discardassignmentattachments": result = discardAssignmentAttachments_(data); break;
       case "gradeassignment": result = gradeAssignment_(data); break;
       case "gradewrittenresult": result = gradeWrittenResult_(data); break;
+      case "auditlegacymessages": result = auditLegacyMessages_(data); break;
       case "getmessagescontacts": result = getMessageContacts_(data); break;
       case "getmessages": result = getMessages_(data); break;
       case "getsavedmessages": result = getSavedMessages_(data); break;
@@ -1320,6 +1321,57 @@ function messagePairAllowed_(sender, recipient, courseId) {
   if (sender.role === "admin" || recipient.role === "admin") return sender.role === "admin" || recipient.role === "admin";
   if (!hasCourseAccess_(sender, courseId) || !hasCourseAccess_(recipient, courseId)) return false;
   return (sender.role === "student" && recipient.role === "teacher") || (sender.role === "teacher" && recipient.role === "student");
+}
+/**
+ * Read-only audit for the legacy private-message sheet.
+ * Admin-only; returns aggregate counts only and never exposes message content or identities.
+ */
+function auditLegacyMessages_(data) {
+  admin_(data);
+  const sh=messages_(), values=sh.getDataRange().getValues(), m=headerMap_(sh);
+  const required=["Id","CourseId","SenderEmail","RecipientEmail","Body","CreatedAt"];
+  required.forEach(function(key){if(m[key]===undefined)throw new Error("В листе Messages отсутствует столбец "+key+".");});
+  const usersByEmail={}, duplicateIds={}, courseCounts={}, pairKeys={};
+  let total=0, nonEmpty=0, eligible=0, skipped=0, duplicateIdRows=0;
+  const issues={missingId:0,missingCourse:0,missingSender:0,missingRecipient:0,missingBody:0,missingDate:0,invalidEmail:0,selfMessage:0,unknownSender:0,unknownRecipient:0,pairNotAllowed:0,duplicateId:0};
+  function validEmail(value){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value||""));}
+  function cachedUser(email){
+    if(!Object.prototype.hasOwnProperty.call(usersByEmail,email))usersByEmail[email]=userByEmail_(email)||null;
+    return usersByEmail[email];
+  }
+  for(let i=1;i<values.length;i++){
+    const row=values[i];
+    const id=String(row[m.Id]||"").trim(),course=String(row[m.CourseId]||"").trim();
+    const senderEmail=email_(row[m.SenderEmail]),recipientEmail=email_(row[m.RecipientEmail]);
+    const body=String(row[m.Body]||""),created=String(row[m.CreatedAt]||"");
+    if(!id&&!course&&!senderEmail&&!recipientEmail&&!body&&!created)continue;
+    total++;
+    if(body)nonEmpty++;
+    let bad=false;
+    function issue(key){issues[key]++;bad=true;}
+    if(!id)issue("missingId");
+    if(!course)issue("missingCourse");
+    if(!senderEmail)issue("missingSender");
+    if(!recipientEmail)issue("missingRecipient");
+    if(!body)issue("missingBody");
+    if(!created)issue("missingDate");
+    if((senderEmail&&!validEmail(senderEmail))||(recipientEmail&&!validEmail(recipientEmail)))issue("invalidEmail");
+    if(senderEmail&&recipientEmail&&senderEmail===recipientEmail)issue("selfMessage");
+    if(id){if(duplicateIds[id]){issue("duplicateId");duplicateIdRows++;}else duplicateIds[id]=true;}
+    if(course)courseCounts[course]=(courseCounts[course]||0)+1;
+    if(senderEmail&&recipientEmail&&course&&senderEmail!==recipientEmail){
+      const pair=[senderEmail,recipientEmail].sort().join("|")+"|"+course;
+      pairKeys[pair]=true;
+    }
+    if(!bad){
+      const sender=cachedUser(senderEmail),recipient=cachedUser(recipientEmail);
+      if(!sender)issue("unknownSender");
+      if(!recipient)issue("unknownRecipient");
+      if(sender&&recipient&&!messagePairAllowed_(sender,recipient,course))issue("pairNotAllowed");
+    }
+    if(bad)skipped++;else eligible++;
+  }
+  return {success:true,readOnly:true,total:total,nonEmpty:nonEmpty,eligible:eligible,skipped:skipped,uniqueConversations:Object.keys(pairKeys).length,duplicateIdRows:duplicateIdRows,issues:issues,courseCounts:courseCounts};
 }
 function getMessageContacts_(data) {
   const user = auth_(data), courseId = String(data.courseId || "").trim();
