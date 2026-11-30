@@ -37,3 +37,10 @@ test("legacy one-to-one messages route and API remain separate", () => {
   assert.match(api, /getMessages:function\(courseId,contactEmail\)/);
   assert.match(api, /sendMessage:function\(courseId,recipientEmail,body\)/);
 });
+
+test("channel members cannot see management controls or compose messages", () => {
+  assert.match(page, /var canManage=active\.role==="owner"\|\|active\.role==="admin"/);
+  assert.match(page, /canManage\?'<button class="btn ghost" id="gcMembers"/);
+  assert.match(page, /setComposer\(active\.type!=="channel"\|\|canManage\)/);
+  assert.match(page, /var membersButton=\$\("gcMembers"\);if\(membersButton\)membersButton\.onclick=addMember/);
+});
