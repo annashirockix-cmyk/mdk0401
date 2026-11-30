@@ -165,7 +165,7 @@
   function getTopics(courseId){
     const result=[],course=window.MDK_DATA[courseId],custom=(window.customContent.topics||[]).filter(t=>t.mdkId===courseId&&!t.sourceTopicId);
     if(course)(course.sections||[]).forEach(section=>(section.topics||[]).forEach(topic=>result.push({id:topic.id,title:(topic.code||"")+" "+(topic.title||""),parentTopicId:"",kind:"builtin"})));
-    const byId=Object.create(null);custom.forEach(topic=>byId[String(topic.id)]=topic);
+    const byId=Object.create(null);custom.forEach(topic=>byId[String(topic.id)]=topic);(course&&course.sections||[]).forEach(section=>(section.topics||[]).forEach(topic=>byId[String(topic.id)]={id:topic.id,parentTopicId:""}));
     function depth(topic){let n=0,p=topic.parentTopicId,seen={};while(p&&byId[String(p)]&&!seen[String(p)]&&n<8){seen[String(p)]=true;n++;p=byId[String(p)].parentTopicId;}return n;}
     custom.forEach(topic=>{const level=depth(topic),parent=topic.parentTopicId&&byId[String(topic.parentTopicId)];result.push({id:topic.id,title:(level?"　".repeat(Math.min(level,4))+"↳ ":"")+(topic.code?topic.code+" ":"")+String(topic.title||""),parentTopicId:topic.parentTopicId||"",kind:topic.parentTopicId?"subtopic":"section",parentTitle:parent&&parent.title||""});});
     return result;
