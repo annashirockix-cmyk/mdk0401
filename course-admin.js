@@ -631,20 +631,29 @@
       if(!topicId||!title||!content){status.textContent="Выберите тему и заполните название и текст.";return;}
       const sourceIndex=builtInLectureIndex,base=sourceIndex!==null?getBuiltInLectures(getBuiltInTopic(topicId))[sourceIndex]:null;
       const slug=base?String(base.code||sourceIndex).replace(/[^A-Za-z0-9._-]/g,"-"):"";
+      // Keep one stable ID across retries. If the browser times out while Apps Script
+      // is still committing the first request, the next click updates the same row
+      // instead of creating a second copy of the lecture.
       const id=lectureId||(base?("lec-override-"+courseSel.value+"-"+topicId+"-"+slug):("lec-"+Date.now()));
+      lectureId=id;
       const targetGroups=$("lectureTargetGroups").value.split(/[;\n]/).map(function(group){return group.trim();}).filter(Boolean);
       const previousLecture=records("lecture",topicId).find(function(item){return String(item.id)===String(id);});
       const payload={id:id,mdkId:courseSel.value,topicId:topicId,type:"lecture",title:title,code:base?base.code:"Доп. лекция",content:content,targetGroups:targetGroups,planDate:previousLecture&&previousLecture.planDate||"",planHours:previousLecture&&previousLecture.planHours!=null?previousLecture.planHours:"",planKind:previousLecture&&previousLecture.planKind||""};
       if(base){payload.isBuiltInOverride=true;payload.sourceLectureCode=base.code;}
+      const saveButton=$("saveLectureBtn");
+      if(saveButton.disabled)return;
+      saveButton.disabled=true;
       status.textContent="Сохранение…";
       window.API.saveCustomContent(payload).then(r=>{
-        if(!r.success)throw new Error(r.error||"Ошибка сохранения");
-        lectureId=id;return new Promise(resolve=>refreshContent(resolve));
+        if(!r||!r.success)throw new Error(r&&r.error||"Ошибка сохранения");
+        return new Promise(resolve=>refreshContent(resolve));
       }).then(()=>{
         $("lectureExisting").value=sourceIndex!==null?("builtin:"+sourceIndex):id;
         $("saveLectureBtn").textContent=sourceIndex!==null?"Сохранить основную лекцию":"Сохранить изменения лекции";
         $("deleteLectureBtn").disabled=false;status.textContent=sourceIndex!==null?"Основная лекция обновлена ✓":"Дополнительная лекция сохранена ✓";
-      }).catch(e=>status.textContent=e.message);
+      }).catch(e=>{
+        status.textContent=(e&&e.message?e.message:"Ошибка сохранения")+". ID материала сохранён: повторное нажатие обновит эту же запись.";
+      }).finally(()=>{saveButton.disabled=false;});
     };
     $("deleteLectureBtn").onclick=function(){
       if(!lectureId||!confirm("Полностью удалить выбранную лекцию? Лекция и связанные файлы будут удалены из портала; файлы Google Drive попадут в корзину, а не будут безвозвратно стёрты. Ранее скачанные копии на устройствах студентов автоматически не удаляются."))return;
