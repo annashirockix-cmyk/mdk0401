@@ -117,8 +117,6 @@ function handleRequest_(e, bridge) {
       case "getmusiclibrary": result = getMusicLibrary_(data); break;
       case "addmusictrack": result = addMusicTrack_(data); break;
       case "togglemusicfavorite": result = toggleMusicFavorite_(data); break;
-      case "getdonationsettings": result = getDonationSettings_(data); break;
-      case "savedonationsettings": result = saveDonationSettings_(data); break;
       case "getmyworks": result = getMyWorks_(data); break;
       case "savemywork": result = saveMyWork_(data); break;
       case "deletemywork": result = deleteMyWork_(data); break;
@@ -2557,6 +2555,7 @@ function getCustomContent_(data) {
     const courseId = normalizeCourseId_(row[1] || "");
     if (user.role !== "admin" && !hasCourseAccess_(user, courseId)) return;
     // Students receive only materials whose individual switch and parent-topic switch are open.
+    if (user.role === "student" && String(row[3] || "") === "lessonplan") return;
     if (user.role === "student" && !customContentIsOpen_(courseId, String(row[0] || ""), String(row[2] || ""), String(row[3] || ""))) return;
 
     let payload = {};
@@ -4001,7 +4000,7 @@ function saveCustomContent_(data) {
   if (!courseId) throw new Error("Не указана дисциплина.");
   const id = String(data.id || Utilities.getUuid());
   const type = String(data.type || "");
-  if (["topic", "lecture", "test", "flashcards", "file", "announcement", "game"].indexOf(type) === -1) {
+  if (["topic", "lecture", "test", "flashcards", "file", "announcement", "game", "lessonplan"].indexOf(type) === -1) {
     throw new Error("Допустимые типы материалов: topic, lecture, test, flashcards, file, announcement, game.");
   }
 
@@ -4577,17 +4576,6 @@ function writePortalSetting_(key,value,actor){
   const dataRow=[key,String(value||""),new Date().toISOString(),actor.email];
   if(row)sh.getRange(row,1,1,dataRow.length).setValues([dataRow]);else sh.appendRow(dataRow);
 }
-function getDonationSettings_(data){
-  auth_(data);
-  return {success:true,enabled:readPortalSetting_("donationAlertEnabled")==="true",url:readPortalSetting_("donationAlertUrl"),message:readPortalSetting_("donationAlertMessage")||"Поддержите развитие учебного портала — это помогает оплачивать инфраструктуру и создавать новые учебные материалы."};
-}
-function saveDonationSettings_(data){
-  const actor=admin_(data),url=String(data.url||"").trim(),message=String(data.message||"").trim().slice(0,500),enabled=data.enabled===true;
-  if(enabled&&!/^https:\/\/[a-z0-9.-]+(?::\d+)?(?:\/[^\s]*)?$/i.test(url))throw new Error("Для включения поддержки укажите действующую ссылку HTTPS DonationAlerts.");
-  writePortalSetting_("donationAlertUrl",url,actor);writePortalSetting_("donationAlertMessage",message,actor);writePortalSetting_("donationAlertEnabled",enabled?"true":"false",actor);
-  return {success:true,enabled:enabled};
-}
-
 /* ---------- Multiplayer Detective / Mafia rooms ---------- */
 function gameRooms_() { return ensureSheet_(CFG.GAME_ROOMS); }
 function gameActions_() { return ensureSheet_(CFG.GAME_ACTIONS); }
