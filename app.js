@@ -307,11 +307,16 @@ window.loadGlobalCustomContent = function(callback) {
                 var cachedRows = snapshot.items || [];
                 window.customContent = window.customContent || {};
                 window.customContent.topics = cachedRows.filter(function(row) { return row.type === "topic"; });
+                window.customContent.teacherMaterials = cachedRows.filter(function(row) { return row.type === "lecture" && row.teacherOnly === true && row.teacherContent; });
                 window.customContent.files = cachedRows.filter(function(row) { return row.type === "file"; });
-                window.customContent.lectures = cachedRows.filter(function(row) { return row.type === "lecture"; });
-                ["tests", "flashcards", "games", "announcements"].forEach(function(key) {
-                    window.customContent[key] = [];
-                });
+                // Match online visibility rules: teacher-only lectures must never enter a student's lecture list.
+                window.customContent.lectures = cachedRows.filter(function(row) { return row.type === "lecture" && row.teacherOnly !== true; });
+                // Assessments, flashcard answer data and games are intentionally not persisted offline.
+                window.customContent.tests = [];
+                window.customContent.flashcards = [];
+                window.customContent.games = [];
+                // Announcements are already server-filtered for this account and safe to retain in its scoped snapshot.
+                window.customContent.announcements = cachedRows.filter(function(row) { return row.type === "announcement"; });
                 var hours = Math.max(1, Math.floor(snapshot.ageMs / 3600000));
                 if (window.showToast) window.showToast("Нет связи. Открыты сохранённые лекции и файлы (" + hours + " ч. назад).", "info");
                 if (window.OfflineMaterialsUI) window.OfflineMaterialsUI.refresh();
