@@ -70,3 +70,12 @@ test("group chat list displays last message preview and unread count", () => {
   assert.match(css, /\.gc-chat-preview/);
   assert.match(css, /\.gc-unread-badge/);
 });
+
+
+test("group chat interface supports searching and clearing search results", () => {
+  assert.match(api, /searchChatMessages:function\(conversationId,query\)/);
+  assert.match(page, /id="gcSearchInput"/);
+  assert.match(page, /API\.searchChatMessages\(active\.conversationId,query\)/);
+  assert.match(page, /id="gcSearchClear"/);
+  assert.match(css, /\.gc-search-bar/);
+});
