@@ -18,40 +18,100 @@ function clearStoredSessionToken() {
   try { sessionStorage.removeItem("mdk.session"); } catch(e) {}
 }
 function fetchAPI(action, params, method, timeoutMs) {
-  params = Object.assign({}, params || {}); method = method || "GET"; params.action = action;
-  var url = new URL(APPS_SCRIPT_URL); url.searchParams.set("action", action); url.searchParams.set("t", String(Date.now()));
+  params = Object.assign({}, params || {});
+  params.action = action;
   var token = getStoredSessionToken();
   if (token) params.token = token;
-  var options = {method:method,cache:"no-store",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"}};
-  if (method === "POST") options.body = JSON.stringify(params);
-  else Object.keys(params).forEach(function(k){if(params[k]!=null)url.searchParams.set(k,typeof params[k]==="object"?JSON.stringify(params[k]):params[k]);});
-  var timeoutMs = Math.max(30000, Number(timeoutMs) || 30000), timedOut = false;
-   var ctl = new AbortController(), timer = setTimeout(function(){timedOut=true;ctl.abort();},timeoutMs); options.signal=ctl.signal;
-  return fetch(url.toString(),options).then(function(r){clearTimeout(timer);if(!r.ok)throw new Error("HTTP "+r.status);return r.text();})
-    .then(function(raw){if(!raw||raw.trim().charAt(0)==="<")throw new Error("Сервер вернул HTML. Проверьте публикацию Google Apps Script.");
-      var result;try{result=JSON.parse(raw);}catch(e){throw new Error("Сервер вернул некорректный JSON.");}
-      if(result&&result.error&&/сессия|авторизац|войдите/i.test(result.error)){
-        clearStoredSessionToken();
-        if (typeof window.handleAuthExpired === "function") window.handleAuthExpired(result.error);
+  var timeout = Math.max(30000, Number(timeoutMs) || 30000);
+
+  return new Promise(function(resolve, reject) {
+    var nonce = "mdk-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+    var frameName = "mdk_api_" + nonce.replace(/[^a-zA-Z0-9_]/g, "_");
+    var iframe = document.createElement("iframe");
+    iframe.name = frameName;
+    iframe.title = "Служебный канал связи с учебным порталом";
+    iframe.style.display = "none";
+    iframe.setAttribute("aria-hidden", "true");
+
+    var form = document.createElement("form");
+    form.method = "POST";
+    form.action = APPS_SCRIPT_URL;
+    form.target = frameName;
+    form.acceptCharset = "UTF-8";
+    form.style.display = "none";
+
+    function addField(name, value) {
+      var field = document.createElement("input");
+      field.type = "hidden";
+      field.name = name;
+      field.value = value;
+      form.appendChild(field);
+    }
+
+    addField("portalBridge", "1");
+    addField("portalNonce", nonce);
+    addField("payload", JSON.stringify(params));
+
+    var finished = false;
+    var timer = null;
+    function cleanup() {
+      window.removeEventListener("message", onMessage);
+      if (timer) clearTimeout(timer);
+      if (form.parentNode) form.parentNode.removeChild(form);
+      if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+    }
+    function finish(error, result) {
+      if (finished) return;
+      finished = true;
+      cleanup();
+      if (error) reject(error);
+      else resolve(result);
+    }
+    function onMessage(event) {
+      if (event.source !== iframe.contentWindow) return;
+      var message = event.data;
+      if (!message || message.channel !== "mdk-portal-api" || message.nonce !== nonce) return;
+      if (!Object.prototype.hasOwnProperty.call(message, "result")) {
+        finish(new Error("Сервер вернул ответ без данных."));
+        return;
       }
-      return result;})
-    .catch(function(err){
-       clearTimeout(timer);
-       if(timedOut){
-         var timeoutError=new Error("Тайм-аут: Google Apps Script не ответил за "+Math.round(timeoutMs/1000)+" сек.");
-         timeoutError.name="TimeoutError";timeoutError.action=action;
-         console.error("API ["+action+"] timeout",timeoutError);throw timeoutError;
-       }
-       var name=(err&&err.name)||"Error",message=(err&&err.message)||String(err||"неизвестная ошибка");
-       var diagnostic;
-       if(name==="AbortError") diagnostic="Запрос был отменён браузером или расширением (AbortError).";
-       else if(name==="TypeError"||/fetch|network|cors/i.test(message)) diagnostic="Браузер не смог получить ответ от Google Apps Script. Возможны CORS, блокировка сети/расширения или проблема перенаправления Google.";
-       else diagnostic=message;
-       var wrapped=new Error(diagnostic+" [действие: "+action+"; тип: "+name+"; исходное сообщение: "+message+"]");
-       wrapped.name=name;wrapped.cause=err;wrapped.action=action;
-       console.error("API ["+action+"] request failed", {name:name,message:message,stack:err&&err.stack,url:APPS_SCRIPT_URL});
-       throw wrapped;
-     });
+      finish(null, message.result);
+    }
+
+    window.addEventListener("message", onMessage);
+    timer = setTimeout(function() {
+      var error = new Error("Google Apps Script не вернул ответ через защищённый канал за " + Math.round(timeout / 1000) + " сек.");
+      error.name = "TimeoutError";
+      finish(error);
+    }, timeout);
+
+    var host = document.body || document.documentElement;
+    host.appendChild(iframe);
+    host.appendChild(form);
+    try {
+      form.submit();
+    } catch (error) {
+      finish(error);
+    }
+  }).then(function(result) {
+    if (result && result.error && /сессия|авторизац|войдите/i.test(result.error)) {
+      clearStoredSessionToken();
+      if (typeof window.handleAuthExpired === "function") window.handleAuthExpired(result.error);
+    }
+    return result;
+  }).catch(function(err) {
+    var name = (err && err.name) || "Error";
+    var message = (err && err.message) || String(err || "неизвестная ошибка");
+    var diagnostic = name === "TimeoutError"
+      ? message
+      : "Не удалось получить ответ от Google Apps Script через iframe-канал: " + message;
+    var wrapped = new Error(diagnostic + " [действие: " + action + "; тип: " + name + "]");
+    wrapped.name = name;
+    wrapped.cause = err;
+    wrapped.action = action;
+    console.error("API [" + action + "] request failed", {name:name, message:message, stack:err && err.stack, url:APPS_SCRIPT_URL});
+    throw wrapped;
+  });
 }
 window.API = {
  login:function(email,password){return fetchAPI("login",{email:email,password:password},"POST").then(function(r){if(r&&r.success&&r.token)setStoredSessionToken(r.token);return r;});},
