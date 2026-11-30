@@ -5906,7 +5906,7 @@ function backupTeacherMaterials_(data) {
     const row = rows[i], owner = email_(row[6] || ""), courseId = normalizeCourseId_(row[1] || "");
     if (owner !== user.email || !courseId || !hasCourseAccess_(user, courseId)) continue;
     let payload = {};
-    try { payload = JSON.parse(row[5] || "{}"); } catch (e) {}
+    try { payload = readCourseContentPayload_(row[0], row[5]); } catch (e) {}
     if (String(row[3] || "") === "file") {
       const attachment = teacherBackupAttachment_(row, payload, courseId);
       attachmentBytes += attachment.size;
