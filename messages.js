@@ -31,7 +31,7 @@
       return window.API.getSavedMessages().then(function(r){
         if(!r||!r.success)throw new Error(r&&r.error||"Не удалось загрузить избранное.");
         var items=r.messages||[];
-        host.innerHTML=items.length?items.map(function(m){return '<article class="messages-bubble"><div>'+esc(m.body).replace(/\\n/g,"<br>")+'</div><time class="messages-meta">'+esc(dateLabel(m.createdAt))+'</time><button class="btn ghost" type="button" data-delete-saved="'+esc(m.id)+'">Удалить</button></article>';}).join(""):'<div class="messages-empty">Пока ничего не сохранено.</div>';
+        host.innerHTML=items.length?items.map(function(m){var source=m.kind==="chat"?'<div class="messages-meta">💬 Из чата: '+esc(m.chatTitle||"Чат")+' · '+esc(m.senderEmail||"")+'</div>'+(m.attachmentSummary?'<div class="messages-meta">📎 '+esc(m.attachmentSummary)+'</div>':""):"";return '<article class="messages-bubble">'+source+'<div>'+(m.body?esc(m.body).replace(/\\n/g,"<br>"):'<i>Сообщение с вложением</i>')+'</div><time class="messages-meta">'+esc(dateLabel(m.kind==="chat"?m.messageCreatedAt:m.createdAt))+'</time><button class="btn ghost" type="button" data-delete-saved="'+esc(m.id)+'">Удалить</button></article>';}).join(""):'<div class="messages-empty">Пока ничего не сохранено.</div>';
         host.querySelectorAll("[data-delete-saved]").forEach(function(b){b.onclick=function(){if(!window.confirm("Удалить заметку из избранного?"))return;b.disabled=true;window.API.deleteSavedMessage(b.dataset.deleteSaved).then(loadSavedMessages).catch(function(e){$("messagesSavedStatus").textContent=e.message;b.disabled=false;});};});
       }).catch(function(e){host.textContent=e.message;});
     }
