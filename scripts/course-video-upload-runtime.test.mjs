@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const backend = readFileSync(new URL("../Code.gs", import.meta.url), "utf8");
+const courseAdmin = readFileSync(new URL("../course-admin.js", import.meta.url), "utf8");
 
 function makeIterator(items) {
   let index = 0;
@@ -457,4 +458,17 @@ test("video chunk writes and finalization use the shared script lock", () => {
   api.finishCourseVideoUpload_({ token: "teacher", uploadId: started.uploadId });
   assert.equal(runtime.lockWaits, 3, "finalization must not race with chunk writes");
   assert.equal(runtime.lockReleases, runtime.lockWaits, "every acquired lock must be released");
+});
+
+test("expired saved video uploads are cleared so a fresh session can start", () => {
+  const start = courseAdmin.indexOf('const state=await window.API.getCourseVideoUploadStatus(saved.uploadId);');
+  const end = courseAdmin.indexOf('if(!session){', start);
+  assert.notEqual(start, -1, "resume status lookup should exist");
+  assert.notEqual(end, -1, "new upload session creation should follow resume validation");
+  const resume = courseAdmin.slice(start, end);
+  assert.match(resume, /время загрузки истекло|срок действия сеанса истек|сеанс загрузки истек/i);
+  assert.match(resume, /sessionStorage\.removeItem\(resumeKey\)/);
+  assert.match(resume, /saved=null/);
+  assert.match(resume, /if\(state&&state\.success\)/);
+  assert.match(resume, /throw new Error\(resumeError/);
 });
