@@ -2174,7 +2174,7 @@ function customContentVisibleToStudentGroup_(payload, user) {
   if (!payload || typeof payload !== "object") return true;
   const raw = payload.targetGroups;
   if (raw === undefined || raw === null || raw === "" || (Array.isArray(raw) && raw.length === 0)) return true;
-  const allowed = (Array.isArray(raw) ? raw : String(raw).split(/[;\\n,]/))
+  const allowed = (Array.isArray(raw) ? raw : String(raw).split(/[;,\\n]/))
     .map(function (value) { return normalizeGroupName_(value); })
     .filter(Boolean);
   if (!allowed.length) return true;
