@@ -528,7 +528,7 @@
       const sourceIndex=builtInLectureIndex,base=sourceIndex!==null?getBuiltInLectures(getBuiltInTopic(topicId))[sourceIndex]:null;
       const slug=base?String(base.code||sourceIndex).replace(/[^A-Za-z0-9._-]/g,"-"):"";
       const id=lectureId||(base?("lec-override-"+courseSel.value+"-"+topicId+"-"+slug):("lec-"+Date.now()));
-      const targetGroups=$("lectureTargetGroups").value.split(/[;\\n]/).map(function(group){return group.trim();}).filter(Boolean);
+      const targetGroups=$("lectureTargetGroups").value.split(/[;\n]/).map(function(group){return group.trim();}).filter(Boolean);
       const payload={id:id,mdkId:courseSel.value,topicId:topicId,type:"lecture",title:title,code:base?base.code:"Доп. лекция",content:content,targetGroups:targetGroups};
       if(base){payload.isBuiltInOverride=true;payload.sourceLectureCode=base.code;}
       status.textContent="Сохранение…";
