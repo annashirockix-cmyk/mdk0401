@@ -17,6 +17,7 @@ const STATIC_ASSETS = [
   './portal-ux.css',
   './api.js',
   './data-global.js',
+  './data-empty-courses.js',
   './data-0701.js',
   './gcode-reference.js',
   './data-0401.js',
