@@ -59,6 +59,7 @@ function makeHarness() {
     hasCourseAccess_:(user,course)=>user.role==="admin" || String(user.courses||"").split(",").includes(course),
     userByEmail_:email=>Object.values(users).find(u=>u.email===email) || null,
     email_:value=>String(value||"").trim().toLowerCase(),
+    ensureSheet_:name=>sheets[name],
     chatConversations_:()=>sheets.ChatConversations,
     chatMembers_:()=>sheets.ChatMembers,
     chatMessages_:()=>sheets.ChatMessages,
