@@ -465,8 +465,6 @@
                 session={uploadId:state.uploadId,chunkCount:state.chunkCount,chunkSize:state.chunkSize};
                 uploadedSet=new Set((state.uploadedChunks||[]).map(Number));
               }
-              session={uploadId:state.uploadId,chunkCount:state.chunkCount,chunkSize:state.chunkSize};
-              uploadedSet=new Set((state.uploadedChunks||[]).map(Number));
             }else if(saved){try{sessionStorage.removeItem(resumeKey);}catch(ignore){}}
             if(!session){
               session=await window.API.startCourseVideoUpload({courseId:courseSel.value,topicId:topicId,lectureId:lectureId,fileName:file.name,mimeType:mime,size:file.size});
