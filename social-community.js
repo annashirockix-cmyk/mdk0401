@@ -45,5 +45,5 @@
  if(previousRouter)window.router=function(){const route=(location.hash||"").replace(/^#\/?/,"").split(/[/?]/)[0];if(route==="feed"){renderFeed();return;}if(route==="music"){renderMusic();return;}if(route==="my-texts"){renderMyTexts();return;}return previousRouter.apply(this,arguments);};
  window.renderCommunityFeedPage=renderFeed;window.renderMusicPage=renderMusic;window.renderMyTextsPage=renderMyTexts;
  window.addEventListener("hashchange",function(){const route=(location.hash||"").replace(/^#\/?/,"").split(/[/?]/)[0];if(route==="feed")renderFeed();else if(route==="music")renderMusic();else if(route==="my-texts")renderMyTexts();});
- document.addEventListener("DOMContentLoaded",function(){const route=(location.hash||"").replace(/^#\/?/,"").split(/[/?]/)[0];if(route==="feed")renderFeed();else if(route==="music")renderMusic();else if(route==="donate-alert")renderDonate();else if(route==="my-texts")renderMyTexts();});
+ document.addEventListener("DOMContentLoaded",function(){const route=(location.hash||"").replace(/^#\/?/,"").split(/[/?]/)[0];if(route==="feed")renderFeed();else if(route==="music")renderMusic();else if(route==="my-texts")renderMyTexts();});
 })();
