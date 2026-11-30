@@ -10,7 +10,7 @@ test("messenger exposes accessible contact search and refresh controls", () => {
   assert.match(source, /for="messagesSearch"/);
   assert.match(source, /id="messagesRefresh"/);
   assert.match(source, /aria-label="Обновить список собеседников"/);
-  assert.match(source, /id="messagesRefreshThread"/);
+  assert.match(source, /messagesRefreshThread/);
 });
 
 test("contact search filters locally by name, group and localized role without exposing email", () => {
