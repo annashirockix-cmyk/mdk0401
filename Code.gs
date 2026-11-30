@@ -239,6 +239,7 @@ function handleRequest_(e, bridge) {
       case "sendchatmessage": result = sendChatMessage_(data); break;
       case "uploadchatattachment": result = uploadChatAttachment_(data); break;
       case "getchatattachment": result = getChatAttachment_(data); break;
+      case "discardchatattachments": result = discardChatAttachments_(data); break;
       case "editchatmessage": result = editChatMessage_(data); break;
       case "deletechatmessage": result = deleteChatMessage_(data); break;
       case "togglechatreaction": result = toggleChatReaction_(data); break;
@@ -1527,6 +1528,8 @@ function chatAttachmentFolder_() {
 }
 function uploadChatAttachment_(data){
   const conversationId=String(data.conversationId||"").trim(),ctx=chatRequireAccess_(data,conversationId);
+  const chatType=String(ctx.conversation.data[ctx.conversation.map.Type]||"group"),chatRole=String(ctx.member.data[ctx.member.map.Role]||"member");
+  if(chatType==="channel"&&chatRole!=="owner"&&chatRole!=="admin")throw new Error("Прикреплять файлы в канал могут только администраторы.");
   const raw=String(data.dataUrl||""),match=raw.match(/^data:(image\/(?:jpeg|png|webp)|application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document);base64,([A-Za-z0-9+/=]+)$/i);
   if(!match)throw new Error("Поддерживаются JPG, PNG, WEBP, PDF, DOC и DOCX.");
   if(match[2].length>4200000)throw new Error("Размер одного файла не должен превышать 3 МБ.");
@@ -1548,6 +1551,18 @@ function uploadChatAttachment_(data){
     const id=Utilities.getUuid();appendMappedRecord_(sh,{Id:id,ConversationId:conversationId,MessageId:"",UploadedBy:ctx.user.email,DriveFileId:file.getId(),FileName:name,MimeType:mime,Size:bytes.length,Status:"pending",CreatedAt:new Date().toISOString()});
     return {success:true,id:id,fileName:name,mimeType:mime,size:bytes.length};
   }catch(error){if(file){try{file.setTrashed(true);}catch(e){}}throw error;}finally{lock.releaseLock();}
+}
+function discardChatAttachments_(data){
+  const conversationId=String(data.conversationId||""),ctx=chatRequireAccess_(data,conversationId);
+  const ids=Array.isArray(data.attachmentIds)?data.attachmentIds.map(function(x){return String(x||"").trim();}).filter(Boolean):[];
+  if(!ids.length||ids.length>5||new Set(ids).size!==ids.length)throw new Error("Укажите от 1 до 5 разных вложений.");
+  const lock=LockService.getScriptLock();lock.waitLock(10000);
+  try{
+    const sh=chatAttachments_(),rows=sh.getDataRange().getValues(),m=headerMap_(sh);
+    const targets=ids.map(function(id){const index=rows.slice(1).findIndex(function(r){return String(r[m.Id]||"")===id;});if(index<0)throw new Error("Вложение не найдено.");const row=rows[index+1];if(String(row[m.ConversationId]||"")!==conversationId||email_(row[m.UploadedBy])!==ctx.user.email||String(row[m.Status]||"")!=="pending")throw new Error("Нельзя удалить это вложение.");return {row:index+2,driveId:String(row[m.DriveFileId]||"")};});
+    targets.forEach(function(t){if(t.driveId)DriveApp.getFileById(t.driveId).setTrashed(true);updateMappedRecord_(sh,t.row,{Status:"discarded"});});
+    return {success:true,discarded:targets.length};
+  }finally{lock.releaseLock();}
 }
 function getChatAttachment_(data){
   const conversationId=String(data.conversationId||"");chatRequireAccess_(data,conversationId);const id=String(data.attachmentId||"");
