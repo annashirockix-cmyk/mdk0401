@@ -471,4 +471,6 @@ test("expired saved video uploads are cleared so a fresh session can start", () 
   assert.match(resume, /saved=null/);
   assert.match(resume, /if\(state&&state\.success\)/);
   assert.match(resume, /throw new Error\(resumeError/);
+  assert.equal((resume.match(/session=\{uploadId:state\.uploadId/g)||[]).length, 1, "upload session must only be restored for a confirmed valid status");
+  assert.match(resume, /if\(state&&state\.success\)\{\s*session=\{uploadId:state\.uploadId/);
 });
