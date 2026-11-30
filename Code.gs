@@ -309,7 +309,6 @@ function contentChunks_() { return ensureSheet_("CourseContentChunks"); }
 // as versioned 40k chunks and keep only a small manifest in CourseContent.
 function writeCourseContentPayload_(contentId, payloadText) {
   const text = String(payloadText || "{}");
-  const old = readCourseContentMarker_(contentId);
   if (text.length <= 44000) return text;
   const version = Utilities.getUuid();
   const chunkSize = 40000;
