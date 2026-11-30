@@ -1554,6 +1554,9 @@ function getChatAttachment_(data){
   if(!id)throw new Error("Не указан файл.");
   const sh=chatAttachments_(),rows=sh.getDataRange().getValues(),m=headerMap_(sh),row=rows.slice(1).find(function(r){return String(r[m.Id]||"")===id&&String(r[m.ConversationId]||"")===conversationId&&String(r[m.Status]||"")==="attached";});
   if(!row)throw new Error("Вложение не найдено.");
+  const messages=chatMessages_(),messageRows=messages.getDataRange().getValues(),messageMap=headerMap_(messages);
+  const linkedMessage=messageRows.slice(1).find(function(r){return String(r[messageMap.MessageId]||"")===String(row[m.MessageId]||"")&&String(r[messageMap.ConversationId]||"")===conversationId&&!String(r[messageMap.DeletedAt]||"");});
+  if(!linkedMessage)throw new Error("Сообщение с вложением удалено или недоступно.");
   const folder=chatAttachmentFolder_(),file=assertPortalPrivateFile_(DriveApp.getFileById(String(row[m.DriveFileId]||"")),folder,null),blob=file.getBlob(),bytes=blob.getBytes(),mime=String(blob.getContentType()||"");
   if(bytes.length>3000000||mime!==String(row[m.MimeType]||""))throw new Error("Файл не прошёл проверку размера или типа.");
   return {success:true,fileName:String(row[m.FileName]||file.getName()),mimeType:mime,data:Utilities.base64Encode(bytes),size:bytes.length};
