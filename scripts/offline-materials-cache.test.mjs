@@ -18,8 +18,8 @@ test("offline material cache is account- and role-scoped with a short expiry", (
 
 test("only server-authorized reading materials and announcements are stored, never assessments or answer banks", () => {
   const cache = read("offline-materials-cache.js");
-  assert.match(cache, /ALLOWED_TYPES = \{ lecture: true, file: true, topic: true \}/);
-  assert.doesNotMatch(cache, /test:\s*true|game:\s*true|announcement:\s*true|flashcards:\s*true/);
+  assert.match(cache, /ALLOWED_TYPES = \\{ lecture: true, file: true, topic: true, announcement: true \\}/);
+  assert.doesNotMatch(cache, /test:\\s*true|game:\\s*true|flashcards:\\s*true|questionBank:\\s*true/);
   assert.match(cache, /MAX_BYTES = 8 \* 1024 \* 1024/);
   assert.match(cache, /serialized\.length \* 2 > MAX_BYTES/);
 });
