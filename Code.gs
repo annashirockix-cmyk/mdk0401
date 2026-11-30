@@ -1363,7 +1363,14 @@ function auditLegacyMessages_(data) {
       const sender=cachedUser(senderEmail),recipient=cachedUser(recipientEmail);
       if(!sender)issue("unknownSender");
       if(!recipient)issue("unknownRecipient");
-      if(sender&&recipient&&!messagePairAllowed_(sender,recipient,course))issue("pairNotAllowed");
+      if(sender&&recipient){
+        const accessAllowed=sender.role==="admin"&&recipient.role==="admin"
+          ? true
+          : sender.role==="admin"||recipient.role==="admin"
+            ? hasCourseAccess_(sender.role==="admin"?recipient:sender,course)
+            : messagePairAllowed_(sender,recipient,course);
+        if(!accessAllowed)issue("pairNotAllowed");
+      }
     }
     if(bad)skipped++;
     else {
