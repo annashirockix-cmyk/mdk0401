@@ -57,12 +57,22 @@
       if(card.isConnected)content.innerHTML='<p style="color:var(--err);margin:8px 0">Не удалось загрузить запись: '+esc(error.message||"ошибка сервера")+'</p>';
     });
   }
+  function observeHome(){
+    var app=document.getElementById("app");if(!app||app.__tutoringObserver)return;
+    var observer=new MutationObserver(function(){
+      if(!location.hash||location.hash==="#/"||location.hash==="#"){
+        if(!document.getElementById("tutoringHomeCard"))mount();
+      }
+    });
+    observer.observe(app,{childList:true,subtree:true});app.__tutoringObserver=observer;
+  }
   var original=window.renderHomePage;
   if(typeof original==="function"){
     window.renderHomePage=function(){var result=original.apply(this,arguments);mount();return result;};
   }
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);
-  else mount();
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){observeHome();mount();});
+  else {observeHome();mount();}
   window.addEventListener("hashchange",function(){if(!location.hash||location.hash==="#/"||location.hash==="#")mount();});
   window.mountTutoringHomeCard=mount;
+  window.addEventListener("storage",function(){if(!document.getElementById("tutoringHomeCard"))mount();});
 })();
