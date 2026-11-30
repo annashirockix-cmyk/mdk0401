@@ -40,7 +40,7 @@ test("student material refresh preserves the existing offline snapshot on failed
 
 test("service worker cache is refreshed for automatic student content synchronization", () => {
   const worker = read("service-worker.js");
-  assert.match(worker, /portal-cache-v\\d+/);
+  assert.match(worker, /portal-cache-v[0-9]+/);
   assert.match(worker, /\.\/app\.js/);
   assert.match(worker, /\.\/course-announcements\.js/);
 });
