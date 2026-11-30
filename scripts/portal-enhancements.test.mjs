@@ -2048,3 +2048,18 @@ test("chat messages can be saved to private personal favorites", () => {
   assert.match(api, /saveChatMessageFavorite:function/);
   assert.match(messages, /Из чата:/);
 });
+
+
+test("direct conversations are private two-member chats in the unified chat system", () => {
+  const server = read("Code.gs");
+  const chat = read("group-chats.js");
+  const api = read("api.js");
+  assert.match(server, /function createDirectChat_\(data\)/);
+  assert.match(server, /Type:"direct"/);
+  assert.match(server, /members\.length===2/);
+  assert.match(server, /messagePairAllowed_\(user,target,courseId\)/);
+  assert.match(server, /case "createdirectchat"/);
+  assert.match(chat, /gcCreateDirect/);
+  assert.match(chat, /createDirectChat\(email\.trim\(\),courseId\)/);
+  assert.match(api, /createDirectChat:function/);
+});
