@@ -1837,6 +1837,7 @@ window.router = function() {
         return; 
     }
     if (page === "messages" && window.renderMessagesPage) { window.renderMessagesPage(parts[1] ? decodeURIComponent(parts[1]) : ""); return; }
+    if (page === "group-chats" && window.renderGroupChatsPage) { window.renderGroupChatsPage(); return; }
     if (page === "grades") { window.renderStudentGradesPage(); return; }
     if (page === "journal") { window.renderTeacherJournalPage(); return; }
     if (page === "teacher-dashboard" && window.renderTeacherDashboard) { window.renderTeacherDashboard(); return; }
