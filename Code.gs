@@ -4463,7 +4463,7 @@ function setGamesAccess_(data) {
 }
 
 
-/* ---------- Community feed, music library and DonationAlerts ---------- */
+/* ---------- Community feed and music library ---------- */
 function socialWorks_(){return ensureSheet_("SocialWorks");}
 function getMyWorks_(data){
   const user=auth_(data),sh=socialWorks_(),values=sh.getDataRange().getValues(),map=headerMap_(sh),items=[];
