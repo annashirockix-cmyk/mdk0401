@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const page = read("group-chats.js");
+const api = read("api.js");
+const app = read("app.js");
+const html = read("index.html");
+const css = read("group-chats.css");
+
+test("group chats have a dedicated route, navigation entry and loaded assets", () => {
+  assert.match(app, /page === "group-chats"[\s\S]{0,150}renderGroupChatsPage/);
+  assert.match(html, /href="#\/group-chats"/);
+  assert.match(html, /group-chats\.js\?v=1/);
+  assert.match(html, /group-chats\.css\?v=1/);
+});
+
+test("group chat UI calls the server API methods for conversation lifecycle", () => {
+  for (const method of ["createChatConversation","getChatConversations","getChatMessages","sendChatMessage","editChatMessage","deleteChatMessage","addChatMember","leaveChatConversation","markChatRead","archiveChatConversation"]) {
+    assert.match(api, new RegExp(method + ":"));
+    assert.ok(page.includes("API." + method), "UI uses " + method);
+  }
+});
+
+test("group chat UI supports list, creation, history, replies and management controls", () => {
+  for (const fragment of ["gcCreateGroup","gcCreateChannel","gcRefresh","gcOlder","data-reply","data-edit","data-delete","gcMembers","gcLeave","gcArchive"]) {
+    assert.ok(page.includes(fragment), "UI includes " + fragment);
+  }
+  assert.match(page, /maxlength="4000"/);
+  assert.match(page, /var nonce=/);
+  assert.match(css, /@media\(max-width:700px\)/);
+});
+
+test("legacy one-to-one messages route and API remain separate", () => {
+  assert.match(app, /page === "messages"[\s\S]{0,150}renderMessagesPage/);
+  assert.match(api, /getMessages:function\(courseId,contactEmail\)/);
+  assert.match(api, /sendMessage:function\(courseId,recipientEmail,body\)/);
+});
