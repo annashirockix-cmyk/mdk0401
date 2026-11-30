@@ -1565,11 +1565,11 @@ function uploadChatAttachment_(data){
   const conversationId=String(data.conversationId||"").trim(),ctx=chatRequireAccess_(data,conversationId);
   const chatType=String(ctx.conversation.data[ctx.conversation.map.Type]||"group"),chatRole=String(ctx.member.data[ctx.member.map.Role]||"member");
   if(chatType==="channel"&&chatRole!=="owner"&&chatRole!=="admin")throw new Error("Прикреплять файлы в канал могут только администраторы.");
-  const raw=String(data.dataUrl||""),match=raw.match(/^data:(image\/(?:jpeg|png|webp)|application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|audio\/(?:webm|ogg|mp4|wav));base64,([A-Za-z0-9+/=]+)$/i);
+  const raw=String(data.dataUrl||""),match=raw.match(/^data:(image\/(?:jpeg|png|webp)|application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|audio\/(?:webm|ogg|mp4|wav)(?:;codecs=[a-z0-9,-]+)?);base64,([A-Za-z0-9+/=]+)$/i);
   if(!match)throw new Error("Поддерживаются JPG, PNG, WEBP, PDF, DOC, DOCX и аудио WEBM, OGG, MP4, WAV.");
   if(match[2].length>4200000)throw new Error("Размер одного файла не должен превышать 3 МБ.");
   const bytes=Utilities.base64Decode(match[2]);if(!bytes.length||bytes.length>3000000)throw new Error("Размер одного файла не должен превышать 3 МБ.");
-  const mime=match[1].toLowerCase(),sig=bytes.slice(0,12).map(function(b){return (b+256)%256;}),starts=function(t){return String.fromCharCode.apply(null,sig.slice(0,t.length))===t;};
+  const mime=match[1].toLowerCase().split(";")[0],sig=bytes.slice(0,12).map(function(b){return (b+256)%256;}),starts=function(t){return String.fromCharCode.apply(null,sig.slice(0,t.length))===t;};
   const valid=mime==="application/pdf"?starts("%PDF-"):mime==="image/jpeg"?starts("\xFF\xD8\xFF"):mime==="image/png"?starts("\x89PNG\r\n\x1A\n"):mime==="image/webp"?starts("RIFF")&&String.fromCharCode.apply(null,bytes.slice(8,12))==="WEBP":mime==="application/msword"?starts("\xD0\xCF\x11\xE0"):mime==="application/vnd.openxmlformats-officedocument.wordprocessingml.document"?starts("PK\x03\x04"):mime==="audio/webm"?starts("\x1A\x45\xDF\xA3"):mime==="audio/ogg"?starts("OggS"):mime==="audio/mp4"?String.fromCharCode.apply(null,bytes.slice(4,8))==="ftyp":mime==="audio/wav"?starts("RIFF")&&String.fromCharCode.apply(null,bytes.slice(8,12))==="WAVE":false;
   if(!valid)throw new Error("Содержимое файла не соответствует заявленному формату.");
   const original=String(data.fileName||"attachment").replace(/[\\\\/]/g,"_").replace(/[<>:"|?*\x00-\x1F]/g,"_").slice(0,100);
