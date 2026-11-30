@@ -59,6 +59,11 @@ const HEADERS = {
   ActivityLog: ["Id", "Email", "Name", "Group", "Role", "CourseId", "Route", "PageTitle", "CreatedAt", "ClientAt", "EventType", "Details"],
   Webinars: ["WebinarId", "CourseId", "Title", "Description", "StartsAt", "RoomName", "Status", "CreatedBy", "CreatedAt", "Provider", "JoinUrl"],
   WebinarAttendance: ["WebinarId", "Email", "Name", "Event", "FirstJoinedAt", "LastLeftAt", "UpdatedAt"],
+  SocialPosts: ["PostId", "AuthorEmail", "AuthorName", "Role", "Audience", "Body", "CreatedAt", "UpdatedAt", "Hidden", "Pinned"],
+  SocialComments: ["CommentId", "PostId", "AuthorEmail", "AuthorName", "Body", "CreatedAt", "Hidden"],
+  SocialReactions: ["PostId", "Email", "Reaction", "CreatedAt", "UpdatedAt"],
+  MusicTracks: ["TrackId", "Title", "Artist", "Genre", "SourceName", "SourceUrl", "AddedBy", "AddedAt", "Active"],
+  MusicFavorites: ["Email", "TrackId", "CreatedAt"],
   TeacherCloudBackups: ["BackupId", "OwnerEmail", "Provider", "FileRef", "FileName", "CreatedAt", "ItemCount", "CourseCount", "FormatVersion"]
 };
 
@@ -103,6 +108,16 @@ function handleRequest_(e, bridge) {
       case "getpasswordrequests": result = getPasswordRequests_(data); break;
       case "resolvepasswordreset": result = resolvePasswordReset_(data); break;
       case "getportalsettings": result = getPortalSettings_(data); break;
+      case "getsocialfeed": result = getSocialFeed_(data); break;
+      case "createsocialpost": result = createSocialPost_(data); break;
+      case "addsocialcomment": result = addSocialComment_(data); break;
+      case "togglesocialreaction": result = toggleSocialReaction_(data); break;
+      case "deletesocialpost": result = deleteSocialPost_(data); break;
+      case "getmusiclibrary": result = getMusicLibrary_(data); break;
+      case "addmusictrack": result = addMusicTrack_(data); break;
+      case "togglemusicfavorite": result = toggleMusicFavorite_(data); break;
+      case "getdonationsettings": result = getDonationSettings_(data); break;
+      case "savedonationsettings": result = saveDonationSettings_(data); break;
       case "setgamesaccess": result = setGamesAccess_(data); break;
       case "register": result = register_(data); break;
       case "savestudent": result = saveStudent_(data); break;
@@ -408,7 +423,7 @@ function notifyProctorSanction_(student,courseId,testId,attemptNo,violationNo,pe
  * Функция создаёт недостающие листы и заголовки, но не удаляет данные.
  */
 function setupPortal() {
-  [CFG.USERS, CFG.RESULTS, CFG.CONTENT, "CourseContentChunks", CFG.SCHEDULE, CFG.INVITES, CFG.PASSWORD_REQUESTS, CFG.SETTINGS, CFG.GAME_ROOMS, CFG.GAME_ACTIONS, "Assignments", "AssignmentSubmissions", "AssignmentSubmissionHistory", "AssignmentFiles", "Notifications", "ProctorEvents", "AttemptAudit", "QuestionBank", "ExamFiles", "EnglishVPRBank", "EnglishExamVariantsBank", "EnglishExamAttempts", "ActivityLog", "ChatConversations", "ChatMembers", "ChatMessages"].forEach(ensureSheet_);
+  [CFG.USERS, CFG.RESULTS, CFG.CONTENT, "CourseContentChunks", CFG.SCHEDULE, CFG.INVITES, CFG.PASSWORD_REQUESTS, CFG.SETTINGS, CFG.GAME_ROOMS, CFG.GAME_ACTIONS, "Assignments", "AssignmentSubmissions", "AssignmentSubmissionHistory", "AssignmentFiles", "Notifications", "ProctorEvents", "AttemptAudit", "QuestionBank", "ExamFiles", "EnglishVPRBank", "EnglishExamVariantsBank", "EnglishExamAttempts", "ActivityLog", "ChatConversations", "ChatMembers", "ChatMessages", "SocialPosts", "SocialComments", "SocialReactions", "MusicTracks", "MusicFavorites"].forEach(ensureSheet_);
   const ss = getSpreadsheet_();
   Logger.log("Портал настроен. Таблица: " + ss.getName());
   return "Готово. Созданы/проверены листы Users, Results, CourseContent, Schedule, Invites, PasswordRequests, PortalSettings, Assignments, AssignmentSubmissions, AssignmentSubmissionHistory, AssignmentFiles, Notifications, ProctorEvents, AttemptAudit, QuestionBank, EnglishExamVariantsBank, EnglishExamAttempts, ActivityLog.";
@@ -4363,6 +4378,127 @@ function setGamesAccess_(data) {
   return { success: true, gamesByRole: value };
 }
 
+
+/* ---------- Community feed, music library and DonationAlerts ---------- */
+function socialPosts_(){return ensureSheet_("SocialPosts");}
+function socialComments_(){return ensureSheet_("SocialComments");}
+function socialReactions_(){return ensureSheet_("SocialReactions");}
+function musicTracks_(){return ensureSheet_("MusicTracks");}
+function musicFavorites_(){return ensureSheet_("MusicFavorites");}
+function socialPostRow_(id){
+  const sh=socialPosts_(),values=sh.getDataRange().getValues(),map=headerMap_(sh);
+  for(let i=1;i<values.length;i++)if(String(values[i][map.PostId]||"")===String(id||""))return {sheet:sh,row:i+1,data:values[i],map:map};
+  return null;
+}
+function getSocialFeed_(data){
+  const user=auth_(data),postsSheet=socialPosts_(),commentsSheet=socialComments_(),reactionsSheet=socialReactions_();
+  const pv=postsSheet.getDataRange().getValues(),pm=headerMap_(postsSheet),cv=commentsSheet.getDataRange().getValues(),cm=headerMap_(commentsSheet),rv=reactionsSheet.getDataRange().getValues(),rm=headerMap_(reactionsSheet);
+  const commentsByPost={},reactionsByPost={};
+  for(let i=1;i<cv.length;i++){
+    const row=cv[i],id=String(row[cm.PostId]||"");if(!id||String(row[cm.Hidden]||"")==="true")continue;
+    (commentsByPost[id]||(commentsByPost[id]=[])).push({id:String(row[cm.CommentId]||""),authorName:String(row[cm.AuthorName]||"Участник"),body:String(row[cm.Body]||""),createdAt:String(row[cm.CreatedAt]||""),isMine:email_(row[cm.AuthorEmail])===user.email});
+  }
+  for(let i=1;i<rv.length;i++){
+    const row=rv[i],id=String(row[rm.PostId]||"");if(!id)continue;
+    const reaction={email:email_(row[rm.Email]),type:String(row[rm.Reaction]||"like")};
+    (reactionsByPost[id]||(reactionsByPost[id]=[])).push(reaction);
+  }
+  const posts=[];
+  for(let i=1;i<pv.length;i++){
+    const row=pv[i],id=String(row[pm.PostId]||"");
+    if(!id||String(row[pm.Hidden]||"")==="true"||String(row[pm.Audience]||"all")!=="all")continue;
+    const reactions=reactionsByPost[id]||[],counts={like:0,heart:0,laugh:0,wow:0};
+    reactions.forEach(x=>{if(Object.prototype.hasOwnProperty.call(counts,x.type))counts[x.type]++;});
+    const mine=reactions.find(x=>x.email===user.email);
+    posts.push({id:id,authorName:String(row[pm.AuthorName]||"Участник"),role:String(row[pm.Role]||"student"),body:String(row[pm.Body]||""),createdAt:String(row[pm.CreatedAt]||""),updatedAt:String(row[pm.UpdatedAt]||""),pinned:String(row[pm.Pinned]||"") === "true",isMine:email_(row[pm.AuthorEmail])===user.email,canDelete:email_(row[pm.AuthorEmail])===user.email||user.role==="admin",reactions:counts,myReaction:mine?mine.type:"",comments:(commentsByPost[id]||[]).slice(-30)});
+  }
+  posts.sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime());
+  return {success:true,posts:posts.slice(0,60)};
+}
+function createSocialPost_(data){
+  const user=auth_(data),body=String(data.body||"").trim();
+  if(!body)throw new Error("Напишите текст публикации.");
+  if(body.length>5000)throw new Error("Публикация не должна превышать 5000 символов.");
+  const id=Utilities.getUuid(),now=new Date().toISOString();
+  socialPosts_().appendRow([id,user.email,user.name||user.email,user.role||"student","all",body,now,now,false,false]);
+  return {success:true,id:id};
+}
+function addSocialComment_(data){
+  const user=auth_(data),post=socialPostRow_(data.postId),body=String(data.body||"").trim();
+  if(!post||String(post.data[post.map.Hidden]||"")==="true")throw new Error("Публикация не найдена.");
+  if(!body)throw new Error("Введите комментарий.");
+  if(body.length>1200)throw new Error("Комментарий слишком длинный (максимум 1200 символов).");
+  socialComments_().appendRow([Utilities.getUuid(),String(data.postId),user.email,user.name||user.email,body,new Date().toISOString(),false]);
+  return {success:true};
+}
+function toggleSocialReaction_(data){
+  const user=auth_(data),post=socialPostRow_(data.postId),type=String(data.reaction||"like");
+  if(!post||String(post.data[post.map.Hidden]||"")==="true")throw new Error("Публикация не найдена.");
+  if(["like","heart","laugh","wow"].indexOf(type)<0)throw new Error("Неизвестная реакция.");
+  const lock=LockService.getScriptLock();lock.waitLock(10000);
+  try{
+    const sh=socialReactions_(),values=sh.getDataRange().getValues(),map=headerMap_(sh);
+    for(let i=1;i<values.length;i++)if(String(values[i][map.PostId])===String(data.postId)&&email_(values[i][map.Email])===user.email){
+      if(String(values[i][map.Reaction])===type)sh.deleteRow(i+1);
+      else sh.getRange(i+1,map.Reaction+1).setValue(type);
+      return {success:true};
+    }
+    sh.appendRow([String(data.postId),user.email,type,new Date().toISOString(),new Date().toISOString()]);
+    return {success:true};
+  }finally{lock.releaseLock();}
+}
+function deleteSocialPost_(data){
+  const user=auth_(data),post=socialPostRow_(data.postId);
+  if(!post)throw new Error("Публикация не найдена.");
+  if(email_(post.data[post.map.AuthorEmail])!==user.email&&user.role!=="admin")throw new Error("Удалить публикацию может только автор или администратор.");
+  post.sheet.getRange(post.row,post.map.Hidden+1).setValue(true);
+  return {success:true};
+}
+function getMusicLibrary_(data){
+  const user=auth_(data),sh=musicTracks_(),values=sh.getDataRange().getValues(),map=headerMap_(sh),fv=musicFavorites_().getDataRange().getValues(),fm=headerMap_(musicFavorites_()),favorites={};
+  for(let i=1;i<fv.length;i++)if(email_(fv[i][fm.Email])===user.email)favorites[String(fv[i][fm.TrackId])]=true;
+  const tracks=[];
+  for(let i=1;i<values.length;i++){const row=values[i];if(String(row[map.Active]||"")!=="true")continue;tracks.push({id:String(row[map.TrackId]||""),title:String(row[map.Title]||""),artist:String(row[map.Artist]||""),genre:String(row[map.Genre]||""),sourceName:String(row[map.SourceName]||""),sourceUrl:String(row[map.SourceUrl]||""),isFavorite:!!favorites[String(row[map.TrackId]||"")]});}
+  tracks.sort((a,b)=>a.title.localeCompare(b.title,"ru"));
+  return {success:true,tracks:tracks,canAdd:user.role==="admin"||user.role==="teacher"};
+}
+function addMusicTrack_(data){
+  const user=auth_(data);if(user.role!=="admin"&&user.role!=="teacher")throw new Error("Добавлять композиции могут преподаватели и администратор.");
+  const title=String(data.title||"").trim(),artist=String(data.artist||"").trim(),url=String(data.sourceUrl||"").trim();
+  if(!title||!artist||!/^https:\/\/[a-z0-9.-]+(?::\d+)?(?:\/[^\s]*)?$/i.test(url))throw new Error("Укажите название, исполнителя и безопасную ссылку HTTPS.");
+  if(title.length>120||artist.length>100)throw new Error("Название или имя исполнителя слишком длинное.");
+  const sourceName=String(data.sourceName||"Внешний музыкальный сервис").trim().slice(0,60),genre=String(data.genre||"").trim().slice(0,50);
+  const id=Utilities.getUuid();musicTracks_().appendRow([id,title,artist,genre,sourceName,url,user.email,new Date().toISOString(),true]);
+  return {success:true,id:id};
+}
+function toggleMusicFavorite_(data){
+  const user=auth_(data),id=String(data.trackId||""),tracks=musicTracks_().getDataRange().getValues(),tm=headerMap_(musicTracks_());
+  if(!tracks.slice(1).some(row=>String(row[tm.TrackId])===id&&String(row[tm.Active])==="true"))throw new Error("Композиция не найдена.");
+  const sh=musicFavorites_(),values=sh.getDataRange().getValues(),map=headerMap_(sh);
+  for(let i=1;i<values.length;i++)if(email_(values[i][map.Email])===user.email&&String(values[i][map.TrackId])===id){sh.deleteRow(i+1);return {success:true,favorite:false};}
+  sh.appendRow([user.email,id,new Date().toISOString()]);return {success:true,favorite:true};
+}
+function readPortalSetting_(key){
+  const sh=settings_(),values=sh.getDataRange().getValues(),map=headerMap_(sh);
+  for(let i=1;i<values.length;i++)if(String(values[i][map.Key])===String(key))return String(values[i][map.Value]||"");
+  return "";
+}
+function writePortalSetting_(key,value,actor){
+  const sh=settings_(),values=sh.getDataRange().getValues(),map=headerMap_(sh);let row=0;
+  for(let i=1;i<values.length;i++)if(String(values[i][map.Key])===String(key)){row=i+1;break;}
+  const dataRow=[key,String(value||""),new Date().toISOString(),actor.email];
+  if(row)sh.getRange(row,1,1,dataRow.length).setValues([dataRow]);else sh.appendRow(dataRow);
+}
+function getDonationSettings_(data){
+  auth_(data);
+  return {success:true,enabled:readPortalSetting_("donationAlertEnabled")==="true",url:readPortalSetting_("donationAlertUrl"),message:readPortalSetting_("donationAlertMessage")||"Поддержите развитие учебного портала — это помогает оплачивать инфраструктуру и создавать новые учебные материалы."};
+}
+function saveDonationSettings_(data){
+  const actor=admin_(data),url=String(data.url||"").trim(),message=String(data.message||"").trim().slice(0,500),enabled=data.enabled===true;
+  if(enabled&&!/^https:\/\/[a-z0-9.-]+(?::\d+)?(?:\/[^\s]*)?$/i.test(url))throw new Error("Для включения поддержки укажите действующую ссылку HTTPS DonationAlerts.");
+  writePortalSetting_("donationAlertUrl",url,actor);writePortalSetting_("donationAlertMessage",message,actor);writePortalSetting_("donationAlertEnabled",enabled?"true":"false",actor);
+  return {success:true,enabled:enabled};
+}
 
 /* ---------- Multiplayer Detective / Mafia rooms ---------- */
 function gameRooms_() { return ensureSheet_(CFG.GAME_ROOMS); }
