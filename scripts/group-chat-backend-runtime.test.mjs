@@ -84,7 +84,7 @@ const auth = token => ({token});
 test("non-members cannot discover or read a private conversation", () => {
   const h=makeHarness(), created=h.api.createChatConversation_({...auth("a"),type:"group",title:"C1 group",courseId:"C1"});
   assert.throws(()=>h.api.getChatMessages_({...auth("c"),conversationId:created.conversationId}),/не найден или недоступен/);
-  assert.deepEqual(h.api.getChatConversations_(auth("c")).conversations,[]);
+  assert.equal(h.api.getChatConversations_(auth("c")).conversations.length,0);
 });
 
 test("membership, idempotent sends and private notification text are enforced", () => {
