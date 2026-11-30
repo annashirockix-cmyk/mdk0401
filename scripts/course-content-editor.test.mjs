@@ -464,4 +464,6 @@ test("lecture editor supports optional group targeting and server enforces it", 
  assert.match(server, /customContentVisibleToStudentGroup_\(payload, user\)/);
  assert.match(server, /delete payload\.targetGroups/);
  assert.match(server, /Legacy materials without targetGroups/);
+ assert.match(server, /lectureGroupTargets\[courseId \+ "::" \+ String\(payload\.lectureId\)\]/);
+ assert.match(server, /inherit the visibility of their parent lecture/);
 });
