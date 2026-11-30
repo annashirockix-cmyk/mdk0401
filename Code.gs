@@ -310,10 +310,7 @@ function contentChunks_() { return ensureSheet_("CourseContentChunks"); }
 function writeCourseContentPayload_(contentId, payloadText) {
   const text = String(payloadText || "{}");
   const old = readCourseContentMarker_(contentId);
-  if (text.length <= 44000) {
-    if (old) deleteCourseContentChunks_(contentId, old.version);
-    return text;
-  }
+  if (text.length <= 44000) return text;
   const version = Utilities.getUuid();
   const chunkSize = 40000;
   const rows = [];
@@ -322,9 +319,7 @@ function writeCourseContentPayload_(contentId, payloadText) {
   }
   const chunks = contentChunks_();
   chunks.getRange(chunks.getLastRow() + 1, 1, rows.length, 5).setValues(rows);
-  const marker = JSON.stringify({__portalChunked: 1, version: version, count: rows.length});
-  if (old) deleteCourseContentChunks_(contentId, old.version);
-  return marker;
+  return JSON.stringify({__portalChunked: 1, version: version, count: rows.length});
 }
 
 function readCourseContentMarker_(contentId) {
@@ -3953,6 +3948,7 @@ function saveCustomContent_(data) {
     const sheet = content_();
     const lastRow = sheet.getLastRow();
     let targetRow = 0;
+    let previousPayload = "";
     if (lastRow > 1) {
       // Read only identity columns; never load every large lesson JSON to locate an ID.
       const identities = sheet.getRange(2, 1, lastRow - 1, 2).getValues();
@@ -3962,6 +3958,7 @@ function saveCustomContent_(data) {
             throw new Error("Нельзя переносить материал между дисциплинами.");
           }
           targetRow = i + 2;
+          previousPayload = String(sheet.getRange(targetRow, 6).getValue() || "");
           break;
         }
       }
@@ -3997,6 +3994,16 @@ function saveCustomContent_(data) {
     if (targetRow) sheet.getRange(targetRow, 1, 1, row.length).setValues([row]);
     else sheet.appendRow(row);
 
+    // Remove the previous chunk version only after the new manifest is committed.
+    try {
+      const previous = JSON.parse(previousPayload || "{}");
+      const current = JSON.parse(row[5] || "{}");
+      if (previous && previous.__portalChunked === 1 && previous.version !== current.version) {
+        deleteCourseContentChunks_(id, previous.version);
+      }
+    } catch (cleanupError) {
+      console.warn("Не удалось удалить старые части материала " + id + ": " + cleanupError);
+    }
     return { success: true, id: id };
   } finally {
     lock.releaseLock();
