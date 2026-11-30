@@ -252,6 +252,7 @@ setUserRole:function(email,role){return fetchAPI("setUserRole",{email:email,role
  getMyWorks:function(){return fetchAPI("getMyWorks",{},"POST");},
  saveMyWork:function(data){return fetchAPI("saveMyWork",data||{},"POST");},
  deleteMyWork:function(id){return fetchAPI("deleteMyWork",{id:id},"POST");},
+ auditLegacyMessages:function(){return fetchAPI("auditLegacyMessages",{},"POST");},
  getMessageContacts:function(courseId){return fetchAPI("getMessagesContacts",{courseId:courseId},"POST");},
  getMessages:function(courseId,contactEmail){return fetchAPI("getMessages",{courseId:courseId,contactEmail:contactEmail},"POST");},
  getSavedMessages:function(){return fetchAPI("getSavedMessages",{},"POST");},
