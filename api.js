@@ -202,7 +202,7 @@ window.API = {
  createWebinar:function(data){return fetchAPI("createWebinar",data||{},"POST");},
  joinWebinar:function(id){return fetchAPI("joinWebinar",{webinarId:id},"POST");},
  webinarAttendance:function(id,event){return fetchAPI("webinarAttendance",{webinarId:id,event:event},"POST");},
- saveCustomContent:function(data){return fetchAPI("saveCustomContent",data||{},"POST");},
+ saveCustomContent:function(data){return fetchAPI("saveCustomContent",data||{},"POST",120000);},
  deleteCustomContent:function(id,courseId){return fetchAPI("deleteCustomContent",{id:id,courseId:courseId||""},"POST");},
  setTeacherCourses:function(email,courses){return fetchAPI("setTeacherCourses",{email:email,courses:courses},"POST");},
 setUserRole:function(email,role){return fetchAPI("setUserRole",{email:email,role:role},"POST");},
