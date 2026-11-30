@@ -28,7 +28,7 @@ test("group chat UI supports list, creation, history, replies and management con
     assert.ok(page.includes(fragment), "UI includes " + fragment);
   }
   assert.match(page, /maxlength="4000"/);
-  assert.match(page, /clientNonce/);
+  assert.match(page, /var nonce=/);
   assert.match(css, /@media\(max-width:700px\)/);
 });
 
