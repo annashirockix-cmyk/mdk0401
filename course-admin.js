@@ -450,8 +450,20 @@
             if(saved&&saved.uploadId&&saved.fileName===fileMeta.fileName&&saved.size===fileMeta.size&&saved.lastModified===fileMeta.lastModified&&saved.mimeType===fileMeta.mimeType){
               status.textContent="Проверяем ранее загруженные части: "+file.name;
               const state=await window.API.getCourseVideoUploadStatus(saved.uploadId);
-              if(!state||!state.success)throw new Error(state&&state.error||"Не удалось проверить сохранённую загрузку видео.");
-              if(state.fileName!==file.name||Number(state.size)!==file.size||state.mimeType!==mime)throw new Error("Параметры файла не совпадают с сохранённой загрузкой. Выберите исходный файл.");
+              if(!state||!state.success){
+                const resumeError=String(state&&state.error||"");
+                if(/время загрузки истекло|срок действия сеанса истек|сеанс загрузки истек/i.test(resumeError)){
+                  try{sessionStorage.removeItem(resumeKey);}catch(ignore){}
+                  saved=null;
+                }else{
+                  throw new Error(resumeError||"Не удалось проверить сохранённую загрузку видео.");
+                }
+              }
+              if(state&&state.success&&(state.fileName!==file.name||Number(state.size)!==file.size||state.mimeType!==mime))throw new Error("Параметры файла не совпадают с сохранённой загрузкой. Выберите исходный файл.");
+              if(state&&state.success){
+                session={uploadId:state.uploadId,chunkCount:state.chunkCount,chunkSize:state.chunkSize};
+                uploadedSet=new Set((state.uploadedChunks||[]).map(Number));
+              }
               session={uploadId:state.uploadId,chunkCount:state.chunkCount,chunkSize:state.chunkSize};
               uploadedSet=new Set((state.uploadedChunks||[]).map(Number));
             }else if(saved){try{sessionStorage.removeItem(resumeKey);}catch(ignore){}}
