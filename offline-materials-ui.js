@@ -32,7 +32,7 @@
         checkbox.setAttribute("aria-label", "Выбрать " + item.title);
         var copy = make("span", "offline-library-item-copy");
         copy.appendChild(make("strong", "", item.title));
-        var typeName = item.type === "lecture" ? "Лекция" : item.type === "file" ? "Файл" : "Тема";
+        var typeName = item.type === "lecture" ? "Лекция" : item.type === "file" ? "Файл" : item.type === "announcement" ? "Объявление" : "Тема";
         copy.appendChild(make("small", "", typeName));
         label.appendChild(checkbox);
         label.appendChild(copy);
