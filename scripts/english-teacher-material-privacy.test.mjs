@@ -92,8 +92,8 @@ test("content API applies course access checks before returning any audience con
     () => ({role:"teacher",courses:"MAT"}), () => ({getDataRange:()=>({getValues:()=>[
       ["Id","CourseId","TopicId","Type","Title","Payload"],
       ["english-private","ENB","unit-1","lecture","English","{}"]
-    ]})}), value=>String(value||""),
-    (id,value)=>JSON.parse(value||"{}"),
+    ]})}), (id,value)=>JSON.parse(value||"{}"),
+    value=>String(value||""),
     (user,courseId)=>String(user.courses||"").split(",").includes(courseId),
     ()=>true, questions=>questions
   );
