@@ -2023,5 +2023,6 @@ window.addEventListener("DOMContentLoaded", function() {
     window.setupNotificationCenter();
     window.renderUserChip();
     window.updateMenuVisibility();
+    window.setupStudentMaterialsAutoRefresh();
     window.loadGlobalCustomContent(() => { window.router(); });
 });
