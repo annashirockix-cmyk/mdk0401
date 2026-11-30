@@ -12,8 +12,8 @@ const css = read("group-chats.css");
 test("group chats have a dedicated route, navigation entry and loaded assets", () => {
   assert.match(app, /page === "group-chats"[\s\S]{0,150}renderGroupChatsPage/);
   assert.match(html, /href="#\/group-chats"/);
-  assert.match(html, /group-chats\.js\?v=6/);
-  assert.match(html, /group-chats\.css\?v=3/);
+  assert.ok(html.includes("group-chats.js?v=10"));
+  assert.ok(html.includes("group-chats.css?v=5"));
 });
 
 test("group chat UI calls the server API methods for conversation lifecycle", () => {
