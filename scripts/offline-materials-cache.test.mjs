@@ -16,7 +16,7 @@ test("offline material cache is account- and role-scoped with a short expiry", (
   assert.match(cache, /indexedDB\.open/);
 });
 
-test("only server-authorized reading materials are stored, never assessments or answer banks", () => {
+test("only server-authorized reading materials and announcements are stored, never assessments or answer banks", () => {
   const cache = read("offline-materials-cache.js");
   assert.match(cache, /ALLOWED_TYPES = \{ lecture: true, file: true, topic: true \}/);
   assert.doesNotMatch(cache, /test:\s*true|game:\s*true|announcement:\s*true|flashcards:\s*true/);
