@@ -217,6 +217,14 @@
       if(window.loadGlobalCustomContent)window.loadGlobalCustomContent(function(){
         // Ignore a stale callback after route change or a newer editor instance.
         if(!pageToken||document.getElementById("editorCourse")!==pageToken)return;
+        // Reload the topic selectors from the fresh server snapshot as well as the material lists.
+        // Previously only the lecture/test lists were redrawn, so newly created custom topics
+        // stayed absent from the selectors until a full page reload.
+        const selectedTopic=topicSel.value,selectedFileTopic=fileTopicSel.value,selectedTestTopic=testSel.value;
+        fillTopics();
+        if(Array.from(topicSel.options).some(option=>option.value===selectedTopic))topicSel.value=selectedTopic;
+        if(Array.from(fileTopicSel.options).some(option=>option.value===selectedFileTopic))fileTopicSel.value=selectedFileTopic;
+        if(Array.from(testSel.options).some(option=>option.value===selectedTestTopic))testSel.value=selectedTestTopic;
         renderSaved();if(done)done();
       });else{renderSaved();if(done)done();}
     }
