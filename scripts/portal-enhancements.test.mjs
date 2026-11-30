@@ -1984,7 +1984,7 @@ test("Apps Script API uses a CORS-independent iframe bridge for all requests", (
   const html = read("index.html");
   const sw = read("service-worker.js");
   assert.match(html, /api\.js\?v=59/);
-  assert.match(html, /service-worker\.js\?v=460/);
+  assert.match(html, /service-worker\.js\?v=461/);
   assert.match(sw, /portal-cache-v465/);
   const fetchStart = api.indexOf("function fetchAPI(");
   const fetchEnd = api.indexOf("window.API = {", fetchStart);
