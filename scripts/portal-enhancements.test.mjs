@@ -2068,11 +2068,11 @@ test("direct conversations are private two-member chats in the unified chat syst
 test("legacy private-message migration audit is admin-only, read-only and aggregate-only", () => {
   const server = read("Code.gs");
   const api = read("api.js");
-  assert.match(server, /case "auditlegacymessages": result = auditLegacyMessages_\\(data\\)/);
-  assert.match(server, /function auditLegacyMessages_\\(data\\)[\\s\\S]*admin_\\(data\\)/);
+  assert.match(server, /case "auditlegacymessages": result = auditLegacyMessages_\(data\)/);
+  assert.match(server, /function auditLegacyMessages_\(data\)[\s\S]*admin_\(data\)/);
   assert.match(server, /readOnly:true/);
-  assert.match(server, /uniqueConversations:Object\\.keys\\(pairKeys\\)\\.length/);
+  assert.match(server, /uniqueConversations:Object\.keys\(pairKeys\)\.length/);
   assert.match(server, /issues:issues/);
   assert.doesNotMatch(server.slice(server.indexOf("function auditLegacyMessages_"), server.indexOf("function getMessageContacts_")), /appendRow|setValue|deleteRow|createNotification_/);
-  assert.match(api, /auditLegacyMessages:function\\(\\)[\\s\\S]*fetchAPI\\("auditLegacyMessages"/);
+  assert.match(api, /auditLegacyMessages:function\(\)[\s\S]*fetchAPI\("auditLegacyMessages"/);
 });
