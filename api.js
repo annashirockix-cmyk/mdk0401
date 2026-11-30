@@ -256,6 +256,7 @@ setUserRole:function(email,role){return fetchAPI("setUserRole",{email:email,role
  getSavedMessages:function(){return fetchAPI("getSavedMessages",{},"POST");},
  saveSavedMessage:function(body){return fetchAPI("saveSavedMessage",{body:body},"POST");},
  deleteSavedMessage:function(id){return fetchAPI("deleteSavedMessage",{id:id},"POST");},
+ saveChatMessageFavorite:function(conversationId,messageId){return fetchAPI("saveChatMessageFavorite",{conversationId:conversationId,messageId:messageId},"POST");},
  sendMessage:function(courseId,recipientEmail,body){return fetchAPI("sendMessage",{courseId:courseId,recipientEmail:recipientEmail,body:body},"POST");},
  getNotifications:function(){return fetchAPI("getNotifications",{},"GET");},
  markNotificationRead:function(id){return fetchAPI("markNotificationRead",{id:id},"POST");},
