@@ -141,6 +141,6 @@
   }
   root.OfflineMaterialsCache = {
     save: save, load: load, summary: summary, remove: remove, clear: clear, clearOtherUsers: clearOtherUsers,
-    maxAgeMs: MAX_AGE_MS, allowedTypes: ["lecture", "file", "topic"]
+    maxAgeMs: MAX_AGE_MS, allowedTypes: ["lecture", "file", "topic", "announcement"]
   };
 })(window);
