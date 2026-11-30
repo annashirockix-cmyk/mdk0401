@@ -39,7 +39,9 @@ function makeHarness() {
   const headers = {
     ChatConversations:["ConversationId","Type","Title","Description","CourseId","CreatedBy","CreatedAt","UpdatedAt","LastMessageAt","LastMessagePreview","Status","JoinPolicy"],
     ChatMembers:["ConversationId","MemberEmail","Role","AddedBy","AddedAt","LastReadAt","MutedAt","Status"],
-    ChatMessages:["MessageId","ConversationId","SenderEmail","Body","CreatedAt","EditedAt","DeletedAt","ReplyToMessageId","ClientNonce"]
+    ChatMessages:["MessageId","ConversationId","SenderEmail","Body","CreatedAt","EditedAt","DeletedAt","ReplyToMessageId","ClientNonce"],
+    ChatAttachments:["Id","ConversationId","MessageId","UploadedBy","DriveFileId","FileName","MimeType","Size","Status","CreatedAt"],
+    SavedMessages:["Id","OwnerEmail","Body","CreatedAt","UpdatedAt","Kind","ConversationId","MessageId","SenderEmail","ChatTitle","MessageCreatedAt","AttachmentSummary"]
   };
   const sheets = Object.fromEntries(Object.entries(headers).map(([name, cols]) => [name, new Sheet(cols)]));
   const users = {
@@ -63,6 +65,7 @@ function makeHarness() {
     chatConversations_:()=>sheets.ChatConversations,
     chatMembers_:()=>sheets.ChatMembers,
     chatMessages_:()=>sheets.ChatMessages,
+    savedMessages_:()=>sheets.SavedMessages,
     headerMap_:sheet=>Object.fromEntries(sheet.getRange(1,1,1,sheet.getLastColumn()).getValues()[0].map((h,i)=>[h,i])),
     appendMappedRecord_:(sheet,record)=>{
       const map=sandbox.headerMap_(sheet), row=new Array(sheet.getLastColumn()).fill("");
