@@ -351,16 +351,21 @@ function readCourseContentMarker_(contentId) {
   } catch (e) { return null; }
 }
 
-function readCourseContentPayload_(contentId, storedValue) {
+function readCourseContentPayload_(contentId, storedValue, chunkIndex) {
   let parsed = {};
   try { parsed = JSON.parse(String(storedValue || "{}")); } catch (e) { return {}; }
   if (!parsed || parsed.__portalChunked !== 1) return parsed;
-  const sheet = contentChunks_(), lastRow = sheet.getLastRow();
-  if (lastRow < 2) throw new Error("Не найдены части большого учебного материала: " + contentId);
-  const rows = sheet.getRange(2, 1, lastRow - 1, 5).getValues();
-  const selected = rows.filter(function(row) {
-    return String(row[0]) === String(contentId) && String(row[1]) === String(parsed.version);
-  }).sort(function(a, b) { return Number(a[2]) - Number(b[2]); });
+  let selected = null;
+  if (chunkIndex) {
+    selected = chunkIndex[String(contentId) + "::" + String(parsed.version)] || [];
+  } else {
+    const sheet = contentChunks_(), lastRow = sheet.getLastRow();
+    if (lastRow < 2) throw new Error("Не найдены части большого учебного материала: " + contentId);
+    selected = sheet.getRange(2, 1, lastRow - 1, 4).getValues().filter(function(row) {
+      return String(row[0]) === String(contentId) && String(row[1]) === String(parsed.version);
+    });
+  }
+  selected.sort(function(a, b) { return Number(a[2]) - Number(b[2]); });
   if (selected.length !== Number(parsed.count)) throw new Error("Материал сохранён не полностью. Не хватает частей: " + contentId);
   return JSON.parse(selected.map(function(row) { return String(row[3] || ""); }).join(""));
 }
@@ -2529,6 +2534,28 @@ function getCustomContent_(data) {
   const user = auth_(data);
   const values = content_().getDataRange().getValues();
   const list = [];
+  // Large lessons are stored in CourseContentChunks. Build one in-memory index
+  // per request instead of downloading the entire chunks sheet once per lesson.
+  let chunkIndex = null;
+  function readPayload(row) {
+    let marker = {};
+    try { marker = JSON.parse(String(row[5] || "{}")); } catch (e) {}
+    if (marker && marker.__portalChunked === 1) {
+      if (chunkIndex === null) {
+        chunkIndex = {};
+        const chunks = contentChunks_(), lastChunkRow = chunks.getLastRow();
+        if (lastChunkRow > 1) {
+          chunks.getRange(2, 1, lastChunkRow - 1, 4).getValues().forEach(function(chunk) {
+            const key = String(chunk[0]) + "::" + String(chunk[1]);
+            if (!chunkIndex[key]) chunkIndex[key] = [];
+            chunkIndex[key].push(chunk);
+          });
+        }
+      }
+      return readCourseContentPayload_(row[0], row[5], chunkIndex);
+    }
+    return readCourseContentPayload_(row[0], row[5]);
+  }
   function customContentVisibleToStudentGroup_(payload, user) {
     if (!payload || typeof payload !== "object") return true;
     const raw = payload.targetGroups;
@@ -2544,7 +2571,7 @@ function getCustomContent_(data) {
   values.slice(1).forEach(function (row) {
     if (String(row[3] || "") !== "lecture" || !row[0]) return;
     let lecturePayload = {};
-    try { lecturePayload = readCourseContentPayload_(row[0], row[5]); } catch (error) {}
+    try { lecturePayload = readPayload(row); } catch (error) {}
     if (lecturePayload && lecturePayload.targetGroups && (Array.isArray(lecturePayload.targetGroups) ? lecturePayload.targetGroups.length : String(lecturePayload.targetGroups).trim())) {
       lectureGroupTargets[normalizeCourseId_(row[1] || "") + "::" + String(row[0])] = lecturePayload.targetGroups;
     }
@@ -2559,7 +2586,7 @@ function getCustomContent_(data) {
     if (user.role === "student" && !customContentIsOpen_(courseId, String(row[0] || ""), String(row[2] || ""), String(row[3] || ""))) return;
 
     let payload = {};
-    try { payload = readCourseContentPayload_(row[0], row[5]); } catch (error) { payload = {}; }
+    try { payload = readPayload(row); } catch (error) { payload = {}; }
 
     // Group targeting is enforced on the server. Legacy materials without targetGroups
     // remain visible to all students enrolled in the discipline. Lecture attachments
