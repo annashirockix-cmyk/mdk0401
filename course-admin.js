@@ -186,7 +186,7 @@
       '<div class="module"><h3>1а. Изменить основную тему</h3><p style="color:var(--muted)">Изменение кода и названия существующей темы без удаления исходных учебных материалов.</p><select id="mainTopicExisting" class="self-input"></select><input id="mainTopicCode" class="self-input" placeholder="Код темы" style="margin:8px 0"><input id="mainTopicTitle" class="self-input" placeholder="Название темы" style="margin:8px 0"><button class="btn" id="saveMainTopicBtn" type="button">Сохранить название основной темы</button> <span id="mainTopicStatus" aria-live="polite"></span></div>'+
       '<div class="module"><h3>2. Лекции</h3><p style="color:var(--muted)">Выберите существующую лекцию для изменения или создайте новую. Текст поддерживает простую HTML-разметку.</p>'+
       '<label>Тема</label><select id="lectureTopic" class="self-input"></select><label style="display:block;margin-top:8px">Существующая лекция</label><select id="lectureExisting" class="self-input"><option value="">— Новая лекция —</option></select>'+
-      '<input id="lectureTitle" class="self-input" placeholder="Название лекции" style="margin:8px 0"><div class="module" style="padding:12px;margin:8px 0"><h4 style="margin:0 0 8px">📅 Данные для календарно-тематического плана</h4><p style="font-size:12px;color:var(--muted)">Заполните дату и академические часы. Эти сведения сохраняются с лекцией и попадут в выгрузку КТП.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px"><label>Дата проведения<input id="lecturePlanDate" type="date" class="self-input" style="display:block;width:100%;margin-top:5px"></label><label>Академические часы<input id="lecturePlanHours" type="number" min="0.5" max="200" step="0.5" class="self-input" placeholder="Например, 2" style="display:block;width:100%;margin-top:5px"></label><label>Вид занятия<select id="lecturePlanKind" class="self-input" style="display:block;width:100%;margin-top:5px"><option value="">Не указан</option><option value="Лекция">Лекция</option><option value="Практическое занятие">Практическое занятие</option><option value="Лабораторная работа">Лабораторная работа</option><option value="Самостоятельная работа">Самостоятельная работа</option><option value="Контроль знаний">Контроль знаний</option><option value="Консультация">Консультация</option></select></label></div></div><label for="lectureTargetGroups" style="display:block;margin-top:8px">Учебные группы, которым доступна лекция (необязательно)</label><input id="lectureTargetGroups" class="self-input" placeholder="Например: МДК-01; МДК-02 — пусто означает все группы" style="margin:6px 0"><p style="font-size:12px;color:var(--muted)">Укажите точные названия групп через точку с запятой. Ограничение проверяется сервером. Пустое поле оставляет лекцию доступной всем группам дисциплины.</p><textarea id="lectureBody" class="self-input" rows="12" placeholder="Текст лекции: заголовки, абзацы, таблицы, списки." style="margin:8px 0"></textarea><div class="module" style="padding:10px;margin:8px 0"><b>📎 Файл непосредственно к этой лекции</b><p style="color:var(--muted);font-size:13px">Сначала сохраните лекцию. PDF, DOC и DOCX — до 3,5 МБ; выберите, куда сохранить документ. Видео MP4, WEBM и MOV — до 150 МБ; загружаются частями только в закрытое хранилище портала. Для совместимости рекомендуется MP4 (H.264 + AAC); воспроизведение зависит от кодеков браузера. ZIP, PDF, DOC и DOCX — до 3,5 МБ. Можно выбрать сразу несколько файлов.</p><label for="lectureFileStorage">Сохранить документ в</label><select id="lectureFileStorage" class="self-input"><option value="portal">Google Drive портала — защищённая папка</option></select><input id="lectureFileInput" type="file" accept=".pdf,.doc,.docx,.zip,.mp4,.webm,.mov,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip,video/mp4,video/webm,video/quicktime" multiple class="self-input"><button class="btn ghost" id="uploadLectureFileBtn" type="button" style="margin-top:8px">Прикрепить файл к лекции</button> <span id="lectureFileStatus" aria-live="polite"></span></div>'+
+      '<input id="lectureTitle" class="self-input" placeholder="Название лекции" style="margin:8px 0"><label for="lectureTargetGroups" style="display:block;margin-top:8px">Учебные группы, которым доступна лекция (необязательно)</label><input id="lectureTargetGroups" class="self-input" placeholder="Например: МДК-01; МДК-02 — пусто означает все группы" style="margin:6px 0"><p style="font-size:12px;color:var(--muted)">Укажите точные названия групп через точку с запятой. Ограничение проверяется сервером. Пустое поле оставляет лекцию доступной всем группам дисциплины.</p><textarea id="lectureBody" class="self-input" rows="12" placeholder="Текст лекции: заголовки, абзацы, таблицы, списки." style="margin:8px 0"></textarea><div class="module" style="padding:10px;margin:8px 0"><b>📎 Файл непосредственно к этой лекции</b><p style="color:var(--muted);font-size:13px">Сначала сохраните лекцию. PDF, DOC и DOCX — до 3,5 МБ; выберите, куда сохранить документ. Видео MP4, WEBM и MOV — до 150 МБ; загружаются частями только в закрытое хранилище портала. Для совместимости рекомендуется MP4 (H.264 + AAC); воспроизведение зависит от кодеков браузера. ZIP, PDF, DOC и DOCX — до 3,5 МБ. Можно выбрать сразу несколько файлов.</p><label for="lectureFileStorage">Сохранить документ в</label><select id="lectureFileStorage" class="self-input"><option value="portal">Google Drive портала — защищённая папка</option></select><input id="lectureFileInput" type="file" accept=".pdf,.doc,.docx,.zip,.mp4,.webm,.mov,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip,video/mp4,video/webm,video/quicktime" multiple class="self-input"><button class="btn ghost" id="uploadLectureFileBtn" type="button" style="margin-top:8px">Прикрепить файл к лекции</button> <span id="lectureFileStatus" aria-live="polite"></span></div>'+
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn" id="exportKtpBtn" type="button">📄 Выгрузить календарно-тематический план (CSV)</button></div><button class="btn" id="saveLectureBtn">Создать лекцию</button> <button class="btn ghost" id="resetLectureBtn" type="button">Очистить форму</button> <button class="btn ghost" id="deleteLectureBtn" type="button" disabled>Удалить полностью</button> <span id="lectureStatus" aria-live="polite"></span></div>'+
       '<div class="module"><h3>2а. Файлы к теме</h3><p style="color:var(--muted)">PDF, DOC и DOCX до 3,5 МБ. Файлы выдаются только после проверки доступа студента к дисциплине и теме.</p><label>Хранилище для документов к темам и лекциям</label><select id="courseFileStorage" class="self-input"><option value="portal">Google Drive портала — защищённая папка</option></select><label>Тема</label><select id="courseFileTopic" class="self-input"></select><input id="courseFileTitle" class="self-input" placeholder="Название материала" style="margin:8px 0"><input id="courseFileInput" type="file" accept=".pdf,.doc,.docx" class="self-input"><button class="btn" id="uploadCourseFileBtn" type="button" style="margin-top:10px">Загрузить файл к теме</button> <span id="courseFileStatus" aria-live="polite"></span><div id="courseFileList" style="margin-top:12px"></div></div>'+
       '<div class="module"><h3>3. Дополнительные тесты</h3><p style="color:var(--muted)">Можно создавать тесты, загружать ранее сохранённые тесты для изменения, просматривать формулировки всех заданий и правильные ответы.</p>'+
@@ -334,6 +334,27 @@
       loadMainTopic();
       renderSaved();
     }
+    function renderLessonPlanSection(topicId, lectureRows, builtInTopic){
+      const plans=window.customContent.lessonPlans||[],entries=[];
+      getBuiltInLectures(builtInTopic).forEach(function(base,index){
+        const override=lectureRows.find(x=>x.isBuiltInOverride===true&&String(x.sourceLectureCode||"")===String(base.code||""));
+        const lectureId=override&&override.id||("builtin-"+courseSel.value+"-"+topicId+"-"+String(base.code||index).replace(/[^A-Za-z0-9._-]/g,"-"));
+        const plan=plans.find(x=>x.mdkId===courseSel.value&&x.topicId===topicId&&String(x.lectureId||"")===String(lectureId));
+        entries.push({lectureId:lectureId,title:String(override&&override.title||base.title||""),plan:plan||null,legacy:override&&Number(override.planHours)>0?Number(override.planHours):0});
+      });
+      lectureRows.filter(x=>x.isBuiltInOverride!==true).forEach(function(item){
+        const plan=plans.find(x=>x.mdkId===courseSel.value&&x.topicId===topicId&&String(x.lectureId||"")===String(item.id));
+        entries.push({lectureId:item.id,title:String(item.title||""),plan:plan||null,legacy:Number(item.planHours)>0?Number(item.planHours):0});
+      });
+      const thTotal=entries.reduce((n,e)=>n+Math.max(0,Number(e.plan&&e.plan.theoryHours)||0),0);
+      const phTotal=entries.reduce((n,e)=>n+Math.max(0,Number(e.plan&&e.plan.practiceHours)||0),0);
+      const planned=entries.filter(e=>(Number(e.plan&&e.plan.theoryHours)||0)+(Number(e.plan&&e.plan.practiceHours)||0)>0).sort((a,b)=>String(a.plan.date||"").localeCompare(String(b.plan.date||"")));
+      const td=v=>'<td style="padding:7px;border-bottom:1px solid var(--border)">'+esc(v||"—")+'</td>';
+      return '<section class="module" style="padding:12px;margin:12px 0"><h4 style="margin:0 0 8px">📅 Планирование занятий и КТП</h4><p style="font-size:12px;color:var(--muted)">Часы и даты меняются здесь отдельно от текста лекции. В КТП попадают только занятия с назначенными часами теории или практики.</p>'+
+        (entries.length?entries.map(function(e){const p=e.plan||{};return '<div class="lesson-plan-row" data-plan-lecture="'+esc(e.lectureId)+'" style="display:grid;grid-template-columns:minmax(170px,2fr) repeat(3,minmax(100px,1fr)) auto;gap:7px;align-items:end;padding:9px 0;border-bottom:1px solid var(--border)"><div><b>'+esc(e.title)+'</b>'+(e.legacy&&!p.theoryHours&&!p.practiceHours?'<div style="font-size:11px;color:var(--muted)">Старые часы: '+esc(e.legacy)+' — распределите вручную</div>':'')+'</div><label style="font-size:12px">Дата<input class="self-input plan-date" type="date" value="'+esc(p.date||"")+'"></label><label style="font-size:12px">Теория, ч<input class="self-input plan-theory" type="number" min="0" max="200" step="0.5" value="'+esc(p.theoryHours||"")+'"></label><label style="font-size:12px">Практика, ч<input class="self-input plan-practice" type="number" min="0" max="200" step="0.5" value="'+esc(p.practiceHours||"")+'"></label><button class="btn ghost save-lesson-plan" type="button">Сохранить</button></div>';}).join(""):'<p>В этой теме пока нет лекций для планирования.</p>')+
+        '<div style="display:flex;gap:18px;flex-wrap:wrap;margin:12px 0"><b>Итого теория: '+thTotal+' ч</b><b>Итого практика: '+phTotal+' ч</b><b>Всего: '+(thTotal+phTotal)+' ч</b></div><h4>Календарно-тематический план</h4>'+
+        (planned.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>Дата</th><th>Занятие</th><th>Теория</th><th>Практика</th><th>Всего</th></tr></thead><tbody>'+planned.map(function(e){const p=e.plan||{},th=Number(p.theoryHours)||0,ph=Number(p.practiceHours)||0;return '<tr>'+td(p.date)+td(e.title)+td(th?th+" ч":"—")+td(ph?ph+" ч":"—")+td((th+ph)+" ч")+'</tr>';}).join("")+'</tbody></table></div>':'<p style="color:var(--muted)">Пока нет занятий с назначенными часами.</p>')+'</section>';
+    }
     function renderSaved(){
       // The content request may finish after the teacher has navigated away.
       // Never update elements belonging to a page that is no longer mounted.
@@ -347,10 +368,26 @@
       $("lectureExisting").innerHTML='<option value="">— Новая дополнительная лекция —</option>'+builtInLectures.map((x,i)=>'<option value="builtin:'+i+'">Основная: '+esc(x.code||"")+' '+esc(x.title||"")+'</option>').join("")+additionalLectures.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join("");
       $("testExisting").innerHTML='<option value="">— Новый тест —</option>'+ts.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+' ('+((x.questions||[]).length)+' вопр.)</option>').join("");
       $("savedMaterials").innerHTML='<h4>Лекции ('+ls.length+')</h4><p style="font-size:12px;color:var(--muted)">Удаление убирает вложения из портала и активного хранилища; файлы Google Drive перемещаются в корзину.</p>'+(ls.length?ls.map(x=>'<div style="padding:8px;border-bottom:1px solid var(--border)"><b>'+esc(x.title)+'</b> <button class="btn ghost pick-lecture" data-id="'+esc(x.id)+'">Открыть для изменения</button> <button class="btn ghost delete-lecture-full" data-id="'+esc(x.id)+'" data-title="'+esc(x.title)+'">Удалить полностью</button></div>').join(""):'<p>Лекций пока нет.</p>')+
+        renderLessonPlanSection(lectureTopicId,ls,builtInTopic)+
         '<h4 style="margin-top:16px">Тесты ('+ts.length+')</h4>'+(ts.length?ts.map(x=>'<div style="padding:8px;border-bottom:1px solid var(--border)"><b>'+esc(x.title)+'</b> · '+((x.questions||[]).length)+' заданий <button class="btn ghost pick-test" data-id="'+esc(x.id)+'">Открыть / просмотреть</button></div>').join(""):'<p>Тестов пока нет.</p>')+
         '<h4 style="margin-top:16px">Файлы темы ('+docs.length+')</h4>'+(docs.length?docs.map(x=>'<div style="padding:8px;border-bottom:1px solid var(--border)"><b>'+esc(x.title)+'</b> · '+esc(x.fileName||"файл")+' <button class="btn ghost delete-course-file" data-id="'+esc(x.id)+'">Удалить</button></div>').join(""):'<p>Файлов пока нет.</p>')+
         '<h4 style="margin-top:16px">Карточки ('+fs.length+')</h4>'+(fs.length?fs.map(x=>'<div style="padding:8px;border-bottom:1px solid var(--border)"><b>'+esc(x.title)+'</b> · '+((x.cards||[]).length)+' карточек · '+esc(x.track||"all")+' <button class="btn ghost pick-flashcards" data-id="'+esc(x.id)+'">Открыть конструктор</button></div>').join(""):'<p>Наборов карточек пока нет.</p>');
       $("savedMaterials").querySelectorAll(".pick-lecture").forEach(b=>b.onclick=()=>{ $("lectureExisting").value=b.dataset.id;loadLecture();});
+      $("savedMaterials").querySelectorAll(".save-lesson-plan").forEach(function(button){
+        button.onclick=async function(){
+          const row=button.closest(".lesson-plan-row"),lectureId=row&&row.getAttribute("data-plan-lecture");if(!lectureId)return;
+          const theory=Number(row.querySelector(".plan-theory").value||0),practice=Number(row.querySelector(".plan-practice").value||0);
+          if(!Number.isFinite(theory)||!Number.isFinite(practice)||theory<0||practice<0||theory>200||practice>200){window.showToast("Часы должны быть от 0 до 200.","err");return;}
+          const old=(window.customContent.lessonPlans||[]).find(x=>x.mdkId===courseSel.value&&x.topicId===lectureTopicId&&String(x.lectureId||"")===String(lectureId));
+          button.disabled=true;button.textContent="Сохраняем…";
+          try{
+            const result=await window.API.saveCustomContent({id:old&&old.id||("lessonplan-"+courseSel.value+"-"+lectureId),mdkId:courseSel.value,topicId:lectureTopicId,type:"lessonplan",title:(row.querySelector("b")||{}).textContent||"План занятия",content:"",lectureId:lectureId,date:row.querySelector(".plan-date").value,theoryHours:theory,practiceHours:practice});
+            if(!result||!result.success)throw new Error(result&&result.error||"Не удалось сохранить план занятия.");
+            await new Promise(resolve=>refreshContent(resolve));$("lectureStatus").textContent="План занятия сохранён ✓";
+          }catch(error){window.showToast(error.message||"Ошибка сохранения плана.","err");}
+          finally{button.disabled=false;button.textContent="Сохранить";}
+        };
+      });
        $("savedMaterials").querySelectorAll(".delete-lecture-full").forEach(b=>b.onclick=async()=>{
          const title=b.dataset.title||"эту лекцию";
          if(!confirm("Полностью удалить лекцию «"+title+"»? Лекция и связанные файлы будут удалены из портала; файлы Google Drive попадут в корзину, а не будут безвозвратно стёрты. Ранее скачанные копии на устройствах студентов автоматически не удаляются."))return;
@@ -369,7 +406,7 @@
       $("savedMaterials").querySelectorAll(".delete-course-file").forEach(b=>b.onclick=async()=>{if(!confirm("Удалить прикреплённый файл?"))return;b.disabled=true;try{const result=await window.API.deleteCustomContent(b.dataset.id,courseSel.value);if(!result||!result.success)throw new Error(result&&result.error||"Не удалось удалить файл.");await new Promise(resolve=>refreshContent(resolve));$("courseFileStatus").textContent="Файл удалён.";}catch(error){$("courseFileStatus").textContent=error.message||"Ошибка удаления.";b.disabled=false;}});
     }
     function resetLecture(){
-      lectureId="";builtInLectureIndex=null;$("lectureExisting").value="";$("lectureTitle").value="";$("lecturePlanDate").value="";$("lecturePlanHours").value="";$("lecturePlanKind").value="";$("lectureTargetGroups").value="";$("lectureBody").value="";
+      lectureId="";builtInLectureIndex=null;$("lectureExisting").value="";$("lectureTitle").value="";$("lectureTargetGroups").value="";$("lectureBody").value="";
       $("saveLectureBtn").textContent="Создать дополнительную лекцию";$("deleteLectureBtn").disabled=true;$("lectureStatus").textContent="";
     }
     function loadLecture(){
@@ -380,7 +417,7 @@
         const override=records("lecture",topicSel.value).find(x=>x.isBuiltInOverride===true&&String(x.sourceLectureCode||"")===String(base.code||""));
         builtInLectureIndex=index;lectureId=override?override.id:"";
         $("lectureTitle").value=override&&override.title||base.title||"";
-        $("lecturePlanDate").value=override&&override.planDate||"";$("lecturePlanHours").value=override&&override.planHours!=null?override.planHours:"";$("lecturePlanKind").value=override&&override.planKind||"";
+        
         $("lectureTargetGroups").value=override&&Array.isArray(override.targetGroups)?override.targetGroups.join("; "):"";
         $("lectureBody").value=override&&override.content||base.content||"";
         $("saveLectureBtn").textContent="Сохранить основную лекцию";
@@ -390,7 +427,7 @@
       }
       builtInLectureIndex=null;
       const item=records("lecture",topicSel.value).find(x=>String(x.id)===id);if(!item)return;
-      lectureId=item.id;$("lectureTitle").value=item.title||"";$("lecturePlanDate").value=item.planDate||"";$("lecturePlanHours").value=item.planHours!=null?item.planHours:"";$("lecturePlanKind").value=item.planKind||"";$("lectureTargetGroups").value=Array.isArray(item.targetGroups)?item.targetGroups.join("; "):String(item.targetGroups||"");$("lectureBody").value=item.content||"";
+      lectureId=item.id;$("lectureTitle").value=item.title||"";$("lectureTargetGroups").value=Array.isArray(item.targetGroups)?item.targetGroups.join("; "):String(item.targetGroups||"");$("lectureBody").value=item.content||"";
       $("saveLectureBtn").textContent="Сохранить изменения лекции";$("deleteLectureBtn").disabled=false;$("lectureStatus").textContent="Загружена дополнительная лекция для изменения.";
     }
     function clearQuestionForm(){$("qText").value="";["qA","qB","qC","qD"].forEach(id=>$(id).value="");$("qCorrect").value="0";if($("ceQuestionType"))$("ceQuestionType").value="single";if($("ceCorrectSet"))$("ceCorrectSet").value="";if($("ceExtra"))$("ceExtra").value="";if($("ceTolerance"))$("ceTolerance").value="0.01";if($("ceFeedback"))$("ceFeedback").value="";editingQuestion=-1;window.__ceEditingQuestionIndex=null;window.__ceCurrentQuestionImage=null;if(window.__ceRenderQuestionImage)window.__ceRenderQuestionImage();$("addQuestionBtn").textContent="Добавить вопрос в тест";}
@@ -442,18 +479,21 @@
       const courseId=courseSel.value,rows=[],allTopics=topics();let order=0;
       const csvCell=value=>'"'+String(value==null?"":value).replace(/"/g,'""')+'"';
       allTopics.forEach(function(topic){
-        const lectureRows=records("lecture",topic.id),overrides=lectureRows.filter(x=>x.isBuiltInOverride===true),custom=lectureRows.filter(x=>x.isBuiltInOverride!==true);
-        getBuiltInLectures(topic).forEach(function(base){
-          const override=overrides.find(x=>String(x.sourceLectureCode||"")===String(base.code||""));
-          order++;rows.push({order:order,date:String(override&&override.planDate||""),topicCode:String(topic.code||""),topic:String(topic.title||""),title:String(override&&override.title||base.title||""),kind:String(override&&override.planKind||""),hours:override&&override.planHours!=null?override.planHours:""});
+        const lectureRows=(window.customContent.lectures||[]).filter(x=>x.mdkId===courseId&&x.topicId===topic.id),plans=window.customContent.lessonPlans||[];
+        getBuiltInLectures(topic).forEach(function(base,index){
+          const override=lectureRows.find(x=>x.isBuiltInOverride===true&&String(x.sourceLectureCode||"")===String(base.code||""));
+          const lectureId=override&&override.id||("builtin-"+courseId+"-"+topic.id+"-"+String(base.code||index).replace(/[^A-Za-z0-9._-]/g,"-"));
+          const p=plans.find(x=>x.mdkId===courseId&&x.topicId===topic.id&&String(x.lectureId||"")===String(lectureId)),theory=Number(p&&p.theoryHours)||0,practice=Number(p&&p.practiceHours)||0;
+          if(theory+practice<=0)return;order++;rows.push({order:order,date:String(p.date||""),code:String(topic.code||""),topic:String(topic.title||""),title:String(override&&override.title||base.title||""),theory:theory,practice:practice});
         });
-        custom.forEach(function(item){order++;rows.push({order:order,date:String(item.planDate||""),topicCode:String(topic.code||""),topic:String(topic.title||""),title:String(item.title||""),kind:String(item.planKind||""),hours:item.planHours!=null?item.planHours:""});});
+        lectureRows.filter(x=>x.isBuiltInOverride!==true).forEach(function(item){
+          const p=plans.find(x=>x.mdkId===courseId&&x.topicId===topic.id&&String(x.lectureId||"")===String(item.id)),theory=Number(p&&p.theoryHours)||0,practice=Number(p&&p.practiceHours)||0;
+          if(theory+practice<=0)return;order++;rows.push({order:order,date:String(p.date||""),code:String(topic.code||""),topic:String(topic.title||""),title:String(item.title||""),theory:theory,practice:practice});
+        });
       });
       rows.sort(function(a,b){if(a.date&&b.date)return a.date.localeCompare(b.date)||a.order-b.order;if(a.date)return -1;if(b.date)return 1;return a.order-b.order;});
-      const header=["№","Дата проведения","Код темы","Тема","Наименование занятия","Вид занятия","Академические часы"];
-      const lines=[header].concat(rows.map(function(r,i){return [i+1,r.date,r.topicCode,r.topic,r.title,r.kind,r.hours];}));
-      const csv="\uFEFF"+lines.map(row=>row.map(csvCell).join(";")).join("\r\n");
-      const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");
+      const header=["№","Дата","Код темы","Тема","Наименование занятия","Теория, ч","Практика, ч","Всего, ч"],lines=[header].concat(rows.map((r,i)=>[i+1,r.date,r.code,r.topic,r.title,r.theory,r.practice,r.theory+r.practice]));
+      const csv="\uFEFF"+lines.map(row=>row.map(csvCell).join(";")).join("\r\n"),blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");
       link.href=url;link.download="KTP_"+courseId+"_"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(link);link.click();link.remove();setTimeout(function(){URL.revokeObjectURL(url);},1000);
       window.showToast&&window.showToast("КТП выгружен. Строк: "+rows.length);
     }
@@ -563,14 +603,13 @@
     };
     $("saveLectureBtn").onclick=function(){
       const topicId=topicSel.value,title=$("lectureTitle").value.trim(),content=$("lectureBody").value.trim(),status=$("lectureStatus");
-      const planDate=$("lecturePlanDate").value,planHoursRaw=$("lecturePlanHours").value,planHours=planHoursRaw===""?"":Number(planHoursRaw),planKind=$("lecturePlanKind").value;
       if(!topicId||!title||!content){status.textContent="Выберите тему и заполните название и текст.";return;}
-      if(planHoursRaw!==""&&(!Number.isFinite(planHours)||planHours<=0||planHours>200)){status.textContent="Количество академических часов должно быть больше 0 и не превышать 200.";return;}
       const sourceIndex=builtInLectureIndex,base=sourceIndex!==null?getBuiltInLectures(getBuiltInTopic(topicId))[sourceIndex]:null;
       const slug=base?String(base.code||sourceIndex).replace(/[^A-Za-z0-9._-]/g,"-"):"";
       const id=lectureId||(base?("lec-override-"+courseSel.value+"-"+topicId+"-"+slug):("lec-"+Date.now()));
       const targetGroups=$("lectureTargetGroups").value.split(/[;\n]/).map(function(group){return group.trim();}).filter(Boolean);
-      const payload={id:id,mdkId:courseSel.value,topicId:topicId,type:"lecture",title:title,code:base?base.code:"Доп. лекция",content:content,targetGroups:targetGroups,planDate:planDate,planHours:planHours,planKind:planKind};
+      const previousLecture=records("lecture",topicId).find(function(item){return String(item.id)===String(id);});
+      const payload={id:id,mdkId:courseSel.value,topicId:topicId,type:"lecture",title:title,code:base?base.code:"Доп. лекция",content:content,targetGroups:targetGroups,planDate:previousLecture&&previousLecture.planDate||"",planHours:previousLecture&&previousLecture.planHours!=null?previousLecture.planHours:"",planKind:previousLecture&&previousLecture.planKind||""};
       if(base){payload.isBuiltInOverride=true;payload.sourceLectureCode=base.code;}
       status.textContent="Сохранение…";
       window.API.saveCustomContent(payload).then(r=>{
