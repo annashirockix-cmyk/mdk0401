@@ -20,7 +20,7 @@ test("all group chat endpoints are routed", () => {
 
 test("every conversation read and write is guarded by authenticated active membership", () => {
   assert.match(source, /function chatRequireAccess_\(data, conversationId\)[\s\S]*?auth_\(data\)[\s\S]*?chatFindMember_\(conversationId,user\.email\)[\s\S]*?Status[\s\S]*?hasCourseAccess_\(user,courseId\)/);
-  for (const fn of ["getChatMessages_", "sendChatMessage_", "editChatMessage_", "deleteChatMessage_", "addChatMember_", "removeChatMember_", "leaveChatConversation_", "markChatRead_", "updateChatConversation_", "archiveChatConversation_"]) {
+  for (const fn of ["getChatMessages_", "searchChatMessages_", "sendChatMessage_", "editChatMessage_", "deleteChatMessage_", "addChatMember_", "removeChatMember_", "leaveChatConversation_", "markChatRead_", "updateChatConversation_", "archiveChatConversation_"]) {
     const start = source.indexOf("function " + fn + "(");
     assert.notEqual(start, -1, fn + " exists");
     const end = source.indexOf("\nfunction ", start + 10);
