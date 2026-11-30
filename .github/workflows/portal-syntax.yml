@@ -78,7 +78,7 @@ jobs:
       - name: Check messenger search and refresh controls
         run: node --check messages.js && node --test scripts/messenger-search-refresh.test.mjs
       - name: Check group chat backend authorization and API contracts
-        run: node --check < Code.gs && node --test scripts/group-chat-backend.test.mjs
+        run: node --check < Code.gs && node --test scripts/group-chat-backend.test.mjs scripts/group-chat-backend-runtime.test.mjs
       - name: Check Word-style lecture editor ribbon
         run: node --check lecture-word-ribbon.js && node --test scripts/lecture-word-ribbon.test.mjs
       - name: Check webinar scheduling and meeting integration
