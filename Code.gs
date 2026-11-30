@@ -4099,7 +4099,13 @@ function deleteCustomContent_(data) {
     }
 
     // Delete rows from bottom to top so sheet row indexes remain valid.
-    rowsToDelete.forEach(function(index) { deleteCourseContentChunks_(String(values[index][0] || "")); });
+    rowsToDelete.forEach(function(index) {
+      let manifest = {};
+      try { manifest = JSON.parse(String(values[index][5] || "{}")); } catch (e) {}
+      if (manifest && manifest.__portalChunked === 1) {
+        deleteCourseContentChunks_(String(values[index][0] || ""), String(manifest.version || ""));
+      }
+    });
     rowsToDelete.sort(function(a, b) { return b - a; }).forEach(function(index) { sheet.deleteRow(index + 1); });
     return { success: true, deletedCount: rowsToDelete.length, deletedAttachments: rowsToDelete.length - 1 };
   } finally {
