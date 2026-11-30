@@ -109,7 +109,7 @@
             </details>
             <a href="#/messages" class="drawer-item" id="menuMessages">✉️ Сообщения</a>
             <a href="#/group-chats" class="drawer-item" id="menuGroupChats">👥 Групповые чаты и каналы</a>
-            <a href="#/feed" class="drawer-item">📰 Социальная лента</a>
+            <a href="#/feed" class="drawer-item">📰 Социальная лента</a>\n            <a href="#/moments" class="drawer-item">✨ Моменты и короткие видео</a>
             <a href="#/music" class="drawer-item">🎵 Музыка</a>
             <a href="#/my-texts" class="drawer-item">✍️ Мои тексты</a>
             <a href="#/shop" class="drawer-item">🛒 Магазин</a>
@@ -303,7 +303,7 @@
             <button type="button" class="btn ghost" id="pwaInstallClose" aria-label="Закрыть предложение установки">Позже</button>
         </div>
     </aside>
-    <script src="./social-community.js?v=3"></script>
+    <script src="./social-community.js?v=4"></script>
     <script src="./pwa-install.js?v=1"></script>
     <script src="./offline-materials-ui.js?v=1"></script>
     <script src="./home-dashboard.js?v=1"></script>
@@ -311,7 +311,7 @@
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function () {
-                navigator.serviceWorker.register('./service-worker.js?v=473', {updateViaCache: 'none'}).catch(function () {});
+                navigator.serviceWorker.register('./service-worker.js?v=474', {updateViaCache: 'none'}).catch(function () {});
             });
         }
     </script>
