@@ -62,3 +62,16 @@ test("chat member listing is membership-gated and exposes email only to managers
   assert.match(body, /email:canManage\?entry\.email:""/);
   assert.match(body, /profile\.name/);
 });
+
+
+test("conversation list calculates unread messages per member without exposing message content", () => {
+  const start = source.indexOf("function getChatConversations_(data)");
+  const end = source.indexOf("\nfunction getChatMembers_", start);
+  const body = source.slice(start, end);
+  assert.match(body, /LastReadAt/);
+  assert.match(body, /unreadByConversation/);
+  assert.match(body, /messageTimes\[i\]\[0\].*>String\(readByConversation\[conversationId\]/);
+  assert.match(body, /messageSenders\[i\]\[0\]\)===user\.email/);
+  assert.match(body, /unreadCount:unreadByConversation\[entry\.id\]\|\|0/);
+  assert.doesNotMatch(body, /messageBodies|Body\]/);
+});
