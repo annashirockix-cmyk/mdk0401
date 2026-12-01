@@ -65,6 +65,14 @@ test("KTP links sessions to built-in lectures, practicals and independent work",
   assert.match(editor, /Самостоятельная работа/);
 });
 
+test("KTP audit reports topics without practical and independent-work records without modifying them", () => {
+  assert.match(editor, /topicsWithoutPracticals=groups\.filter/);
+  assert.match(editor, /topicsWithoutSelfWork=groups\.filter/);
+  assert.match(editor, /Тем без заведённых практических работ/);
+  assert.match(editor, /Тем без самостоятельных работ/);
+  assert.match(editor, /сопоставьте список с утверждённой рабочей программой/);
+});
+
 test("built-in lectures can be reversibly excluded and restored without deleting source content", () => {
   assert.match(editor, /Исключить из курса/);
   assert.match(editor, /Вернуть основную лекцию/);
