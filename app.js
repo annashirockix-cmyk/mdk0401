@@ -912,8 +912,8 @@ window.renderTopicPage = function(courseId, topicId, activeTab) {
         if(!Array.isArray(topic.__originalLectures))topic.__originalLectures=(topic.lectures||[]).slice();
         var builtInLectures=topic.__originalLectures.map(function(base){
             var override=customTopicLectures.find(function(item){return item.isBuiltInOverride===true&&String(item.sourceLectureCode||"")===String(base.code||"");});
-            return override?{id:override.id,code:base.code,title:override.title||base.title,content:safeCustomLectureHtml(override.content||"")}:base;
-        });
+            return override?{id:override.id,code:base.code,title:override.title||base.title,content:safeCustomLectureHtml(override.content||""),hidden:override.hidden===true}:base;
+        }).filter(function(lecture){return lecture.hidden!==true;});
         var additionalLectures=customTopicLectures.filter(function(lecture){return lecture.isBuiltInOverride!==true;}).map(function(lecture){
             return {id:lecture.id,code:lecture.code||"Доп. лекция",title:lecture.title||"Материал преподавателя",content:safeCustomLectureHtml(lecture.content||"")};
         });
