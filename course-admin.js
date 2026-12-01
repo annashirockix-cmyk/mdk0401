@@ -209,7 +209,8 @@
       const curriculumHome=document.createElement("section");
       curriculumHome.className="module curriculum-home";
       curriculumHome.id="curriculumHome";
-      curriculumHome.innerHTML='<h2 style="margin-top:0">Главная учебного плана</h2><p style="color:var(--muted)">Сначала организуйте разделы и подразделы, затем в этой же рабочей области задайте даты, часы теории и практики и проверьте общий итог дисциплины.</p><nav aria-label="Разделы учебного плана" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><a class="btn ghost" href="#topicCreationPanel">＋ Раздел / подраздел</a><a class="btn ghost" href="#lectureEditorPanel">Открыть редактор лекций</a><a class="btn ghost" href="#coursePlanPanel">Перейти к КТП</a></nav>';
+      curriculumHome.innerHTML='<h2 style="margin-top:0">Главная учебного плана</h2><p style="color:var(--muted)">Сначала организуйте разделы и подразделы, затем в этой же рабочей области задайте даты, часы теории и практики и проверьте общий итог дисциплины.</p><nav aria-label="Разделы учебного плана" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button class="btn ghost" type="button" data-scroll-to="topicCreationPanel">＋ Раздел / подраздел</button><button class="btn ghost" type="button" data-scroll-to="lectureEditorPanel">Открыть редактор лекций</button><button class="btn ghost" type="button" data-scroll-to="coursePlanPanel">Перейти к КТП</button></nav>';
+      curriculumHome.querySelectorAll("[data-scroll-to]").forEach(function(button){button.onclick=function(){const target=document.getElementById(button.dataset.scrollTo);if(target&&target.scrollIntoView)target.scrollIntoView({behavior:"smooth",block:"start"});};});
       coursePickerModule.insertAdjacentElement("afterend",curriculumHome);
       curriculumHome.appendChild(hierarchyPanel);
       curriculumHome.appendChild(planPanel);
