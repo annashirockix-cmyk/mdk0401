@@ -6,6 +6,15 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || "playwright")
 const baseUrl = process.env.CONSTRUCTOR_AUDIT_URL || "http://127.0.0.1:4173/";
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+const cdp = await page.context().newCDPSession(page);
+await cdp.send("Debugger.enable");
+cdp.on("Debugger.scriptFailedToParse", event => {
+  console.log("SCRIPT_PARSE_FAILURE", JSON.stringify({
+    url: event.url, scriptId: event.scriptId, startLine: event.startLine,
+    startColumn: event.startColumn, errorMessage: event.errorMessage,
+    stackTrace: event.stackTrace || null
+  }));
+});
 page.on("pageerror", error => console.log("PAGE_ERROR", JSON.stringify({name:error.name,message:error.message,stack:error.stack,location:error.location||null})));
 await page.addInitScript(() => {
   const originalParse = JSON.parse;
