@@ -285,7 +285,7 @@ function portalBridgeHtml_(value, nonce) {
     result: value
   }).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
   const html = '<!doctype html><html><head><meta charset="utf-8"></head><body><script>' +
-    'window.parent.postMessage(' + envelope + ', "*");' +
+    'window.top.postMessage(' + envelope + ', "*");' +
     '</script></body></html>';
   return HtmlService.createHtmlOutput(html)
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
