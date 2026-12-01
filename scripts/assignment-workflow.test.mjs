@@ -65,6 +65,7 @@ function makeSheet(headers) {
           }
           return result;
         },
+        getValue() { return ((rows[row - 1] || [])[column - 1] ?? ""); },
         setValues(values) {
           values.forEach((valuesRow, r) => {
             const targetIndex = row - 1 + r;

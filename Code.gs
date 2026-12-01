@@ -565,28 +565,37 @@ function updateMappedRecord_(sheet, rowNumber, record) {
   sheet.getRange(rowNumber, 1, 1, width).setValues([row]);
 }
 
-function userByEmail_(email) {
+function userByEmail_(email, includePayload) {
   const sheet=users_(),lastRow=sheet.getLastRow(),lastColumn=sheet.getLastColumn(),target=email_(email);
   if(!target||lastRow<2||lastColumn<1)return null;
   const headers=sheet.getRange(1,1,1,lastColumn).getValues()[0].map(String),index={};
   headers.forEach(function(header,i){index[header]=i;});
   if(index.Email===undefined)return null;
-  // Search only the Email column; do not download every student's large Payload on each authenticated API call.
+  // Search only the Email column. Read authentication fields separately from
+  // Payload: student portfolios can be large and must not be loaded just to
+  // verify a password or validate an API session.
   const found=sheet.getRange(2,index.Email+1,lastRow-1,1).createTextFinder(target).matchEntireCell(true).matchCase(false).findNext();
   if(!found)return null;
-  const rowNumber=found.getRow(),row=sheet.getRange(rowNumber,1,1,lastColumn).getValues()[0];
+  const rowNumber=found.getRow();
+  const base=sheet.getRange(rowNumber,1,1,Math.min(7,lastColumn)).getValues()[0];
+  const security=index.PasswordSalt!==undefined
+    ? sheet.getRange(rowNumber,index.PasswordSalt+1,1,Math.min(3,lastColumn-index.PasswordSalt)).getValues()[0]
+    : [];
+  const payload=includePayload===false||index.Payload===undefined
+    ? ""
+    : String(sheet.getRange(rowNumber,index.Payload+1).getValue()||"");
   return {
     row:rowNumber,
     email:target,
-    passwordHash:String(row[index.PasswordHash]||""),
-    passwordSalt:String(row[index.PasswordSalt]||""),
-    loginChangedAt:index.LoginChangedAt!==undefined?String(row[index.LoginChangedAt]||""):"",
-    passwordChangedAt:index.PasswordChangedAt!==undefined?String(row[index.PasswordChangedAt]||""):"",
-    name:String(row[index.Name]||""),
-    group:normalizeGroupName_(row[index.Group]),
-    role:String(row[index.Role]||"student").toLowerCase(),
-    courses:String(row[index.Courses]||""),
-    payload:String(row[index.Payload]||"")
+    passwordHash:String(base[index.PasswordHash]||""),
+    passwordSalt:index.PasswordSalt!==undefined?String(security[0]||""):"",
+    loginChangedAt:index.LoginChangedAt!==undefined?String(security[index.LoginChangedAt-index.PasswordSalt]||""):"",
+    passwordChangedAt:index.PasswordChangedAt!==undefined?String(security[index.PasswordChangedAt-index.PasswordSalt]||""):"",
+    name:String(base[index.Name]||""),
+    group:normalizeGroupName_(base[index.Group]),
+    role:String(base[index.Role]||"student").toLowerCase(),
+    courses:String(base[index.Courses]||""),
+    payload:payload
   };
 }
 
@@ -650,6 +659,13 @@ function installPortalSessionCleanupTrigger_() {
   return {success:true, message:"Ежедневная очистка просроченных сессий установлена."};
 }
 
+function loadUserPayload_(user) {
+  if (!user || !user.row) return "";
+  const sheet = users_();
+  const map = headerMap_(sheet);
+  return map.Payload === undefined ? "" : String(sheet.getRange(user.row, map.Payload + 1).getValue() || "");
+}
+
 function auth_(data) {
   const token = String(data.token || "");
   if (!token) throw new Error("Требуется авторизация. Войдите в портал заново.");
@@ -675,7 +691,7 @@ function auth_(data) {
   if (!email) email = email_(CacheService.getScriptCache().get(key) || "");
   if (!email) throw new Error("Сессия истекла. Войдите в портал заново.");
 
-  const user = userByEmail_(email);
+  const user = userByEmail_(email, false);
   if (!user) throw new Error("Пользователь не найден.");
   return user;
 }
@@ -774,7 +790,7 @@ function login_(data) {
   const attempts = Number(cache.get(attemptKey) || 0);
   if (attempts >= 8) return { success: false, error: "Слишком много попыток. Подождите 15 минут и попробуйте снова." };
 
-  const user = userByEmail_(email);
+  const user = userByEmail_(email, false);
   let valid = false;
   if (user) {
     valid = user.passwordSalt
@@ -798,6 +814,8 @@ function login_(data) {
   }
 
   cache.remove(attemptKey);
+  // Загружаем пользовательский payload только после успешной проверки пароля.
+  user.payload = loadUserPayload_(user);
   // Возвращаем только безопасные поля оформления из собственного payload пользователя.
   let savedPayload = {};
   try { savedPayload = JSON.parse(user.payload || "{}"); } catch (e) {}
@@ -2110,7 +2128,7 @@ function saveGCodeProgress_(data) {
   const achievements = Array.isArray(incoming.achievements) ? incoming.achievements.filter(function(x){return known.indexOf(String(x))>=0;}) : [];
   const progress = { level: Math.max(1,Math.min(300,Math.floor(Number(incoming.level)||1))), xp: Math.max(0,Math.min(3000,Math.floor(Number(incoming.xp)||0))), done: done, achievements: achievements, streak: Math.max(0,Math.min(300,Math.floor(Number(incoming.streak)||0))), updatedAt: Number(incoming.updatedAt)||Date.now() };
   let payload = {};
-  try { payload = JSON.parse(user.payload || "{}"); } catch (e) {}
+  try { payload = JSON.parse(loadUserPayload_(user) || "{}"); } catch (e) {}
   payload.gcodeProgress = progress;
   writeUserFields_(user, { Payload: JSON.stringify(payload), UpdatedAt: new Date().toISOString() });
   return { success: true, progress: progress };
@@ -2124,7 +2142,7 @@ function getMyCourseResults_(data) {
     return {testId:String(r[3]||""),testTitle:String(r[4]||r[3]||""),grade:r[5]===""||r[5]===null?"":Number(r[5])||0,score:Number(r[6])||0,maxScore:Number(r[7])||0,percent:Number(r[8])||0,timeSpent:Number(r[9])||0,finishedAt:String(r[11]||""),courseId:normalizeCourseId_(r[12]),payload:String(r[resultMap.Submission===undefined?13:resultMap.Submission]||""),feedback:String(resultMap.Feedback===undefined?"":r[resultMap.Feedback]||""),reviewedBy:String(resultMap.ReviewedBy===undefined?"":r[resultMap.ReviewedBy]||""),reviewedAt:String(resultMap.ReviewedAt===undefined?"":r[resultMap.ReviewedAt]||"")};
   });
   // auth_ already resolved this student's row; reuse its payload instead of downloading the full Users sheet again.
-  let payload={};try{payload=JSON.parse(user.payload||"{}");}catch(e){}
+  let payload={};try{payload=JSON.parse(loadUserPayload_(user)||"{}");}catch(e){}
   const legacy=payload.results||{},protectedBanks=protectedQuestionBankMap_();
   Object.keys(legacy).forEach(function(testId){
     const rec=legacy[testId];if(!rec||typeof rec!=="object"||rec.grade==null||!isTrustedLegacyGrade_(rec))return;
