@@ -396,7 +396,7 @@
       const fs=(window.customContent.flashcards||[]).filter(x=>x.mdkId===courseSel.value&&x.topicId===lectureTopicId);
       const builtInTopic=getBuiltInTopic(lectureTopicId),builtInLectures=getBuiltInLectures(builtInTopic);
       const additionalLectures=ls.filter(x=>x.isBuiltInOverride!==true);
-      $("lectureExisting").innerHTML='<option value="">— Новая дополнительная лекция —</option>'+builtInLectures.map((x,i)=>'<option value="builtin:'+i+'">Основная: '+esc(x.code||"")+' '+esc(x.title||"")+'</option>').join("")+additionalLectures.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join("");
+      $("lectureExisting").innerHTML='<option value="">— Новая дополнительная лекция —</option>'+builtInLectures.map((x,i)=>{const hidden=ls.some(v=>v.isBuiltInOverride===true&&String(v.sourceLectureCode||"")===String(x.code||"")&&v.hidden===true);return '<option value="builtin:'+i+'">'+(hidden?'[ИСКЛЮЧЕНА] ':'Основная: ')+esc(x.code||"")+' '+esc(x.title||"")+'</option>';}).join("")+additionalLectures.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join("");
       $("testExisting").innerHTML='<option value="">— Новый тест —</option>'+ts.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+' ('+((x.questions||[]).length)+' вопр.)</option>').join("");
       $("savedMaterials").innerHTML='<h4>Лекции ('+ls.length+')</h4><p style="font-size:12px;color:var(--muted)">Удаление убирает вложения из портала и активного хранилища; файлы Google Drive перемещаются в корзину.</p>'+(ls.length?ls.map(x=>'<div style="padding:8px;border-bottom:1px solid var(--border)"><b>'+esc(x.title)+'</b> <button class="btn ghost pick-lecture" data-id="'+esc(x.id)+'">Открыть для изменения</button> <button class="btn ghost delete-lecture-full" data-id="'+esc(x.id)+'" data-title="'+esc(x.title)+'">Удалить полностью</button></div>').join(""):'<p>Лекций пока нет.</p>')+
         '<h4 style="margin-top:16px">Тесты ('+ts.length+')</h4>'+(ts.length?ts.map(x=>'<div style="padding:8px;border-bottom:1px solid var(--border)"><b>'+esc(x.title)+'</b> · '+((x.questions||[]).length)+' заданий <button class="btn ghost pick-test" data-id="'+esc(x.id)+'">Открыть / просмотреть</button></div>').join(""):'<p>Тестов пока нет.</p>')+
@@ -444,7 +444,7 @@
     }
     function resetLecture(){
       lectureId="";builtInLectureIndex=null;$("lectureExisting").value="";$("lectureTitle").value="";$("lectureTargetGroups").value="";$("lectureBody").value="";
-      $("saveLectureBtn").textContent="Создать дополнительную лекцию";$("deleteLectureBtn").disabled=true;$("lectureStatus").textContent="";
+      $("saveLectureBtn").textContent="Создать дополнительную лекцию";$("deleteLectureBtn").textContent="Удалить полностью";$("deleteLectureBtn").disabled=true;$("lectureStatus").textContent="";
     }
     function loadLecture(){
       const id=$("lectureExisting").value;if(!id){resetLecture();return;}
@@ -458,8 +458,8 @@
         $("lectureTargetGroups").value=override&&Array.isArray(override.targetGroups)?override.targetGroups.join("; "):"";
         $("lectureBody").value=override&&override.content||base.content||"";
         $("saveLectureBtn").textContent="Сохранить основную лекцию";
-        $("deleteLectureBtn").disabled=!override;
-        $("lectureStatus").textContent=override?"Загружена изменённая основная лекция.":"Открыта исходная лекция. Сохранение создаст её редакцию.";
+        $("deleteLectureBtn").disabled=false;$("deleteLectureBtn").textContent=override&&override.hidden===true?"Вернуть основную лекцию":"Исключить из курса";
+        $("lectureStatus").textContent=override&&override.hidden===true?"Основная лекция исключена из курса. Её можно вернуть.":(override?"Загружена изменённая основная лекция.":"Открыта исходная лекция.");
         return;
       }
       builtInLectureIndex=null;
@@ -651,7 +651,7 @@
       const targetGroups=$("lectureTargetGroups").value.split(/[;\n]/).map(function(group){return group.trim();}).filter(Boolean);
       const previousLecture=records("lecture",topicId).find(function(item){return String(item.id)===String(id);});
       const payload={id:id,mdkId:courseSel.value,topicId:topicId,type:"lecture",title:title,code:base?base.code:"Доп. лекция",content:content,targetGroups:targetGroups,planDate:previousLecture&&previousLecture.planDate||"",planHours:previousLecture&&previousLecture.planHours!=null?previousLecture.planHours:"",planKind:previousLecture&&previousLecture.planKind||""};
-      if(base){payload.isBuiltInOverride=true;payload.sourceLectureCode=base.code;}
+      if(base){payload.isBuiltInOverride=true;payload.sourceLectureCode=base.code;payload.hidden=previousLecture&&previousLecture.hidden===true;}
       const saveButton=$("saveLectureBtn");
       if(saveButton.disabled)return;
       saveButton.disabled=true;
@@ -667,10 +667,28 @@
         status.textContent=(e&&e.message?e.message:"Ошибка сохранения")+". ID материала сохранён: повторное нажатие обновит эту же запись.";
       }).finally(()=>{saveButton.disabled=false;});
     };
-    $("deleteLectureBtn").onclick=function(){
-      if(!lectureId||!confirm("Полностью удалить выбранную лекцию? Лекция и связанные файлы будут удалены из портала; файлы Google Drive попадут в корзину, а не будут безвозвратно стёрты. Ранее скачанные копии на устройствах студентов автоматически не удаляются."))return;
-      const id=lectureId;$("lectureStatus").textContent="Полное удаление лекции и вложений…";
-      window.API.deleteCustomContent(id,courseSel.value).then(r=>{if(!r.success)throw new Error(r.error||"Ошибка удаления");resetLecture();return new Promise(resolve=>refreshContent(resolve));}).then(()=>$("lectureStatus").textContent="Лекция и связанные файлы удалены.").catch(e=>$("lectureStatus").textContent=e.message);
+    $("deleteLectureBtn").onclick=async function(){
+      if(builtInLectureIndex!==null){
+        const base=getBuiltInLectures(getBuiltInTopic(topicSel.value))[builtInLectureIndex];if(!base)return;
+        const existing=records("lecture",topicSel.value).find(x=>x.isBuiltInOverride===true&&String(x.sourceLectureCode||"")===String(base.code||""));
+        const restoring=!!(existing&&existing.hidden===true);
+        if(!confirm(restoring?"Вернуть основную лекцию в курс?":"Исключить основную лекцию из курса? Текст не удаляется безвозвратно — лекцию можно будет вернуть."))return;
+        this.disabled=true;$("lectureStatus").textContent=restoring?"Восстановление лекции…":"Исключение лекции…";
+        try{
+          const id=existing&&existing.id||("lec-override-"+courseSel.value+"-"+topicSel.value+"-"+String(base.code||builtInLectureIndex).replace(/[^A-Za-z0-9._-]/g,"-"));
+          const result=await window.API.saveCustomContent({id:id,mdkId:courseSel.value,topicId:topicSel.value,type:"lecture",title:existing&&existing.title||base.title,code:base.code,content:existing&&existing.content||base.content||"",targetGroups:existing&&existing.targetGroups||[],isBuiltInOverride:true,sourceLectureCode:base.code,hidden:!restoring});
+          if(!result||!result.success)throw new Error(result&&result.error||"Не удалось изменить видимость лекции.");
+          await new Promise(resolve=>refreshContent(resolve));loadLecture();
+          $("lectureStatus").textContent=restoring?"Основная лекция возвращена в курс ✓":"Лекция исключена из курса. Её можно вернуть выбором этой лекции.";
+        }catch(error){$("lectureStatus").textContent=error.message||"Ошибка изменения лекции.";}
+        finally{this.disabled=false;}
+        return;
+      }
+      if(!lectureId||!confirm("Полностью удалить выбранную дополнительную лекцию? Связанные файлы будут удалены из портала; файлы Google Drive попадут в корзину. Ранее скачанные копии автоматически не удаляются."))return;
+      const id=lectureId;this.disabled=true;$("lectureStatus").textContent="Полное удаление лекции и вложений…";
+      try{const r=await window.API.deleteCustomContent(id,courseSel.value);if(!r||!r.success)throw new Error(r&&r.error||"Ошибка удаления");resetLecture();await new Promise(resolve=>refreshContent(resolve));$("lectureStatus").textContent="Лекция и связанные файлы удалены.";}
+      catch(error){$("lectureStatus").textContent=error.message||"Ошибка удаления.";}
+      finally{this.disabled=false;}
     };
     $("addQuestionBtn").onclick=function(){
       const q=$("qText").value.trim(),enteredOptions=["qA","qB","qC","qD"].map(id=>$(id).value.trim()),correct=Number($("qCorrect").value);
