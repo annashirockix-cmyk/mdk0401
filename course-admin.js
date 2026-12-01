@@ -414,7 +414,7 @@
         const p=plan||{},sid=String(p.sessionId||p.id||("new-"+index)),hours=(Number(p.theoryHours)||0)+(Number(p.practiceHours)||0),pairs=Number(p.pairCount)||hours/2||1,isNew=!plan,kind=p.lessonType||(Number(p.theoryHours)>0&&Number(p.practiceHours)>0?"mixed":Number(p.practiceHours)>0?"practice":"theory");
         const selectedActivity=topic.activities.find(function(x){return x.key===String(p.activityKey||"");});
         const activityOptions=topic.activities.map(function(x){return '<option value="'+escAttr(x.key)+'" data-title="'+escAttr(x.title)+'" data-code="'+escAttr(x.code)+'" data-type="'+escAttr(x.type)+'" data-lecture-id="'+escAttr(x.lectureId||"")+'" '+(selectedActivity&&selectedActivity.key===x.key?"selected":"")+'>'+escAttr(x.code+" — "+x.title)+'</option>';}).join("");
-        const unknownActivity=p.activityKey&&!selectedActivity?'<option value="'+escAttr(p.activityKey)+'" selected>'+escAttr(p.activityCode||p.activityKey)+' — сохранённая запись</option>':"";
+        const unknownActivity=p.activityKey&&!selectedActivity?'<option value="'+escAttr(p.activityKey)+'" data-code="'+escAttr(p.activityCode||"")+'" data-type="'+escAttr(p.activityType||"")+'" data-lecture-id="'+escAttr(p.lectureId||"")+'" selected>'+escAttr(p.activityCode||p.activityKey)+' — сохранённая запись</option>':"";
         const initialTitle=selectedActivity?selectedActivity.title:(p.title||topic.title);
         const legacy=p.lectureId?"<div class='ktp-legacy-note'>Старая запись лекции — сохранена как отдельное занятие</div>":"";
         return '<div class="ktp-session-row" data-plan-topic="'+escAttr(topic.id)+'" data-session-id="'+escAttr(sid)+'" data-plan-id="'+escAttr(p.id||"")+'" style="display:grid;grid-template-columns:repeat(4,minmax(110px,1fr));gap:7px;align-items:end;padding:10px;margin:8px 0;border:1px solid var(--border);border-radius:10px;background:var(--card)">'+
@@ -592,14 +592,14 @@
         const title=String(built&&built.title||custom&&custom.title||topicRow.title||""),code=String(built&&built.code||custom&&custom.code||"");
         plans.filter(x=>String(x.topicId)===topicId&&(Number(x.theoryHours)||0)+(Number(x.practiceHours)||0)>0).forEach(function(p){
           const th=Number(p.theoryHours)||0,ph=Number(p.practiceHours)||0;
-          rows.push({date:String(p.date||""),code:code,topic:title,title:String(p.title||title),pairs:(th+ph)/2,theory:th,practice:ph,kind:String(p.lessonType||"")});
+          rows.push({date:String(p.date||""),code:code,topic:title,activityCode:String(p.activityCode||""),activityType:String(p.activityType||""),title:String(p.title||title),pairs:(th+ph)/2,theory:th,practice:ph,kind:String(p.lessonType||"")});
         });
       });
       rows.sort(function(a,b){return (a.date||"9999").localeCompare(b.date||"9999");});
       const theoryTotal=rows.reduce((n,r)=>n+r.theory,0),practiceTotal=rows.reduce((n,r)=>n+r.practice,0);
-      const lines=[["№","Дата","Код темы","Тема","Вид занятия","Наименование занятия","Пары (2 ч)","Теория, ч","Практика, ч","Всего, ч"]];
-      rows.forEach(function(r,i){lines.push([i+1,r.date,r.code,r.topic,r.kind==="theory"?"Теория":r.kind==="practice"?"Практика":r.kind==="mixed"?"Смешанное":"",r.title,r.pairs,r.theory,r.practice,r.theory+r.practice]);});
-      lines.push(["","","","","","ИТОГО ПО ДИСЦИПЛИНЕ","",theoryTotal,practiceTotal,theoryTotal+practiceTotal]);
+      const lines=[["№","Дата","Код темы","Тема","Вид занятия","Код материала / работы","Тип материала","Наименование занятия","Пары (2 ч)","Теория, ч","Практика, ч","Всего, ч"]];
+      rows.forEach(function(r,i){lines.push([i+1,r.date,r.code,r.topic,r.kind==="theory"?"Теория":r.kind==="practice"?"Практика":r.kind==="mixed"?"Смешанное":"",r.activityCode,r.activityType==="lecture"?"Лекция":r.activityType==="practical"?"Практическая работа":r.activityType==="selfWork"?"Самостоятельная работа":"",r.title,r.pairs,r.theory,r.practice,r.theory+r.practice]);});
+      lines.push(["","","","","","","","ИТОГО ПО ДИСЦИПЛИНЕ","",theoryTotal,practiceTotal,theoryTotal+practiceTotal]);
       const csv="\uFEFF"+lines.map(row=>row.map(csvCell).join(";")).join("\r\n"),blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");
       link.href=url;link.download="KTP_"+courseId+"_"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(link);link.click();link.remove();setTimeout(function(){URL.revokeObjectURL(url);},1000);
       window.showToast&&window.showToast("КТП выгружен. Занятий: "+rows.length+"; всего часов: "+(theoryTotal+practiceTotal)+".");
