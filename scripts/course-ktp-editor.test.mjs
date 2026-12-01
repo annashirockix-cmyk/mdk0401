@@ -50,6 +50,21 @@ test("lecture editor saves homework and offers reusable phrase templates", () =>
   assert.match(app, /courseId !== "ENB" && courseId !== "ENT"/);
 });
 
+test("KTP links sessions to built-in lectures, practicals and independent work", () => {
+  assert.match(editor, /built\.practicals/);
+  assert.match(editor, /built\.selfWork/);
+  assert.match(editor, /key:"lecture:/);
+  assert.match(editor, /key:"practical:/);
+  assert.match(editor, /key:"selfWork:/);
+  assert.match(editor, /class="self-input ktp-activity"/);
+  assert.match(editor, /activityKey:activityKey/);
+  assert.match(editor, /activityCode:activityCode/);
+  assert.match(editor, /activityType:activityType/);
+  assert.match(editor, /sourceLectureCode:sourceLectureCode/);
+  assert.match(editor, /Код материала \/ работы/);
+  assert.match(editor, /Самостоятельная работа/);
+});
+
 test("built-in lectures can be reversibly excluded and restored without deleting source content", () => {
   assert.match(editor, /Исключить из курса/);
   assert.match(editor, /Вернуть основную лекцию/);
