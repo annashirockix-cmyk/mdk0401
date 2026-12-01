@@ -89,7 +89,14 @@ function handleRequest_(e, bridge) {
   let requestAction = "";
   try {
     const data = {};
-    if (e && e.parameter && e.parameter.payload) {
+    if (e && e.parameter && e.parameter.payloadGzip) {
+      // Large lesson payloads are gzip-compressed in the browser before being
+      // submitted through HtmlService's iframe form bridge.
+      const compressedBytes = Utilities.base64Decode(String(e.parameter.payloadGzip));
+      const unzippedBlob = Utilities.ungzip(Utilities.newBlob(compressedBytes, "application/gzip", "portal-payload.json.gz"));
+      const parsed = JSON.parse(unzippedBlob.getDataAsString("UTF-8"));
+      Object.keys(parsed || {}).forEach(function (key) { data[key] = parsed[key]; });
+    } else if (e && e.parameter && e.parameter.payload) {
       const parsed = JSON.parse(String(e.parameter.payload));
       Object.keys(parsed || {}).forEach(function (key) { data[key] = parsed[key]; });
     } else if (e && e.postData && e.postData.contents) {
@@ -98,7 +105,7 @@ function handleRequest_(e, bridge) {
     }
     if (e && e.parameter) {
       Object.keys(e.parameter).forEach(function (key) {
-        if (key === "portalBridge" || key === "portalNonce" || key === "payload") return;
+        if (key === "portalBridge" || key === "portalNonce" || key === "payload" || key === "payloadGzip") return;
         if (data[key] === undefined) data[key] = e.parameter[key];
       });
     }
