@@ -9,9 +9,9 @@ test("course editor exposes one discipline-wide KTP with date and theory/practic
   assert.match(editor, /id="coursePlanPanel"/);
   assert.match(editor, /function renderCoursePlanSection\(\)/);
   assert.match(editor, /data-plan-topic=/);
-  assert.match(editor, /class="plan-date" type="date"/);
-  assert.match(editor, /class="plan-theory" type="number"/);
-  assert.match(editor, /class="plan-practice" type="number"/);
+  assert.match(editor, /class="self-input plan-date" type="date"/);
+  assert.match(editor, /class="self-input plan-theory" type="number"/);
+  assert.match(editor, /class="self-input plan-practice" type="number"/);
   assert.match(editor, /Всего по дисциплине:/);
   assert.match(editor, /ИТОГО ПО ДИСЦИПЛИНЕ/);
   assert.match(editor, /renderCoursePlanSection\(\);/);
