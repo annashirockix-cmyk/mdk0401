@@ -525,6 +525,8 @@
       app.innerHTML = '<div class="module" style="text-align:center;padding:40px;color:var(--err)">Только для преподавателя</div>';
       return;
     }
+    var adminIdentity = window.state.staff || window.state.student;
+    var isAdmin = !!(adminIdentity && adminIdentity.role === "admin");
     app.innerHTML =
       '<a class="backlink" href="#/" style="color:var(--accent)">← На главную</a>' +
       '<section class="hero"><h1>Админка</h1></section>' +
@@ -532,7 +534,38 @@
       '<div class="module" style="margin-top:12px">' +
       '<a class="btn ghost" href="#/journal">Журнал</a> ' +
       '<a class="btn ghost" href="#/reports">Отчёты</a> ' +
-      '<a class="btn ghost" href="#/rating">Рейтинг</a></div>';
+      '<a class="btn ghost" href="#/rating">Рейтинг</a></div>' +
+      (isAdmin ? '<section class="module" id="legacyMessageAuditPanel" style="margin-top:12px"><h3>Проверка старых личных сообщений</h3><p class="muted">Без переноса и изменений в таблице. Отчёт содержит только агрегированные числа, без имён, адресов и текста сообщений.</p><button class="btn" type="button" id="runLegacyMessageAudit">Проверить старые сообщения</button><p id="legacyMessageAuditStatus" role="status" aria-live="polite"></p><pre id="legacyMessageAuditResult" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto"></pre></section>' : '');
+    var auditButton = document.getElementById("runLegacyMessageAudit");
+    if (auditButton) auditButton.onclick = async function () {
+      var status = document.getElementById("legacyMessageAuditStatus");
+      var output = document.getElementById("legacyMessageAuditResult");
+      auditButton.disabled = true;
+      status.textContent = "Проверяем старую таблицу Messages…";
+      output.textContent = "";
+      try {
+        if (!window.API || !window.API.auditLegacyMessages) throw new Error("Обновите страницу: API диагностики недоступен.");
+        var report = await window.API.auditLegacyMessages();
+        if (!report || report.success !== true || report.readOnly !== true) throw new Error(report && report.error || "Сервер не подтвердил безопасную проверку.");
+        var safeReport = {
+          readOnly: true,
+          total: report.total || 0,
+          nonEmpty: report.nonEmpty || 0,
+          eligible: report.eligible || 0,
+          skipped: report.skipped || 0,
+          uniqueConversations: report.uniqueConversations || 0,
+          duplicateIdRows: report.duplicateIdRows || 0,
+          issues: report.issues || {},
+          courseCounts: report.courseCounts || {}
+        };
+        output.textContent = JSON.stringify(safeReport, null, 2);
+        status.textContent = "Проверка завершена. Данные не переносились и не изменялись.";
+      } catch (error) {
+        status.textContent = "Не удалось выполнить проверку: " + String(error.message || error);
+      } finally {
+        auditButton.disabled = false;
+      }
+    };
     var box = document.getElementById("ad");
     if (!window.API || !window.API.getStudents) {
       box.textContent = "API недоступен";
