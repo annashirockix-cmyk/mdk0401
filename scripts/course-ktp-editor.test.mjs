@@ -16,7 +16,7 @@ test("course editor provides topic-level multi-session KTP with pair-based hours
   assert.match(editor, /class="self-input ktp-practice" type="number"/);
   assert.match(editor, /add-ktp-session/);
   assert.match(editor, /pairCount:pairs/);
-  assert.match(editor, /Часы темы:/);
+  assert.match(editor, /Часы темы в расписании:/);
   assert.match(editor, /ИТОГО/);
   assert.match(editor, /Проверка плана/);
   assert.match(editor, /function bindKtpSave/);
