@@ -912,10 +912,10 @@ window.renderTopicPage = function(courseId, topicId, activeTab) {
         if(!Array.isArray(topic.__originalLectures))topic.__originalLectures=(topic.lectures||[]).slice();
         var builtInLectures=topic.__originalLectures.map(function(base){
             var override=customTopicLectures.find(function(item){return item.isBuiltInOverride===true&&String(item.sourceLectureCode||"")===String(base.code||"");});
-            return override?{id:override.id,code:base.code,title:override.title||base.title,content:safeCustomLectureHtml(override.content||""),hidden:override.hidden===true}:base;
+            return override?{id:override.id,code:base.code,title:override.title||base.title,content:safeCustomLectureHtml(override.content||""),homework:override.homework||"",hidden:override.hidden===true}:base;
         }).filter(function(lecture){return lecture.hidden!==true;});
         var additionalLectures=customTopicLectures.filter(function(lecture){return lecture.isBuiltInOverride!==true;}).map(function(lecture){
-            return {id:lecture.id,code:lecture.code||"Доп. лекция",title:lecture.title||"Материал преподавателя",content:safeCustomLectureHtml(lecture.content||"")};
+            return {id:lecture.id,code:lecture.code||"Доп. лекция",title:lecture.title||"Материал преподавателя",content:safeCustomLectureHtml(lecture.content||""),homework:lecture.homework||""};
         });
         topic.lectures=builtInLectures.concat(additionalLectures);
     }
@@ -990,6 +990,14 @@ window.renderTopicPage = function(courseId, topicId, activeTab) {
                     lectureBody.style.cssText = "padding:20px; border-top:1px solid var(--border); line-height:1.6; font-size:15px;";
                     lectureBody.innerHTML = lec.content || "";
                     details.appendChild(lectureBody);
+                    if (courseId !== "ENB" && courseId !== "ENT" && String(lec.homework || "").trim()) {
+                        var homeworkBox = document.createElement("section");
+                        homeworkBox.className = "lecture-homework";
+                        homeworkBox.style.cssText = "margin:0 20px 16px;padding:12px 14px;border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:9px;background:var(--card-soft);";
+                        var homeworkTitle = document.createElement("b"); homeworkTitle.textContent = "Домашнее задание"; homeworkBox.appendChild(homeworkTitle);
+                        var homeworkText = document.createElement("div"); homeworkText.style.cssText = "margin-top:6px;white-space:pre-wrap;"; homeworkText.textContent = String(lec.homework); homeworkBox.appendChild(homeworkText);
+                        details.appendChild(homeworkBox);
+                    }
                     var lectureFiles = (window.customContent && window.customContent.files || []).filter(function(item) { return String(item.mdkId || item.courseId || "") === String(courseId) && String(item.topicId || "") === String(topicId) && String(item.lectureId || "") === String(lec.id || ""); });
                     if (lectureFiles.length) {
                         var lectureFilesBox = document.createElement("section"); lectureFilesBox.style.cssText = "margin:0 20px 16px;padding:12px;border:1px solid var(--border);border-radius:9px;background:var(--card-soft);";
