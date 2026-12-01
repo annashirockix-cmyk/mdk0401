@@ -183,6 +183,7 @@
     app.innerHTML='<a href="#/" class="backlink">← На главную</a>'+
       '<section class="hero"><h1>Редактор учебного курса</h1><p>Создание, просмотр, изменение и удаление учебных материалов. Изменения доступны только в назначенных дисциплинах.</p></section>'+
       '<div class="module"><label>Дисциплина</label><select id="editorCourse" class="self-input">'+ids.map(id=>'<option value="'+id+'" '+(id===selected?"selected":"")+'>'+esc(COURSE_LABELS[id])+'</option>').join("")+'</select></div>'+
+      (isAdmin()?'<div class="module" id="bulkLectureCleanupPanel"><h3>Массовая очистка встроенных лекций</h3><p style="color:var(--muted)">Скрывает встроенные лекции во всех дисциплинах, кроме английского. Тесты, экзамены, банки вопросов, практические задания, самостоятельные работы, оценки и дополнительные материалы преподавателей не удаляются. Скрытие обратимо. Mastercam будет обработан отдельно по утверждённому списку материалов.</p><button class="btn" id="bulkHideBuiltInLectures" type="button">Очистить встроенные лекции во всех остальных предметах</button> <span id="bulkLectureCleanupStatus" aria-live="polite"></span><div id="bulkLectureCleanupDetails" style="margin-top:8px;font-size:12px;color:var(--muted)"></div></div>':'')+
       '<div class="module"><h3>Добавить раздел или подраздел</h3><p style="color:var(--muted)">Раздел — самостоятельная тема верхнего уровня. Подраздел — вложенная тема внутри выбранного раздела. Уже созданные лекции при изменении структуры не удаляются.</p><label for="newTopicKind">Что добавить?</label><select id="newTopicKind" class="self-input" style="margin:6px 0"><option value="section">Новый раздел</option><option value="subtopic">Подраздел внутри раздела</option></select><input id="newTopicCode" class="self-input" placeholder="Код, например Раздел 2 / Тема 2.1" style="margin:8px 0"><input id="newTopicTitle" class="self-input" placeholder="Название раздела или подраздела" style="margin:8px 0"><label for="newTopicParent" style="display:block;margin:8px 0 4px">Родительский раздел</label><select id="newTopicParent" class="self-input" style="margin:4px 0 8px" disabled><option value="">Выберите раздел для подраздела</option></select><button class="btn" id="createTopicBtn">Добавить в структуру</button> <span id="topicStatus" aria-live="polite"></span></div>'+
       '<div class="module" id="topicHierarchyPanel"><h3>Структура дисциплины</h3><p style="font-size:12px;color:var(--muted)">Разделы и вложенные темы отображаются сразу. Подтема создаётся через поле «Родительская тема» выше.</p><div id="topicHierarchyTree"></div></div>'+
       '<div class="module"><h3>1а. Изменить основную тему</h3><p style="color:var(--muted)">Изменение кода и названия существующей темы без удаления исходных учебных материалов.</p><select id="mainTopicExisting" class="self-input"></select><input id="mainTopicCode" class="self-input" placeholder="Код темы" style="margin:8px 0"><input id="mainTopicTitle" class="self-input" placeholder="Название темы" style="margin:8px 0"><button class="btn" id="saveMainTopicBtn" type="button">Сохранить название основной темы</button> <span id="mainTopicStatus" aria-live="polite"></span></div>'+
@@ -269,6 +270,49 @@
     }
     function getBuiltInTopic(topicId){return getBuiltInTopics(courseSel.value).find(x=>String(x.id)===String(topicId));}
     function getBuiltInLectures(topic){return topic?(Array.isArray(topic.__originalLectures)?topic.__originalLectures:(topic.lectures||[])):[];}
+    if(isAdmin()&&$("bulkHideBuiltInLectures")){
+      $("bulkHideBuiltInLectures").onclick=async function(){
+        const button=this,status=$("bulkLectureCleanupStatus"),details=$("bulkLectureCleanupDetails");
+        const targets=[];
+        const included=allIds.filter(id=>id!=="ENB"&&id!=="ENT"&&id!=="MCAM");
+        included.forEach(function(courseId){
+          const course=window.MDK_DATA&&window.MDK_DATA[courseId];if(!course)return;
+          (course.sections||[]).forEach(function(section){
+            (section.topics||[]).forEach(function(topic){
+              const rows=(window.customContent&&window.customContent.lectures||[]).filter(function(x){return String(x.mdkId)===String(courseId)&&String(x.topicId)===String(topic.id)&&x.isBuiltInOverride===true;});
+              getBuiltInLectures(topic).forEach(function(base){
+                const existing=rows.find(function(x){return String(x.sourceLectureCode||"")===String(base.code||"");});
+                if(!existing||existing.hidden!==true)targets.push({courseId:courseId,topicId:topic.id,base:base,existing:existing||null});
+              });
+            });
+          });
+        });
+        const counts={};targets.forEach(function(x){counts[x.courseId]=(counts[x.courseId]||0)+1;});
+        details.textContent=targets.length?("К очистке: "+targets.length+" встроенных лекций. "+Object.keys(counts).map(function(id){return (COURSE_LABELS[id]||id)+": "+counts[id];}).join(" · ")):"Новых действий нет: все найденные встроенные лекции уже скрыты.";
+        if(!targets.length)return;
+        if(!confirm("Скрыть "+targets.length+" встроенных лекций во всех дисциплинах, кроме английского и Mastercam? Тесты, экзамены и практические задания сохранятся. Дополнительные лекции преподавателей не затрагиваются. Операцию можно отменить, вернув лекции в редакторе."))return;
+        button.disabled=true;let done=0,failed=[];
+        for(let i=0;i<targets.length;i+=3){
+          const batch=targets.slice(i,i+3);
+          const results=await Promise.all(batch.map(async function(item){
+            const base=item.base,old=item.existing;
+            const id=old&&old.id||("lec-override-"+item.courseId+"-"+item.topicId+"-"+String(base.code||"lecture").replace(/[^A-Za-z0-9._-]/g,"-"));
+            try{
+              const result=await window.API.saveCustomContent({id:id,mdkId:item.courseId,topicId:item.topicId,type:"lecture",title:old&&old.title||base.title||"Лекция",code:base.code,content:old&&old.content||base.content||"",homework:old&&old.homework||"",targetGroups:old&&old.targetGroups||[],isBuiltInOverride:true,sourceLectureCode:base.code,hidden:true});
+              if(!result||!result.success)throw new Error(result&&result.error||"Ошибка сохранения");
+              return {ok:true};
+            }catch(error){return {ok:false,courseId:item.courseId,topicId:item.topicId,code:base.code,error:error.message||String(error)};}
+          }));
+          results.forEach(function(result){if(result.ok)done++;else failed.push(result);});
+          status.textContent="Обработано "+done+" из "+targets.length+"…";
+          details.textContent="Успешно: "+done+" · Ошибок: "+failed.length;
+        }
+        button.disabled=false;
+        status.textContent="Завершено: скрыто "+done+" из "+targets.length+" встроенных лекций.";
+        if(failed.length)details.textContent="Не удалось скрыть "+failed.length+" лекций: "+failed.slice(0,8).map(function(x){return (COURSE_LABELS[x.courseId]||x.courseId)+" / "+x.code+": "+x.error;}).join(" · ");
+        if(window.loadGlobalCustomContent)await new Promise(function(resolve){window.loadGlobalCustomContent(resolve);});
+      };
+    }
     let examBankRows=[],editingExamQuestion=-1;
     function examTypeFields(){
       const type=$("examQuestionType").value,isChoice=type==="mc"||type==="multi",isTF=type==="true_false",isNumeric=type==="numeric",isText=type==="short_text",isOrder=type==="order",isMatch=type==="matching";
