@@ -32,6 +32,8 @@ jobs:
         run: node --test scripts/gas-read-load-test.test.mjs
       - name: Check Apps Script nested iframe response bridge
         run: node --test scripts/api-iframe-bridge.test.mjs && node --check api.js && node --check < Code.gs
+      - name: Check compressed large lecture transport
+        run: node --test scripts/api-large-payload.test.mjs && node --check api.js && node --check < Code.gs
       - name: Check PWA install experience
         run: node --test scripts/pwa-install.test.mjs
       - name: Check offline cache integrity
