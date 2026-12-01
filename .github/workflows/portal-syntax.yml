@@ -20,7 +20,7 @@ jobs:
       - name: Check changed JavaScript modules
         run: |
           set -e
-          for file in api.js app.js webinars.js pwa-install.js offline-materials-cache.js offline-materials-ui.js questions-setup.js exam_0701.js exam_0401.js exam_0201.js exam_0202.js portal-final.js portal-genz.js rating-subjects.js workbooks.js network-party-games.js network-detective.js coop-detective.js sprut-tp-document-examples.js certificate-supplement.js avatar-studio.js teacher-tasks.js reports.js service-worker.js teacher-controls.js shop.js laboratory.js pdf-viewer.js materials-simulator.js machining-simulator.js english-vpr-engine.js english-proficiency-lab.js teacher-dashboard.js home-dashboard.js; do
+          for file in course-admin.js api.js app.js webinars.js pwa-install.js offline-materials-cache.js offline-materials-ui.js questions-setup.js exam_0701.js exam_0401.js exam_0201.js exam_0202.js portal-final.js portal-genz.js rating-subjects.js workbooks.js network-party-games.js network-detective.js coop-detective.js sprut-tp-document-examples.js certificate-supplement.js avatar-studio.js teacher-tasks.js reports.js service-worker.js teacher-controls.js shop.js laboratory.js pdf-viewer.js materials-simulator.js machining-simulator.js english-vpr-engine.js english-proficiency-lab.js teacher-dashboard.js home-dashboard.js; do
             echo "Checking $file"
             node --check "$file"
           done
@@ -114,7 +114,7 @@ jobs:
       - name: Install Playwright CLI for browser audit
         run: npm install --global playwright@1.62.0
       - name: Install Chromium for workbook print audit
-        run: PLAYWRIGHT_MODULE_PATH="$(npm root -g)/playwright" playwright install --with-deps chromium
+        run: PLAYWRIGHT_MODULE_PATH="$(npm root -g)/playwright" playwright install chromium
       - name: Run real-browser portal navigation audit
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/navigation-audit-server.log 2>&1 &
@@ -147,7 +147,15 @@ jobs:
           SERVER_PID=$!
           trap "kill $SERVER_PID" EXIT
           for attempt in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
-          PLAYWRIGHT_MODULE_PATH="$(npm root -g)/playwright" node scripts/course-constructor-browser-audit.mjs
+          echo "=== Constructor server diagnostics ==="
+          curl -sS -D /tmp/constructor-course-admin-headers.txt "http://127.0.0.1:4173/course-admin.js?v=45" -o /tmp/constructor-course-admin-body.txt || true
+          cat /tmp/constructor-course-admin-headers.txt
+          head -c 500 /tmp/constructor-course-admin-body.txt || true
+          echo
+          ls -la course-admin.js
+          echo "=== Constructor HTTP server log ==="
+          cat /tmp/constructor-audit-server.log || true
+                    PLAYWRIGHT_MODULE_PATH="$(npm root -g)/playwright" node scripts/course-constructor-browser-audit.mjs
       - name: Upload constructor audit report
         if: always()
         uses: actions/upload-artifact@v4
