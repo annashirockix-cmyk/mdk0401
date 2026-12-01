@@ -6,7 +6,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || "playwright")
 const baseUrl = process.env.CONSTRUCTOR_AUDIT_URL || "http://127.0.0.1:4173/";
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-page.on("pageerror", error => console.log("PAGE_ERROR", error.stack || error.message));
+page.on("pageerror", error => console.log("PAGE_ERROR", JSON.stringify({name:error.name,message:error.message,stack:error.stack,location:error.location||null})));\npage.on("response", async response => { const request=response.request(); if (request.resourceType()==="script") { const headers=response.headers(); const contentType=headers["content-type"]||""; if (!response.ok() || /text\\/html/i.test(contentType)) console.log("SCRIPT_RESPONSE_DIAGNOSTIC", JSON.stringify({url:response.url(),status:response.status(),contentType})); } });
 page.on("console", message => { if (message.type() === "error" || /FLASHCARD_/.test(message.text())) console.log("BROWSER_CONSOLE", message.type(), JSON.stringify(message.location()), message.text()); });
 page.on("requestfailed", request => console.log("REQUEST_FAILED", request.url(), request.failure()?.errorText));
 page.on("console", message => { if (message.type() === "error") console.log("PAGE_CONSOLE_ERROR", message.text()); });
