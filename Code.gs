@@ -85,6 +85,8 @@ function doPost(e) {
 
 function handleRequest_(e, bridge) {
   const bridgeNonce = e && e.parameter ? String(e.parameter.portalNonce || "") : "";
+  const requestStartedAt = Date.now();
+  let requestAction = "";
   try {
     const data = {};
     if (e && e.parameter && e.parameter.payload) {
@@ -102,6 +104,7 @@ function handleRequest_(e, bridge) {
     }
 
     const action = String(data.action || "").toLowerCase().replace(/[_-]/g, "");
+    requestAction = action;
     let result;
 
     switch (action) {
@@ -265,8 +268,10 @@ function handleRequest_(e, bridge) {
       default:
         result = { success: false, error: "Неизвестное действие: " + action };
     }
+    console.log("[Portal API timing] action=" + (requestAction || "unknown") + " totalMs=" + (Date.now() - requestStartedAt) + " bridge=" + Boolean(bridge));
     return bridge ? portalBridgeHtml_(result, bridgeNonce) : json_(result);
   } catch (error) {
+    console.error("[Portal API failure] action=" + (requestAction || "unknown") + " totalMs=" + (Date.now() - requestStartedAt));
     console.error(error && error.stack ? error.stack : error);
     const failure = { success: false, error: String(error && error.message ? error.message : error) };
     return bridge ? portalBridgeHtml_(failure, bridgeNonce) : json_(failure);
@@ -763,6 +768,13 @@ function findInvite_(code) {
 }
 
 function login_(data) {
+  const loginStartedAt = Date.now();
+  let loginStageAt = loginStartedAt;
+  const loginTiming = function(stage) {
+    const now = Date.now();
+    console.log("[Portal login timing] " + stage + " stageMs=" + (now - loginStageAt) + " elapsedMs=" + (now - loginStartedAt));
+    loginStageAt = now;
+  };
   const email = email_(data.email);
   const password = String(data.password || "");
   if (!email || !password) return { success: false, error: "Введите email и пароль." };
@@ -775,6 +787,7 @@ function login_(data) {
   if (attempts >= 8) return { success: false, error: "Слишком много попыток. Подождите 15 минут и попробуйте снова." };
 
   const user = userByEmail_(email);
+  loginTiming("user_lookup");
   let valid = false;
   if (user) {
     valid = user.passwordSalt
@@ -792,6 +805,7 @@ function login_(data) {
     }
   }
 
+  loginTiming("password_check");
   if (!valid) {
     cache.put(attemptKey, String(attempts + 1), 900);
     return { success: false, error: "Неверный email или пароль." };
@@ -819,6 +833,10 @@ function login_(data) {
     purchasedCardEffects: Array.isArray(savedPayload.purchasedCardEffects) ? savedPayload.purchasedCardEffects : [],
     activeCardEffect: savedPayload.activeCardEffect || "none"
   };
+  loginTiming("profile_build");
+  const sessionToken = createSession_(user);
+  loginTiming("session_create");
+  console.log("[Portal login timing] complete elapsedMs=" + (Date.now() - loginStartedAt));
   return {
     success: true,
     email: user.email,
@@ -827,7 +845,7 @@ function login_(data) {
     role: user.role,
     courses: user.courses ? user.courses.split(",").filter(Boolean) : [],
     profile: profile,
-    token: createSession_(user)
+    token: sessionToken
   };
 }
 
