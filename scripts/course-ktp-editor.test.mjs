@@ -107,15 +107,25 @@ test("built-in lectures can be reversibly excluded and restored without deleting
 });
 
 
-test("curriculum workspace is placed above lesson editing and combines structure with KTP", () => {
-  assert.match(editor, /id="curriculumHome"/);
-  assert.match(editor, /Главная учебного плана/);
-  assert.match(editor, /curriculumHome\.appendChild\(hierarchyPanel\)/);
-  assert.match(editor, /curriculumHome\.appendChild\(planPanel\)/);
+test("course editor removes redundant curriculum home and keeps structure and KTP as direct panels", () => {
+  assert.doesNotMatch(editor, /id="curriculumHome"/);
+  assert.doesNotMatch(editor, /Главная учебного плана/);
+  assert.match(editor, /id="topicHierarchyPanel"/);
+  assert.match(editor, /id="coursePlanPanel"/);
+  assert.match(editor, /anchor\.insertAdjacentElement\("afterend",hierarchyPanel\)/);
+  assert.match(editor, /anchor\.insertAdjacentElement\("afterend",planPanel\)/);
   assert.match(editor, /id="lectureEditorPanel"/);
-  assert.match(editor, /data-scroll-to="coursePlanPanel"/);
-  assert.match(editor, /curriculumHome\.querySelectorAll\("\[data-scroll-to\]"\)/);
   assert.match(editor, /Лекции этой темы/);
+});
+
+test("lecture editor offers editable templates based on KTP sections", () => {
+  assert.match(editor, /Шаблоны заполнения по образцу КТП/);
+  assert.match(editor, /Теоретическое занятие/);
+  assert.match(editor, /Практическое занятие/);
+  assert.match(editor, /Лабораторная работа/);
+  assert.match(editor, /Самостоятельная работа/);
+  assert.match(editor, /ДЗ: технологическая документация/);
+  assert.match(editor, /setRangeText\(phrase,start,end,"end"\)/);
 });
 
 test("teacher can explicitly add top-level sections and nested subsections", () => {
