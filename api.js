@@ -33,6 +33,39 @@ function isBridgeFrameSource(source, frameWindow) {
   return false;
 }
 
+function encodeBase64Bytes(buffer) {
+  var bytes = new Uint8Array(buffer), binary = "", chunkSize = 0x8000;
+  for (var offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(offset, Math.min(offset + chunkSize, bytes.length)));
+  }
+  return btoa(binary);
+}
+
+function portalPayloadTransport(action, params) {
+  var json = JSON.stringify(params);
+  // Large lesson HTML sent as a hidden form field can be several hundred KB.
+  // Gzip only saveCustomContent requests; every other API action keeps its existing wire format.
+  if (action !== "saveCustomContent" || json.length < 48000 ||
+      typeof CompressionStream === "undefined" || typeof Blob === "undefined" || typeof Response === "undefined") {
+    return Promise.resolve({field: "payload", value: json});
+  }
+  try {
+    var compressedStream = new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"));
+    return new Response(compressedStream).arrayBuffer().then(function(buffer) {
+      var encoded = encodeBase64Bytes(buffer);
+      // If compression is ineffective, keep the original payload rather than
+      // adding base64 overhead.
+      return encoded.length < json.length * 0.9
+        ? {field: "payloadGzip", value: encoded}
+        : {field: "payload", value: json};
+    }).catch(function() {
+      return {field: "payload", value: json};
+    });
+  } catch (error) {
+    return Promise.resolve({field: "payload", value: json});
+  }
+}
+
 function fetchAPI(action, params, method, timeoutMs) {
   params = Object.assign({}, params || {});
   params.action = action;
@@ -40,75 +73,77 @@ function fetchAPI(action, params, method, timeoutMs) {
   if (token) params.token = token;
   var timeout = Math.max(30000, Number(timeoutMs) || 30000);
 
-  return new Promise(function(resolve, reject) {
-    var nonce = "mdk-" + Date.now() + "-" + Math.random().toString(36).slice(2);
-    var frameName = "mdk_api_" + nonce.replace(/[^a-zA-Z0-9_]/g, "_");
-    var iframe = document.createElement("iframe");
-    iframe.name = frameName;
-    iframe.title = "Служебный канал связи с учебным порталом";
-    iframe.style.display = "none";
-    iframe.setAttribute("aria-hidden", "true");
+  return portalPayloadTransport(action, params).then(function(transport) {
+    return new Promise(function(resolve, reject) {
+      var nonce = "mdk-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+      var frameName = "mdk_api_" + nonce.replace(/[^a-zA-Z0-9_]/g, "_");
+      var iframe = document.createElement("iframe");
+      iframe.name = frameName;
+      iframe.title = "Служебный канал связи с учебным порталом";
+      iframe.style.display = "none";
+      iframe.setAttribute("aria-hidden", "true");
 
-    var form = document.createElement("form");
-    form.method = "POST";
-    form.action = APPS_SCRIPT_URL;
-    form.target = frameName;
-    form.acceptCharset = "UTF-8";
-    form.style.display = "none";
+      var form = document.createElement("form");
+      form.method = "POST";
+      form.action = APPS_SCRIPT_URL;
+      form.target = frameName;
+      form.acceptCharset = "UTF-8";
+      form.style.display = "none";
 
-    function addField(name, value) {
-      var field = document.createElement("input");
-      field.type = "hidden";
-      field.name = name;
-      field.value = value;
-      form.appendChild(field);
-    }
-
-    addField("portalBridge", "1");
-    addField("portalNonce", nonce);
-    addField("payload", JSON.stringify(params));
-
-    var finished = false;
-    var timer = null;
-    function cleanup() {
-      window.removeEventListener("message", onMessage);
-      if (timer) clearTimeout(timer);
-      if (form.parentNode) form.parentNode.removeChild(form);
-      if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
-    }
-    function finish(error, result) {
-      if (finished) return;
-      finished = true;
-      cleanup();
-      if (error) reject(error);
-      else resolve(result);
-    }
-    function onMessage(event) {
-      if (!isBridgeFrameSource(event.source, iframe.contentWindow)) return;
-      var message = event.data;
-      if (!message || message.channel !== "mdk-portal-api" || message.nonce !== nonce) return;
-      if (!Object.prototype.hasOwnProperty.call(message, "result")) {
-        finish(new Error("Сервер вернул ответ без данных."));
-        return;
+      function addField(name, value) {
+        var field = document.createElement("input");
+        field.type = "hidden";
+        field.name = name;
+        field.value = value;
+        form.appendChild(field);
       }
-      finish(null, message.result);
-    }
 
-    window.addEventListener("message", onMessage);
-    timer = setTimeout(function() {
-      var error = new Error("Google Apps Script не вернул ответ через iframe-канал за " + Math.round(timeout / 1000) + " сек.");
-      error.name = "TimeoutError";
-      finish(error);
-    }, timeout);
+      addField("portalBridge", "1");
+      addField("portalNonce", nonce);
+      addField(transport.field, transport.value);
 
-    var host = document.body || document.documentElement;
-    host.appendChild(iframe);
-    host.appendChild(form);
-    try {
-      form.submit();
-    } catch (error) {
-      finish(error);
-    }
+      var finished = false;
+      var timer = null;
+      function cleanup() {
+        window.removeEventListener("message", onMessage);
+        if (timer) clearTimeout(timer);
+        if (form.parentNode) form.parentNode.removeChild(form);
+        if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+      }
+      function finish(error, result) {
+        if (finished) return;
+        finished = true;
+        cleanup();
+        if (error) reject(error);
+        else resolve(result);
+      }
+      function onMessage(event) {
+        if (!isBridgeFrameSource(event.source, iframe.contentWindow)) return;
+        var message = event.data;
+        if (!message || message.channel !== "mdk-portal-api" || message.nonce !== nonce) return;
+        if (!Object.prototype.hasOwnProperty.call(message, "result")) {
+          finish(new Error("Сервер вернул ответ без данных."));
+          return;
+        }
+        finish(null, message.result);
+      }
+
+      window.addEventListener("message", onMessage);
+      timer = setTimeout(function() {
+        var error = new Error("Google Apps Script не вернул ответ через iframe-канал за " + Math.round(timeout / 1000) + " сек.");
+        error.name = "TimeoutError";
+        finish(error);
+      }, timeout);
+
+      var host = document.body || document.documentElement;
+      host.appendChild(iframe);
+      host.appendChild(form);
+      try {
+        form.submit();
+      } catch (error) {
+        finish(error);
+      }
+    });
   }).then(function(result) {
     if (result && result.error && /сессия|авторизац|войдите/i.test(result.error)) {
       clearStoredSessionToken();
