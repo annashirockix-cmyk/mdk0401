@@ -399,20 +399,20 @@
       $("lectureExisting").innerHTML='<option value="">— Новая дополнительная лекция —</option>'+builtInLectures.map((x,i)=>'<option value="builtin:'+i+'">Основная: '+esc(x.code||"")+' '+esc(x.title||"")+'</option>').join("")+additionalLectures.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join("");
       $("testExisting").innerHTML='<option value="">— Новый тест —</option>'+ts.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+' ('+((x.questions||[]).length)+' вопр.)</option>').join("");
       $("savedMaterials").innerHTML='<h4>Лекции ('+ls.length+')</h4><p style="font-size:12px;color:var(--muted)">Удаление убирает вложения из портала и активного хранилища; файлы Google Drive перемещаются в корзину.</p>'+(ls.length?ls.map(x=>'<div style="padding:8px;border-bottom:1px solid var(--border)"><b>'+esc(x.title)+'</b> <button class="btn ghost pick-lecture" data-id="'+esc(x.id)+'">Открыть для изменения</button> <button class="btn ghost delete-lecture-full" data-id="'+esc(x.id)+'" data-title="'+esc(x.title)+'">Удалить полностью</button></div>').join(""):'<p>Лекций пока нет.</p>')+
-        renderLessonPlanSection(lectureTopicId,ls,builtInTopic)+
         '<h4 style="margin-top:16px">Тесты ('+ts.length+')</h4>'+(ts.length?ts.map(x=>'<div style="padding:8px;border-bottom:1px solid var(--border)"><b>'+esc(x.title)+'</b> · '+((x.questions||[]).length)+' заданий <button class="btn ghost pick-test" data-id="'+esc(x.id)+'">Открыть / просмотреть</button></div>').join(""):'<p>Тестов пока нет.</p>')+
         '<h4 style="margin-top:16px">Файлы темы ('+docs.length+')</h4>'+(docs.length?docs.map(x=>'<div style="padding:8px;border-bottom:1px solid var(--border)"><b>'+esc(x.title)+'</b> · '+esc(x.fileName||"файл")+' <button class="btn ghost delete-course-file" data-id="'+esc(x.id)+'">Удалить</button></div>').join(""):'<p>Файлов пока нет.</p>')+
         '<h4 style="margin-top:16px">Карточки ('+fs.length+')</h4>'+(fs.length?fs.map(x=>'<div style="padding:8px;border-bottom:1px solid var(--border)"><b>'+esc(x.title)+'</b> · '+((x.cards||[]).length)+' карточек · '+esc(x.track||"all")+' <button class="btn ghost pick-flashcards" data-id="'+esc(x.id)+'">Открыть конструктор</button></div>').join(""):'<p>Наборов карточек пока нет.</p>');
+      renderCoursePlanSection();
       $("savedMaterials").querySelectorAll(".pick-lecture").forEach(b=>b.onclick=()=>{ $("lectureExisting").value=b.dataset.id;loadLecture();});
       $("savedMaterials").querySelectorAll(".save-lesson-plan").forEach(function(button){
         button.onclick=async function(){
           const row=button.closest(".lesson-plan-row"),lectureId=row&&row.getAttribute("data-plan-lecture");if(!lectureId)return;
-          const theory=Number(row.querySelector(".plan-theory").value||0),practice=Number(row.querySelector(".plan-practice").value||0);
+          const theory=Number(row.querySelector(".plan-theory").value||0),practice=Number(row.querySelector(".plan-practice").value||0);const planTopicId=String(row.getAttribute("data-plan-topic")||"");
           if(!Number.isFinite(theory)||!Number.isFinite(practice)||theory<0||practice<0||theory>200||practice>200){window.showToast("Часы должны быть от 0 до 200.","err");return;}
-          const old=(window.customContent.lessonPlans||[]).find(x=>x.mdkId===courseSel.value&&x.topicId===lectureTopicId&&String(x.lectureId||"")===String(lectureId));
+          const old=(window.customContent.lessonPlans||[]).find(x=>x.mdkId===courseSel.value&&String(x.topicId)===planTopicId&&String(x.lectureId||"")===String(lectureId));
           button.disabled=true;button.textContent="Сохраняем…";
           try{
-            const result=await window.API.saveCustomContent({id:old&&old.id||("lessonplan-"+courseSel.value+"-"+lectureId),mdkId:courseSel.value,topicId:lectureTopicId,type:"lessonplan",title:(row.querySelector("b")||{}).textContent||"План занятия",content:"",lectureId:lectureId,date:row.querySelector(".plan-date").value,theoryHours:theory,practiceHours:practice});
+            const result=await window.API.saveCustomContent({id:old&&old.id||("lessonplan-"+courseSel.value+"-"+lectureId),mdkId:courseSel.value,topicId:planTopicId,type:"lessonplan",title:(row.querySelector("b")||{}).textContent||"План занятия",content:"",lectureId:lectureId,date:row.querySelector(".plan-date").value,theoryHours:theory,practiceHours:practice});
             if(!result||!result.success)throw new Error(result&&result.error||"Не удалось сохранить план занятия.");
             await new Promise(resolve=>refreshContent(resolve));$("lectureStatus").textContent="План занятия сохранён ✓";
           }catch(error){window.showToast(error.message||"Ошибка сохранения плана.","err");}
