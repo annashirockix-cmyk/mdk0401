@@ -413,7 +413,7 @@
       function sessionRow(topic,plan,index){
         const p=plan||{},sid=String(p.sessionId||p.id||("new-"+index)),hours=(Number(p.theoryHours)||0)+(Number(p.practiceHours)||0),pairs=Number(p.pairCount)||hours/2||1,isNew=!plan,kind=p.lessonType||(Number(p.theoryHours)>0&&Number(p.practiceHours)>0?"mixed":Number(p.practiceHours)>0?"practice":"theory");
         const selectedActivity=topic.activities.find(function(x){return x.key===String(p.activityKey||"");});
-        const activityOptions=topic.activities.map(function(x){return '<option value="'+escAttr(x.key)+'" data-title="'+escAttr(x.title)+'" '+(selectedActivity&&selectedActivity.key===x.key?"selected":"")+'>'+escAttr(x.code+" — "+x.title)+'</option>';}).join("");
+        const activityOptions=topic.activities.map(function(x){return '<option value="'+escAttr(x.key)+'" data-title="'+escAttr(x.title)+'" data-code="'+escAttr(x.code)+'" data-type="'+escAttr(x.type)+'" data-lecture-id="'+escAttr(x.lectureId||"")+'" '+(selectedActivity&&selectedActivity.key===x.key?"selected":"")+'>'+escAttr(x.code+" — "+x.title)+'</option>';}).join("");
         const unknownActivity=p.activityKey&&!selectedActivity?'<option value="'+escAttr(p.activityKey)+'" selected>'+escAttr(p.activityCode||p.activityKey)+' — сохранённая запись</option>':"";
         const initialTitle=selectedActivity?selectedActivity.title:(p.title||topic.title);
         const legacy=p.lectureId?"<div class='ktp-legacy-note'>Старая запись лекции — сохранена как отдельное занятие</div>":"";
@@ -450,9 +450,8 @@
         button.disabled=true;button.textContent="Сохраняем…";
         try{
           const activitySelect=row.querySelector(".ktp-activity"),activityKey=activitySelect?activitySelect.value:"",activity=activitySelect&&activitySelect.selectedOptions?activitySelect.selectedOptions[0]:null;
-          const activityCode=activity&&activity.value?String(activity.textContent||"").split(" — ")[0]:"",activityType=activityKey.split(":")[0]||"";
-          const linked=activityKey?groupsActivityLookup(courseSel.value,topicId,activityKey):null;
-          const result=await window.API.saveCustomContent({id:id,mdkId:courseSel.value,topicId:topicId,type:"lessonplan",title:row.querySelector(".ktp-title").value.trim()||"Занятие",content:"",date:row.querySelector(".ktp-date").value,lessonType:row.querySelector(".ktp-kind").value,pairCount:pairs,theoryHours:theory,practiceHours:practice,sessionId:sessionId,activityKey:activityKey,activityCode:activityCode,activityType:activityType,lectureId:linked&&linked.lectureId||""});
+          const activityCode=activity&&activity.value?String(activity.dataset.code||""):"",activityType=activity&&activity.value?String(activity.dataset.type||""):"",lectureId=activity&&activity.value?String(activity.dataset.lectureId||""):"",sourceLectureCode=activityType==="lecture"&&activityKey.indexOf("lecture:")===0?activityCode:"";
+          const result=await window.API.saveCustomContent({id:id,mdkId:courseSel.value,topicId:topicId,type:"lessonplan",title:row.querySelector(".ktp-title").value.trim()||"Занятие",content:"",date:row.querySelector(".ktp-date").value,lessonType:row.querySelector(".ktp-kind").value,pairCount:pairs,theoryHours:theory,practiceHours:practice,sessionId:sessionId,activityKey:activityKey,activityCode:activityCode,activityType:activityType,lectureId:lectureId,sourceLectureCode:sourceLectureCode});
           if(!result||!result.success)throw new Error(result&&result.error||"Не удалось сохранить занятие КТП.");
           await new Promise(resolve=>refreshContent(resolve));$("lectureStatus").textContent="Занятие КТП сохранено ✓";
         }catch(error){window.showToast(error.message||"Ошибка сохранения КТП.","err");}
