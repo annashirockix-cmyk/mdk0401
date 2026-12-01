@@ -30,6 +30,8 @@ jobs:
           node --check scripts/gas-read-load-test.mjs
       - name: Check read-only Apps Script load-test coverage
         run: node --test scripts/gas-read-load-test.test.mjs
+      - name: Check Apps Script nested iframe response bridge
+        run: node --test scripts/api-iframe-bridge.test.mjs && node --check api.js && node --check < Code.gs
       - name: Check PWA install experience
         run: node --test scripts/pwa-install.test.mjs
       - name: Check offline cache integrity
