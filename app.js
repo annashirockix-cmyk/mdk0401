@@ -1582,14 +1582,48 @@ window.renderHomePage = function() {
     
     if (course && course.sections) {
         var contentHtml = '<div class="steps-title" style="font-size:20px; font-weight:bold; margin:20px 0 10px;">Учебный план</div>';
-        course.sections.forEach(function(section) {
-            contentHtml += `<div class="module" style="padding: 20px; margin-bottom: 15px;"><h3 style="color: var(--accent); margin-top: 0;">${section.title}</h3><div style="display: flex; flex-direction: column; gap: 10px;">`;
-            section.topics.forEach(function(topic) {
-                var isDone = window.state.results && window.state.results[`topic_${topic.id}`] ? "✅ " : "";
-                contentHtml += `<a href="#/topic/${mdkId}/${topic.id}" class="topic" style="background: var(--card-soft); padding: 12px 15px; border-radius: 8px; display: flex; justify-content: space-between; text-decoration: none; color: var(--text); border: 1px solid var(--border); transition: 0.2s;" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'"><span>${isDone}<b>${topic.code}</b> ${topic.title}</span><span>→</span></a>`;
+        var escapePlan = window.escapeHtml || function(value){return String(value==null?"":value).replace(/[&<>"']/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];});};
+        var linkedTopicIds = {};
+        if (Array.isArray(course.ktpStructure) && course.ktpStructure.length) {
+            course.ktpStructure.forEach(function(section){
+                contentHtml += '<section class="module" style="padding:20px;margin-bottom:15px;"><h3 style="color:var(--accent);margin-top:0;">'+escapePlan(section.code||"Раздел")+' · '+escapePlan(section.title||"")+'</h3>';
+                (section.topics||[]).forEach(function(mainTopic){
+                    var topic = null;
+                    (course.sections||[]).forEach(function(sourceSection){(sourceSection.topics||[]).forEach(function(candidate){if(String(candidate.id)===String(mainTopic.sourceTopicId||""))topic=candidate;});});
+                    if(!topic)return;
+                    linkedTopicIds[String(topic.id)]=true;
+                    var isDone = window.state.results && window.state.results['topic_'+topic.id] ? "✅ " : "";
+                    contentHtml += '<div style="padding:12px 14px;margin:10px 0;border:1px solid var(--border);border-radius:10px;background:var(--card-soft);">';
+                    contentHtml += '<a href="#/topic/'+encodeURIComponent(mdkId)+'/'+encodeURIComponent(topic.id)+'" class="topic" style="display:flex;justify-content:space-between;gap:12px;text-decoration:none;color:var(--text);"><span>'+isDone+'<b>'+escapePlan(mainTopic.code||topic.code||"Тема")+'</b> '+escapePlan(mainTopic.title||topic.title||"")+'</span><span>→</span></a>';
+                    if(Array.isArray(mainTopic.theoryItems)&&mainTopic.theoryItems.length){
+                        contentHtml += '<ol style="margin:10px 0 0 22px;padding-left:14px;color:var(--text-soft);">';
+                        mainTopic.theoryItems.forEach(function(item){contentHtml += '<li style="padding:3px 0;">'+escapePlan(item)+'</li>';});
+                        contentHtml += '</ol>';
+                    }
+                    contentHtml += '</div>';
+                });
+                contentHtml += '</section>';
             });
-            contentHtml += `</div></div>`;
-        });
+            var extras=[];
+            (course.sections||[]).forEach(function(section){(section.topics||[]).forEach(function(topic){if(!linkedTopicIds[String(topic.id)])extras.push(topic);});});
+            if(extras.length){
+                contentHtml += '<section class="module" style="padding:20px;margin-bottom:15px;"><h3 style="margin-top:0;">Дополнительные темы и материалы</h3><div style="display:flex;flex-direction:column;gap:10px;">';
+                extras.forEach(function(topic){
+                    var isDone=window.state.results&&window.state.results['topic_'+topic.id]?"✅ ":"";
+                    contentHtml += '<a href="#/topic/'+encodeURIComponent(mdkId)+'/'+encodeURIComponent(topic.id)+'" class="topic" style="background:var(--card-soft);padding:12px 15px;border-radius:8px;display:flex;justify-content:space-between;text-decoration:none;color:var(--text);border:1px solid var(--border);"><span>'+isDone+'<b>'+escapePlan(topic.code||"")+'</b> '+escapePlan(topic.title||"")+'</span><span>→</span></a>';
+                });
+                contentHtml += '</div></section>';
+            }
+        } else {
+            course.sections.forEach(function(section) {
+                contentHtml += '<div class="module" style="padding:20px;margin-bottom:15px;"><h3 style="color:var(--accent);margin-top:0;">'+escapePlan(section.title||section.code||"Раздел")+'</h3><div style="display:flex;flex-direction:column;gap:10px;">';
+                (section.topics||[]).forEach(function(topic) {
+                    var isDone=window.state.results&&window.state.results['topic_'+topic.id]?"✅ ":"";
+                    contentHtml += '<a href="#/topic/'+encodeURIComponent(mdkId)+'/'+encodeURIComponent(topic.id)+'" class="topic" style="background:var(--card-soft);padding:12px 15px;border-radius:8px;display:flex;justify-content:space-between;text-decoration:none;color:var(--text);border:1px solid var(--border);"><span>'+isDone+'<b>'+escapePlan(topic.code||"")+'</b> '+escapePlan(topic.title||"")+'</span><span>→</span></a>';
+                });
+                contentHtml += '</div></div>';
+            });
+        }
         app.innerHTML += contentHtml;
     }
     window.applyGlobalEffects();
