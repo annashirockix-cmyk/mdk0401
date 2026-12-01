@@ -250,7 +250,7 @@ try {
   await page.locator("#newTopicCode").fill("AUDIT");
   await page.locator("#newTopicTitle").fill("Проверка конструктора");
   await page.locator("#createTopicBtn").click();
-  await page.waitForFunction(() => document.getElementById("topicStatus")?.textContent.includes("Тема создана"));
+  await page.waitForFunction(() => /(?:Тема создана|Раздел добавлен|Подраздел добавлен)/.test(document.getElementById("topicStatus")?.textContent || ""));
   const topicId = await page.locator("#lectureTopic").inputValue();
   assert.ok(topicId.startsWith("custom-"), "New topic was not added to the editor selectors");
 
