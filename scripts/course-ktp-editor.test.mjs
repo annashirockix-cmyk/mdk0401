@@ -90,6 +90,8 @@ test("MDK 07.01 KTP uses the approved eight-topic structure and all 26 practical
   assert.match(editor, /Содержание теории по рабочей программе/);
   assert.match(editor, /ПЗ из РП/);
   assert.match(editor, /Проверить расхождения часов в исходной рабочей программе/);
+  assert.match(editor, /theoryDifference/);
+  assert.match(editor, /practiceDifference/);
 });
 
 test("built-in lectures can be reversibly excluded and restored without deleting source content", () => {
