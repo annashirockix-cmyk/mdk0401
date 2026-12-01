@@ -1749,38 +1749,48 @@ test("Apps Script load harness is read-only and uses only student GET actions", 
 });
 
 
-test("student authentication looks up one user row instead of downloading all user payloads", () => {
+test("student authentication reads account fields without loading the full profile payload", () => {
   const server = read("Code.gs");
-  const start = server.indexOf("function userByEmail_(email)");
+  const start = server.indexOf("function userByEmail_(email, includePayload)");
   const end = server.indexOf("\nfunction writeUserFields_", start);
   assert.ok(start >= 0 && end > start);
   const calls = [];
+  const row = ["student@test","hash","Test Student","G-1","student","updated","07.01","{\\\"large\\\":true}","salt","",""];
   const sandbox = {
     users_:()=>({
       getLastRow:()=>41,
-      getLastColumn:()=>4,
-      getRange:(row,column,numRows,numColumns)=>{
-        calls.push([row,column,numRows,numColumns]);
-        if(row===1)return {getValues:()=>[["Email","Name","Role","Payload"]]};
-        if(row===2&&column===1)return {
+      getLastColumn:()=>11,
+      getRange:(rowNumber,column,numRows,numColumns)=>{
+        calls.push([rowNumber,column,numRows,numColumns]);
+        if(rowNumber===1)return {getValues:()=>[["Email","PasswordHash","Name","Group","Role","UpdatedAt","Courses","Payload","PasswordSalt","LoginChangedAt","PasswordChangedAt"]]};
+        if(rowNumber===2&&column===1)return {
           createTextFinder:needle=>({
             matchEntireCell:()=>({matchCase:()=>({findNext:()=>({getRow:()=>23})})})
           })
         };
-        if(row===23)return {getValues:()=>[["student@test","Test Student","student","{}"]]};
-        throw new Error("Unexpected full-sheet read");
+        if(rowNumber===23&&column===1)return {getValues:()=>[row.slice(0,7)]};
+        if(rowNumber===23&&column===9)return {getValues:()=>[row.slice(8,11)]};
+        if(rowNumber===23&&column===8)return {getValue:()=>row[7]};
+        throw new Error("Unexpected full-row or full-sheet read");
       }
     }),
     email_:value=>String(value||"").trim().toLowerCase(),
-    normalizeGroupName_:value=>String(value||"").normalize("NFKC").replace(/[‐‑‒–—−]/g,"-").replace(/\s+/g," ").trim().toLocaleUpperCase("ru-RU")
+    normalizeGroupName_:value=>String(value||"").normalize("NFKC").replace(/[‐‑‒–—−]/g,"-").replace(/\\s+/g," ").trim().toLocaleUpperCase("ru-RU")
   };
   vm.runInNewContext(server.slice(start,end)+";this.userByEmail_=userByEmail_;",sandbox);
-  const user=sandbox.userByEmail_("STUDENT@TEST");
+  const user=sandbox.userByEmail_("STUDENT@TEST",false);
   assert.equal(user.email,"student@test");
   assert.equal(user.name,"Test Student");
   assert.equal(user.role,"student");
+  assert.equal(user.passwordHash,"hash");
+  assert.equal(user.passwordSalt,"salt");
   assert.equal(user.row,23);
-  assert.equal(JSON.stringify(calls),JSON.stringify([[1,1,1,4],[2,1,40,1],[23,1,1,4]]));
+  assert.equal(user.payload,"");
+  assert.equal(JSON.stringify(calls),JSON.stringify([[1,1,1,11],[2,1,40,1],[23,1,1,7],[23,9,1,3]]));
+  calls.length=0;
+  const withPayload=sandbox.userByEmail_("student@test");
+  assert.equal(withPayload.payload,row[7]);
+  assert.deepEqual(calls[calls.length-1],[23,8,1,1]);
 });
 
 test("student results reuse the authenticated payload and compute the protected bank map once", () => {
