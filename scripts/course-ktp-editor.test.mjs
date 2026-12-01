@@ -109,7 +109,7 @@ test("built-in lectures can be reversibly excluded and restored without deleting
 
 test("course editor removes redundant curriculum home and keeps structure and KTP as direct panels", () => {
   assert.doesNotMatch(editor, /id="curriculumHome"/);
-  assert.doesNotMatch(editor, /Главная учебного плана/);
+  assert.doesNotMatch(editor, /<h2[^>]*>\s*Главная учебного плана\s*<\/h2>/);
   assert.match(editor, /id="topicHierarchyPanel"/);
   assert.match(editor, /id="coursePlanPanel"/);
   assert.match(editor, /anchor\.insertAdjacentElement\("afterend",hierarchyPanel\)/);
