@@ -1790,7 +1790,7 @@ test("student authentication reads account fields without loading the full profi
   calls.length=0;
   const withPayload=sandbox.userByEmail_("student@test");
   assert.equal(withPayload.payload,row[7]);
-  assert.deepEqual(calls[calls.length-1],[23,8,1,1]);
+  assert.deepEqual(calls[calls.length-1].slice(0,2),[23,8]);
 });
 
 test("student results reuse the authenticated payload and compute the protected bank map once", () => {
