@@ -14,6 +14,9 @@ test("course editor exposes one discipline-wide KTP with date and theory/practic
   assert.match(editor, /class="self-input plan-practice" type="number"/);
   assert.match(editor, /Всего по дисциплине:/);
   assert.match(editor, /ИТОГО ПО ДИСЦИПЛИНЕ/);
+  assert.match(editor, /Проверка заполнения КТП/);
+  assert.match(editor, /withoutDate/);
+  assert.match(editor, /topicsWithoutLectures/);
   assert.match(editor, /renderCoursePlanSection\(\);/);
 });
 
