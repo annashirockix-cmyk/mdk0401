@@ -408,14 +408,14 @@
       const totalTheory=plans.reduce((n,p)=>n+(Number(p.theoryHours)||0),0),totalPractice=plans.reduce((n,p)=>n+(Number(p.practiceHours)||0),0);
       const escAttr=esc;
       function sessionRow(topic,plan,index){
-        const p=plan||{},sid=String(p.sessionId||p.id||("new-"+index)),hours=(Number(p.theoryHours)||0)+(Number(p.practiceHours)||0),pairs=Number(p.pairCount)||hours/2||1,isNew=!plan;
+        const p=plan||{},sid=String(p.sessionId||p.id||("new-"+index)),hours=(Number(p.theoryHours)||0)+(Number(p.practiceHours)||0),pairs=Number(p.pairCount)||hours/2||1,isNew=!plan,kind=p.lessonType||(Number(p.theoryHours)>0&&Number(p.practiceHours)>0?"mixed":Number(p.practiceHours)>0?"practice":"theory");
         const legacy=p.lectureId?"<div class='ktp-legacy-note'>Старая запись лекции — сохранена как отдельное занятие</div>":"";
         return '<div class="ktp-session-row" data-plan-topic="'+escAttr(topic.id)+'" data-session-id="'+escAttr(sid)+'" data-plan-id="'+escAttr(p.id||"")+'" style="display:grid;grid-template-columns: minmax(150px,1.5fr) repeat(5,minmax(90px,1fr)) auto;gap:7px;align-items:end;padding:10px;margin:8px 0;border:1px solid var(--border);border-radius:10px;background:var(--card)">'+
           '<label>Дата<input class="self-input ktp-date" type="date" value="'+escAttr(p.date||"")+'"></label>'+
-          '<label>Вид занятия<select class="self-input ktp-kind"><option value="theory" '+((p.lessonType||"theory")==="theory"?"selected":"")+'>Теория</option><option value="practice" '+(p.lessonType==="practice"?"selected":"")+'>Практика</option><option value="mixed" '+(p.lessonType==="mixed"?"selected":"")+'>Смешанное</option></select></label>'+
+          '<label>Вид занятия<select class="self-input ktp-kind"><option value="theory" '+(kind==="theory"?"selected":"")+'>Теория</option><option value="practice" '+(kind==="practice"?"selected":"")+'>Практика</option><option value="mixed" '+(kind==="mixed"?"selected":"")+'>Смешанное</option></select></label>'+
           '<label>Пар (по 2 ч)<input class="self-input ktp-pairs" type="number" min="0.5" max="10" step="0.5" value="'+escAttr(pairs)+'"></label>'+
-          '<label>Теория, ч<input class="self-input ktp-theory" type="number" min="0" max="200" step="0.5" value="'+escAttr(p.theoryHours==null?(p.lessonType==="practice"?0:(isNew?2:hours)):p.theoryHours)+'"></label>'+
-          '<label>Практика, ч<input class="self-input ktp-practice" type="number" min="0" max="200" step="0.5" value="'+escAttr(p.practiceHours==null?(p.lessonType==="practice"?hours:0):p.practiceHours)+'"></label>'+
+          '<label>Теория, ч<input class="self-input ktp-theory" type="number" min="0" max="200" step="0.5" value="'+escAttr(p.theoryHours==null?(kind==="practice"?0:(isNew?2:hours)):p.theoryHours)+'"></label>'+
+          '<label>Практика, ч<input class="self-input ktp-practice" type="number" min="0" max="200" step="0.5" value="'+escAttr(p.practiceHours==null?(kind==="practice"?hours:0):p.practiceHours)+'"></label>'+
           '<label>Содержание занятия<input class="self-input ktp-title" value="'+escAttr(p.title||topic.title)+'" placeholder="Например: ПЗ 1 — изучение устройства станка"></label>'+
           '<button class="btn ghost save-ktp-session" type="button">Сохранить</button>'+legacy+'</div>';
       }
