@@ -242,7 +242,7 @@
         if(Array.from(fileTopicSel.options).some(option=>option.value===selectedFileTopic))fileTopicSel.value=selectedFileTopic;
         if(Array.from(testSel.options).some(option=>option.value===selectedTestTopic))testSel.value=selectedTestTopic;
         renderSaved();renderCleanupItems();if(done)done();
-      });else{renderSaved();if(done)done();}
+      });else{renderSaved();renderCleanupItems();if(done)done();}
     }
     function renderCleanupItems(){
        const host=$("cleanupItems");if(!host)return;
