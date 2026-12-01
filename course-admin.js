@@ -593,6 +593,7 @@
       window.showToast&&window.showToast("КТП выгружен. Занятий: "+rows.length+"; всего часов: "+(theoryTotal+practiceTotal)+".");
     }
     $("lectureExisting").onchange=loadLecture;
+    document.querySelectorAll(".phrase-insert").forEach(function(button){button.onclick=function(){const area=$(button.dataset.target);if(!area)return;const phrase=button.dataset.phrase||"",start=area.selectionStart==null?area.value.length:area.selectionStart,end=area.selectionEnd==null?start:area.selectionEnd;area.setRangeText(phrase,start,end,"end");area.focus();area.dispatchEvent(new Event("input",{bubbles:true}));};});
     $("exportKtpBtn").onclick=exportKtp;
     $("uploadLectureFileBtn").onclick=async function(){
       const button=this,input=$("lectureFileInput"),files=Array.from(input.files||[]),status=$("lectureFileStatus"),topicId=topicSel.value;
@@ -742,7 +743,7 @@
         this.disabled=true;$("lectureStatus").textContent=restoring?"Восстановление лекции…":"Исключение лекции…";
         try{
           const id=existing&&existing.id||("lec-override-"+courseSel.value+"-"+topicSel.value+"-"+String(base.code||builtInLectureIndex).replace(/[^A-Za-z0-9._-]/g,"-"));
-          const result=await window.API.saveCustomContent({id:id,mdkId:courseSel.value,topicId:topicSel.value,type:"lecture",title:existing&&existing.title||base.title,code:base.code,content:existing&&existing.content||base.content||"",targetGroups:existing&&existing.targetGroups||[],isBuiltInOverride:true,sourceLectureCode:base.code,hidden:!restoring});
+          const result=await window.API.saveCustomContent({id:id,mdkId:courseSel.value,topicId:topicSel.value,type:"lecture",title:existing&&existing.title||base.title,code:base.code,content:existing&&existing.content||base.content||"",homework:existing&&existing.homework||"",targetGroups:existing&&existing.targetGroups||[],isBuiltInOverride:true,sourceLectureCode:base.code,hidden:!restoring});
           if(!result||!result.success)throw new Error(result&&result.error||"Не удалось изменить видимость лекции.");
           await new Promise(resolve=>refreshContent(resolve));loadLecture();
           $("lectureStatus").textContent=restoring?"Основная лекция возвращена в курс ✓":"Лекция исключена из курса. Её можно вернуть выбором этой лекции.";
