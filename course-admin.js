@@ -199,6 +199,7 @@
       '<label>Правильный ответ</label><select id="qCorrect" class="self-input"><option value="0">А</option><option value="1">Б</option><option value="2">В</option><option value="3">Г</option></select>'+
       '<button class="btn ghost" id="addQuestionBtn" style="margin-top:10px">Добавить вопрос в тест</button> <button class="btn ghost" id="cancelQuestionEditBtn" type="button">Отмена изменения вопроса</button></div>'+
       '<button class="btn" id="saveTestBtn">Создать тест</button> <button class="btn ghost" id="resetTestBtn" type="button">Новый тест</button> <button class="btn ghost" id="deleteTestBtn" type="button" disabled>Удалить выбранный тест</button> <button class="btn ghost" id="previewTestBtn" type="button">Просмотреть задания и ответы</button> <span id="testStatus" aria-live="polite"></span><div id="testPreview" style="margin-top:12px"></div></div>'+
+      '<div class="module" id="selectiveCleanupPanel"><h3>Выборочная очистка материалов</h3><p style="color:var(--muted)">Отметьте лишние дополнительные лекции, добавленные разделы/подтемы или изменения названий встроенных тем. Встроенные темы курса, тесты, экзамены, карточки и результаты студентов здесь не удаляются.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn ghost" id="cleanupRefreshBtn" type="button">Обновить список</button><button class="btn ghost" id="cleanupSelectAllBtn" type="button">Выбрать всё в списке</button><button class="btn ghost" id="cleanupClearBtn" type="button">Снять выбор</button><button class="btn" id="cleanupDeleteBtn" type="button">Удалить отмеченное</button></div><div id="cleanupStatus" aria-live="polite"></div><div id="cleanupItems">Загрузка списка…</div></div>'+
       '<div class="module" id="visualExamBankEditor"><h3>4. Редактор основных экзаменов</h3><p style="color:var(--muted)">Редактируйте вопросы через форму, без ручного JSON. При сохранении сервер проверяет структуру и создаёт резервную копию предыдущего банка.</p><label>Банк вопросов</label><select id="examBankId" class="self-input"><option value="exam_primary">Основной экзамен · exam_primary</option><option value="exam_extra">Дополнительный экзамен · exam_extra</option><option value="mdk_extra">Дополнительный банк · mdk_extra</option></select><div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn ghost" id="loadExamBankBtn" type="button">Загрузить текущий банк</button><button class="btn" id="saveExamBankBtn" type="button">Сохранить банк с резервной копией</button><button class="btn ghost" id="addExamQuestionBtn" type="button">+ Новое задание</button></div><div id="examBankStatus" aria-live="polite"></div><section class="module" style="padding:12px;margin:10px 0" id="examFilesPanel"><h4>Файлы к экзамену</h4><p style="font-size:12px;color:var(--muted)">Прикрепите методические материалы и документы к выбранному экзаменационному банку. PDF, DOC, DOCX — до 3,5 МБ каждый.</p><label>Выбрать документ<input id="examFileInput" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label> <button class="btn ghost" id="uploadExamFileBtn" type="button">Загрузить файл</button><span id="examFileStatus" aria-live="polite"></span><div id="examFilesList" style="display:grid;gap:6px;margin-top:10px"></div></section><div id="examBankQuestionList" style="display:grid;gap:8px;margin:12px 0"></div><div class="module" id="examQuestionForm" style="padding:14px;margin-top:12px"><h4 id="examQuestionFormTitle">Новое задание</h4><label>Формулировка вопроса</label><textarea id="examQuestionText" class="self-input" rows="3" maxlength="5000" placeholder="Введите формулировку задания"></textarea><label style="display:block;margin-top:10px">Тип задания</label><select id="examQuestionType" class="self-input"><option value="mc">Один правильный ответ</option><option value="multi">Несколько правильных ответов</option><option value="true_false">Верно / неверно</option><option value="numeric">Числовой ответ</option><option value="short_text">Краткий текстовый ответ</option><option value="order">Последовательность</option><option value="matching">Соответствие</option></select><label id="examQuestionOptionsLabel" style="display:block;margin-top:10px">Варианты ответа — каждый с новой строки</label><textarea id="examQuestionOptions" class="self-input" rows="4" placeholder="Вариант А&#10;Вариант Б&#10;Вариант В&#10;Вариант Г"></textarea><label id="examQuestionCorrectLabel" style="display:block;margin-top:10px">Номер правильного варианта (с 1)</label><input id="examQuestionCorrect" class="self-input" type="text" placeholder="Например: 2"><label id="examQuestionExtraLabel" style="display:block;margin-top:10px">Дополнительные данные</label><textarea id="examQuestionExtra" class="self-input" rows="4" placeholder="Для последовательности — по одному элементу на строку; для соответствия — левая часть | правая часть"></textarea><label id="examQuestionToleranceLabel" style="display:block;margin-top:10px">Допустимая погрешность</label><input id="examQuestionTolerance" class="self-input" type="number" min="0" step="any" value="0.01"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="saveExamQuestionBtn" type="button">Добавить задание</button><button class="btn ghost" id="cancelExamQuestionBtn" type="button">Очистить форму</button><button class="btn ghost" id="previewExamQuestionBtn" type="button">Предпросмотр для студента</button></div><div id="examQuestionPreview" style="margin-top:12px"></div></div></div>'+
       '<div class="module"><h3>5. Сохранённые материалы темы</h3><p style="color:var(--muted)">Список обновляется после сохранения. Выберите тему выше, чтобы увидеть её лекции и тесты.</p><div id="savedMaterials">Загрузка материалов…</div></div>';
     // Keep the course structure and KTP as separate work panels.
@@ -240,10 +241,25 @@
         if(Array.from(topicSel.options).some(option=>option.value===selectedTopic))topicSel.value=selectedTopic;
         if(Array.from(fileTopicSel.options).some(option=>option.value===selectedFileTopic))fileTopicSel.value=selectedFileTopic;
         if(Array.from(testSel.options).some(option=>option.value===selectedTestTopic))testSel.value=selectedTestTopic;
-        renderSaved();if(done)done();
+        renderSaved();renderCleanupItems();if(done)done();
       });else{renderSaved();if(done)done();}
     }
-    function topics(){return getTopics(courseSel.value);}
+    function renderCleanupItems(){
+       const host=$("cleanupItems");if(!host)return;
+       const courseId=courseSel.value,items=[];
+       (window.customContent.lectures||[]).filter(x=>String(x.mdkId)===String(courseId)).forEach(x=>{
+         if(x.isBuiltInOverride===true)items.push({id:x.id,kind:"lectureOverride",title:"Сбросить изменения встроенной лекции: "+(x.title||x.sourceLectureCode||"Без названия"),detail:"Встроенная лекция восстановится из исходной версии."});
+         else items.push({id:x.id,kind:"lecture",title:"Дополнительная лекция: "+(x.title||"Без названия"),detail:"Лекция и связанные с ней вложения будут удалены."});
+       });
+       (window.customContent.topics||[]).filter(x=>String(x.mdkId)===String(courseId)).forEach(x=>{
+         if(x.sourceTopicId)items.push({id:x.id,kind:"topicOverride",title:"Сбросить переименование встроенной темы: "+(x.code?x.code+" ":"")+(x.title||x.sourceTopicId),detail:"Вернётся исходное название темы."});
+         else items.push({id:x.id,kind:"topic",title:"Удалить добавленный раздел/подтему: "+(x.code?x.code+" ":"")+(x.title||"Без названия"),detail:"Удалится только добавленная запись структуры, не встроенные темы курса."});
+       });
+       if(!items.length){host.innerHTML='<p>Дополнительных лекций, разделов и переименований для этой дисциплины не найдено.</p>';return;}
+       host.innerHTML=items.map(x=>'<label style="display:flex;gap:9px;align-items:flex-start;padding:9px;border-top:1px solid var(--border);cursor:pointer"><input type="checkbox" class="cleanup-item-check" data-id="'+esc(x.id)+'" data-kind="'+esc(x.kind)+'" style="margin-top:4px"><span><b>'+esc(x.title)+'</b><br><small style="color:var(--muted)">'+esc(x.detail)+'</small></span></label>').join("");
+       host.dataset.count=String(items.length);
+     }
+     function topics(){return getTopics(courseSel.value);}
     function records(type,topicId){const key=type==="lecture"?"lectures":type==="file"?"files":"tests";return (window.customContent[key]||[]).filter(x=>x.mdkId===courseSel.value&&x.topicId===topicId);}
     function loadMainTopic(){
       const topic=getBuiltInTopics(courseSel.value).find(x=>String(x.id)===String(mainTopicSel.value));
@@ -565,7 +581,27 @@
       $("testPreview").innerHTML='<h3>'+esc(title)+' — просмотр заданий</h3>'+(draft.length?draft.map((q,i)=>{const matching=q.kind==="matching"||q.kind==="match",ordering=q.kind==="order"||q.kind==="ordering",numeric=q.kind==="numeric"||q.kind==="num"||q.kind==="number",shortText=q.kind==="short_text"||q.kind==="text";const detail=matching?'<ul>'+(q.pairs||[]).map(pair=>'<li>'+esc(pair.left)+' → '+esc(pair.right)+'</li>').join("")+'</ul>':ordering?'<ol>'+(q.items||[]).map(item=>'<li>'+esc(item)+'</li>').join("")+'</ol>':numeric?'<p>Числовой ответ: '+esc(q.correctAnswer)+'; допуск: '+esc(q.tolerance)+'</p>':shortText?'<p>Эталонный текст: '+esc(q.correctAnswer)+'</p>':'<ol type="A">'+(q.options||[]).map((o,j)=>'<li>'+esc(o)+(j===+q.correct?' <b style="color:var(--accent)">✓ Правильный ответ</b>':'')+'</li>').join("")+'</ol>';return '<div class="module" style="padding:12px;margin:8px 0"><b>Задание '+(i+1)+'. '+esc(q.q)+'</b>'+(q.imageData?'<img src="'+esc(q.imageData)+'" alt="Иллюстрация к вопросу" style="display:block;max-width:100%;max-height:280px;object-fit:contain;margin:10px 0;border-radius:8px">':'')+detail+'</div>';}).join(""):'<p>В тесте пока нет заданий.</p>');
     }
         fillTopics();
-    courseSel.onchange=()=>{resetLecture();resetTest();fillTopics();loadExamBank();};
+    $("cleanupRefreshBtn").onclick=()=>{refreshContent(renderCleanupItems);};
+     $("cleanupSelectAllBtn").onclick=()=>{$("cleanupItems").querySelectorAll(".cleanup-item-check").forEach(x=>x.checked=true);};
+     $("cleanupClearBtn").onclick=()=>{$("cleanupItems").querySelectorAll(".cleanup-item-check").forEach(x=>x.checked=false);};
+     $("cleanupDeleteBtn").onclick=async function(){
+       const selected=Array.from($("cleanupItems").querySelectorAll(".cleanup-item-check:checked")).map(x=>({id:x.dataset.id,kind:x.dataset.kind}));
+       const status=$("cleanupStatus");if(!selected.length){status.textContent="Сначала отметьте записи для удаления.";return;}
+       const ordinary=selected.filter(x=>x.kind==="lecture"||x.kind==="topic").length,resets=selected.length-ordinary;
+       if(!confirm("Выбрано записей: "+selected.length+". Будут удалены дополнительные лекции/разделы: "+ordinary+"; сброшены изменения встроенных тем и лекций: "+resets+". Тесты, экзамены и результаты студентов не затрагиваются. Продолжить?"))return;
+       this.disabled=true;status.textContent="Выполняется очистка…";let done=0,errors=[];
+       for(const item of selected){try{
+         const result=await window.API.deleteCustomContent(item.id,courseSel.value);
+         if(!result||!result.success)throw new Error(result&&result.error||"Сервер не подтвердил удаление.");
+         if(item.kind==="lecture"||item.kind==="lectureOverride"){
+           const linked=(window.customContent.lessonPlans||[]).filter(p=>String(p.mdkId)===String(courseSel.value)&&String(p.lectureId||"")===String(item.id));
+           for(const plan of linked){const pr=await window.API.deleteCustomContent(plan.id,courseSel.value);if(!pr||!pr.success)errors.push("Не удалена запись КТП "+plan.id);}
+         }done++;
+       }catch(error){errors.push(item.id+": "+(error.message||"ошибка"));}}
+       await new Promise(resolve=>refreshContent(resolve));renderCleanupItems();
+       status.textContent="Обработано "+done+" из "+selected.length+" записей."+(errors.length?" Ошибки: "+errors.join("; "):" Ошибок нет.");this.disabled=false;
+     };
+     courseSel.onchange=()=>{resetLecture();resetTest();fillTopics();loadExamBank();renderCleanupItems();};
     mainTopicSel.onchange=loadMainTopic;
     $("saveMainTopicBtn").onclick=async function(){
       const topic=getBuiltInTopics(courseSel.value).find(x=>String(x.id)===String(mainTopicSel.value)),status=$("mainTopicStatus");
