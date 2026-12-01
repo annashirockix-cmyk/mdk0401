@@ -412,8 +412,8 @@
       });
       const scheduled=groups.reduce((n,g)=>n+g.sessions.length,0);
       const missingDate=groups.reduce((n,g)=>n+g.sessions.filter(x=>(Number(x.theoryHours)||0)+(Number(x.practiceHours)||0)>0&&!String(x.date||"").trim()).length,0);
-      const emptyTopics=groups.filter(g=>!g.sessions.length);
       const auditGroups=officialRows.length?groups.filter(g=>g.isOfficialKtpTopic):groups;
+      const emptyTopics=auditGroups.filter(g=>!g.sessions.length);
       const topicsWithoutPracticals=auditGroups.filter(g=>!g.practicalCount),topicsWithoutSelfWork=auditGroups.filter(g=>!g.selfWorkCount);
       const officialTheoryHours=officialRows.reduce((n,g)=>n+(Number(g.ktpTheoryHours)||0),0),officialPracticeHours=officialRows.reduce((n,g)=>n+(Number(g.ktpPracticeHours)||0),0),officialPracticalHours=groups.reduce((n,g)=>n+g.activities.filter(x=>x.type==="practical"&&x.source==="approved-work-program").reduce((m,x)=>m+(Number(x.hours)||0),0),0);
       const officialHourAudit=officialSections.map(function(section){const rows=groups.filter(g=>g.sectionTitle.indexOf(section.code+" — ")===0),topicTheory=rows.reduce((n,g)=>n+g.theoryHours,0),topicPractice=rows.reduce((n,g)=>n+g.practiceHours,0),summaryPractice=Number(section.practiceHours)||0,summaryTheory=(Number(section.totalHours)||0)-summaryPractice;return {code:section.code,title:section.title,summaryTheory:summaryTheory,summaryPractice:summaryPractice,topicTheory:topicTheory,topicPractice:topicPractice,theoryDifference:topicTheory-summaryTheory,practiceDifference:topicPractice-summaryPractice};});
