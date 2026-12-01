@@ -53,11 +53,11 @@ test("lecture editor saves homework and offers reusable phrase templates", () =>
 test("KTP links sessions to built-in lectures, practicals and independent work", () => {
   assert.match(editor, /built\.practicals/);
   assert.match(editor, /built\.selfWork/);
-  assert.match(editor, /activityKey:"lecture:/);
-  assert.match(editor, /activityKey:"practical:/);
-  assert.match(editor, /activityKey:"selfWork:/);
+  assert.match(editor, /key:"lecture:/);
+  assert.match(editor, /key:"practical:/);
+  assert.match(editor, /key:"selfWork:/);
   assert.match(editor, /class="self-input ktp-activity"/);
-  assert.match(editor, /data-activity-key/);
+  assert.match(editor, /activityKey:activityKey/);
   assert.match(editor, /activityCode:activityCode/);
   assert.match(editor, /activityType:activityType/);
   assert.match(editor, /sourceLectureCode:sourceLectureCode/);
