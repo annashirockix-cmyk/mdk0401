@@ -1755,7 +1755,7 @@ test("student authentication reads account fields without loading the full profi
   const end = server.indexOf("\nfunction writeUserFields_", start);
   assert.ok(start >= 0 && end > start);
   const calls = [];
-  const row = ["student@test","hash","Test Student","G-1","student","updated","07.01","{\\\"large\\\":true}","salt","",""];
+  const row = ["student@test","hash","Test Student","G-1","student","updated","07.01","{\"large\":true}","salt","",""];
   const sandbox = {
     users_:()=>({
       getLastRow:()=>41,
@@ -1799,7 +1799,7 @@ test("student results reuse the authenticated payload and compute the protected 
   const end = server.indexOf("\n/* ---------- Assignments", start);
   assert.ok(start >= 0 && end > start);
   const fn=server.slice(start,end);
-  assert.match(fn,/JSON\.parse\(user\.payload\|\|"\{\}"\)/);
+  assert.match(fn,/JSON\.parse\(loadUserPayload_\(user\)\|\|"\{\}"\)/);
   assert.match(fn,/const legacy=payload\.results\|\|\{\},protectedBanks=protectedQuestionBankMap_\(\)/);
   assert.doesNotMatch(fn,/users_\(\)\.getDataRange\(\)/);
   assert.doesNotMatch(fn,/protectedQuestionBankMap_\(\)\)return/);
