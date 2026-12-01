@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const editor = readFileSync(new URL("../course-admin.js", import.meta.url), "utf8");
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+const mdk0701 = readFileSync(new URL("../data-0701.js", import.meta.url), "utf8");
 
 test("course editor provides topic-level multi-session KTP with pair-based hours", () => {
   assert.match(editor, /id="coursePlanPanel"/);
@@ -15,7 +16,7 @@ test("course editor provides topic-level multi-session KTP with pair-based hours
   assert.match(editor, /class="self-input ktp-practice" type="number"/);
   assert.match(editor, /add-ktp-session/);
   assert.match(editor, /pairCount:pairs/);
-  assert.match(editor, /Часы темы:/);
+  assert.match(editor, /Часы темы в расписании:/);
   assert.match(editor, /ИТОГО/);
   assert.match(editor, /Проверка плана/);
   assert.match(editor, /function bindKtpSave/);
@@ -66,11 +67,35 @@ test("KTP links sessions to built-in lectures, practicals and independent work",
 });
 
 test("KTP audit reports topics without practical and independent-work records without modifying them", () => {
-  assert.match(editor, /topicsWithoutPracticals=groups\.filter/);
-  assert.match(editor, /topicsWithoutSelfWork=groups\.filter/);
+  assert.match(editor, /topicsWithoutPracticals=auditGroups\.filter/);
+  assert.match(editor, /topicsWithoutSelfWork=auditGroups\.filter/);
   assert.match(editor, /Тем без заведённых практических работ/);
   assert.match(editor, /Тем без самостоятельных работ/);
   assert.match(editor, /сопоставьте список с утверждённой рабочей программой/);
+});
+
+test("MDK 07.01 KTP uses the approved eight-topic structure and all 26 practical works", () => {
+  assert.match(mdk0701, /ktpStructure:\s*\[/);
+  assert.match(mdk0701, /sourceTopicId:\s*"t-1-1"/);
+  assert.match(mdk0701, /sourceTopicId:\s*"t-2-1"/);
+  assert.match(mdk0701, /sourceTopicId:\s*"t-2-2"/);
+  assert.match(mdk0701, /sourceTopicId:\s*"t-2-3"/);
+  assert.match(mdk0701, /sourceTopicId:\s*"t-4-1"/);
+  assert.match(mdk0701, /sourceTopicId:\s*"t-4-2"/);
+  assert.match(mdk0701, /sourceTopicId:\s*"t-4-3"/);
+  assert.match(mdk0701, /sourceTopicId:\s*"t-4-4"/);
+  assert.match(mdk0701, /code:"ПЗ 26"/);
+  assert.match(editor, /officialSections\.flatMap/);
+  assert.match(editor, /supplementaryRows/);
+  assert.match(editor, /Дополнительные темы курса — вне утверждённой структуры/);
+  assert.match(editor, /function exportKtp\(\)/);
+  assert.match(editor, /"Раздел","Код темы","Тема"/);
+  assert.match(editor, /approved-work-program/);
+  assert.match(editor, /Содержание теории по рабочей программе/);
+  assert.match(editor, /ПЗ из РП/);
+  assert.match(editor, /Проверить расхождения часов в исходной рабочей программе/);
+  assert.match(editor, /theoryDifference/);
+  assert.match(editor, /practiceDifference/);
 });
 
 test("built-in lectures can be reversibly excluded and restored without deleting source content", () => {
