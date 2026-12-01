@@ -579,7 +579,7 @@ function userByEmail_(email, includePayload) {
   const rowNumber=found.getRow();
   const base=sheet.getRange(rowNumber,1,1,Math.min(7,lastColumn)).getValues()[0];
   const security=index.PasswordSalt!==undefined
-    ? sheet.getRange(rowNumber,index.PasswordSalt+1,1,Math.min(2,lastColumn-index.PasswordSalt)).getValues()[0]
+    ? sheet.getRange(rowNumber,index.PasswordSalt+1,1,Math.min(3,lastColumn-index.PasswordSalt)).getValues()[0]
     : [];
   const payload=includePayload===false||index.Payload===undefined
     ? ""
