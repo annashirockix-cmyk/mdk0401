@@ -18,6 +18,7 @@ test("course editor exposes one discipline-wide KTP with date and theory/practic
   assert.match(editor, /withoutDate/);
   assert.match(editor, /topicsWithoutLectures/);
   assert.match(editor, /renderCoursePlanSection\(\);/);
+  assert.match(editor, /\$\("coursePlanContent"\)\.querySelectorAll\("\.save-lesson-plan"\)/);
 });
 
 test("KTP save uses the topic belonging to each row, not the currently selected lecture topic", () => {
