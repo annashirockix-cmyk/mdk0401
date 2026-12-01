@@ -86,6 +86,10 @@ test("MDK 07.01 KTP uses the approved eight-topic structure and all 26 practical
   assert.match(mdk0701, /sourceTopicId:\s*"t-4-4"/);
   assert.match(mdk0701, /code:"ПЗ 26"/);
   assert.match(editor, /officialSections\.flatMap/);
+  assert.match(editor, /supplementaryRows/);
+  assert.match(editor, /Дополнительные темы курса — вне утверждённой структуры/);
+  assert.match(editor, /function exportKtp\(\)/);
+  assert.match(editor, /"Раздел","Код темы","Тема"/);
   assert.match(editor, /approved-work-program/);
   assert.match(editor, /Содержание теории по рабочей программе/);
   assert.match(editor, /ПЗ из РП/);
