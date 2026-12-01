@@ -5,34 +5,49 @@ import { readFileSync } from "node:fs";
 const editor = readFileSync(new URL("../course-admin.js", import.meta.url), "utf8");
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 
-test("course editor exposes one discipline-wide KTP with date and theory/practice hours", () => {
+test("course editor provides topic-level multi-session KTP with pair-based hours", () => {
   assert.match(editor, /id="coursePlanPanel"/);
   assert.match(editor, /function renderCoursePlanSection\(\)/);
+  assert.match(editor, /class="ktp-session-row"/);
+  assert.match(editor, /class="self-input ktp-date" type="date"/);
+  assert.match(editor, /class="self-input ktp-pairs" type="number"/);
+  assert.match(editor, /class="self-input ktp-theory" type="number"/);
+  assert.match(editor, /class="self-input ktp-practice" type="number"/);
+  assert.match(editor, /add-ktp-session/);
+  assert.match(editor, /pairCount:pairs/);
+  assert.match(editor, /Часы темы:/);
+  assert.match(editor, /ИТОГО/);
+  assert.match(editor, /Проверка плана/);
+  assert.match(editor, /function bindKtpSave/);
+});
+
+test("KTP supports multiple pairs on the same day and topics spanning multiple dates", () => {
+  assert.match(editor, /data-session-id=/);
   assert.match(editor, /data-plan-topic=/);
-  assert.match(editor, /class="self-input plan-date" type="date"/);
-  assert.match(editor, /class="self-input plan-theory" type="number"/);
-  assert.match(editor, /class="self-input plan-practice" type="number"/);
-  assert.match(editor, /Всего по дисциплине:/);
-  assert.match(editor, /ИТОГО ПО ДИСЦИПЛИНЕ/);
-  assert.match(editor, /Проверка заполнения КТП/);
-  assert.match(editor, /withoutDate/);
-  assert.match(editor, /topicsWithoutLectures/);
-  assert.match(editor, /renderCoursePlanSection\(\);/);
-  assert.match(editor, /\$\("coursePlanContent"\)\.querySelectorAll\("\.save-lesson-plan"\)/);
+  assert.match(editor, /sessionId:sessionId/);
+  assert.match(editor, /type:"lessonplan"/);
+  assert.match(editor, /ktp-pairs/);
+  assert.match(editor, /rows\.sort\(function\(a,b\)/);
 });
 
-test("KTP save uses the topic belonging to each row, not the currently selected lecture topic", () => {
-  assert.match(editor, /data-plan-topic/);
-  assert.match(editor, /planTopicId=String\(row\.getAttribute\("data-plan-topic"\)\|\|""\)/);
-  assert.match(editor, /topicId:planTopicId,type:"lessonplan"/);
-});
-
-test("KTP export traverses built-in course topics and includes discipline totals", () => {
-  assert.match(editor, /const topicId=String\(topicRow\.id\),builtInTopic=getBuiltInTopic\(topicId\)/);
-  assert.match(editor, /getBuiltInLectures\(builtInTopic\)/);
+test("KTP export includes all topic-level sessions, pair counts and discipline totals", () => {
+  assert.match(editor, /plans\.filter\(x=>String\(x\.topicId\)===topicId/);
+  assert.match(editor, /"Пары \(2 ч\)"/);
+  assert.match(editor, /theoryTotal/);
   assert.match(editor, /ИТОГО ПО ДИСЦИПЛИНЕ/);
-  assert.match(editor, /theoryTotal\+practiceTotal/);
   assert.match(editor, /Выгрузить полный КТП/);
+});
+
+test("lecture editor saves homework and offers reusable phrase templates", () => {
+  assert.match(editor, /id="lectureHomework"/);
+  assert.match(editor, /homework:\$\("lectureHomework"\)/);
+  assert.match(editor, /phrase-insert/);
+  assert.match(editor, /Практическая работа/);
+  assert.match(editor, /Базовое ДЗ/);
+  assert.match(editor, /Дополнительные настройки и файлы лекции/);
+  assert.match(app, /homework:override\.homework\|\|""/);
+  assert.match(app, /Домашнее задание/);
+  assert.match(app, /courseId !== "ENB" && courseId !== "ENT"/);
 });
 
 test("built-in lectures can be reversibly excluded and restored without deleting source content", () => {
