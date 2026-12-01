@@ -38,3 +38,21 @@ test("built-in lectures can be reversibly excluded and restored without deleting
   assert.match(app, /hidden:override\.hidden===true/);
   assert.match(app, /filter\(function\(lecture\)\{return lecture\.hidden!==true;\}\)/);
 });
+
+
+test("curriculum workspace is placed above lesson editing and combines structure with KTP", () => {
+  assert.match(editor, /id="curriculumHome"/);
+  assert.match(editor, /Главная учебного плана/);
+  assert.match(editor, /curriculumHome\.appendChild\(hierarchyPanel\)/);
+  assert.match(editor, /curriculumHome\.appendChild\(planPanel\)/);
+  assert.match(editor, /id="lectureEditorPanel"/);
+  assert.match(editor, /Лекции этой темы/);
+});
+
+test("teacher can explicitly add top-level sections and nested subsections", () => {
+  assert.match(editor, /id="newTopicKind"/);
+  assert.match(editor, /value="section">Новый раздел/);
+  assert.match(editor, /value="subtopic">Подраздел внутри раздела/);
+  assert.match(editor, /kind==="subtopic"\?\$\("newTopicParent"\)\.value:""/);
+  assert.match(editor, /Для подраздела выберите родительский раздел/);
+});
