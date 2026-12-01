@@ -414,8 +414,15 @@
         const ad=String(a.plan&&a.plan.date||""),bd=String(b.plan&&b.plan.date||"");
         return ad&&bd?ad.localeCompare(bd):ad?-1:bd?1:a.topicTitle.localeCompare(b.topicTitle,"ru");
       });
+      const withoutDate=entries.filter(function(e){return (Number(e.plan&&e.plan.theoryHours)||0)+(Number(e.plan&&e.plan.practiceHours)||0)>0&&!String(e.plan&&e.plan.date||"").trim();});
+      const withoutHours=entries.filter(function(e){return !((Number(e.plan&&e.plan.theoryHours)||0)+(Number(e.plan&&e.plan.practiceHours)||0)>0);});
+      const topicsWithoutLectures=allTopics.filter(function(topic){return !entries.some(function(e){return String(e.topicId)===String(topic.id);});});
       const td=v=>'<td style="padding:8px;border-bottom:1px solid var(--border)">'+esc(v||"—")+'</td>';
       host.innerHTML='<div style="display:flex;gap:12px;flex-wrap:wrap;margin:12px 0"><div class="module"><b>Теория: '+thTotal+' ч</b></div><div class="module"><b>Практика: '+phTotal+' ч</b></div><div class="module"><b>Всего по дисциплине: '+(thTotal+phTotal)+' ч</b></div></div>'+
+        '<div class="module" id="ktpCompletionAudit"><h4>Проверка заполнения КТП</h4><p>Занятий без даты при указанных часах: <b>'+withoutDate.length+'</b>. Занятий без распределённых часов: <b>'+withoutHours.length+'</b>. Тем без лекций: <b>'+topicsWithoutLectures.length+'</b>.</p>'+
+        (withoutDate.length?'<p style="color:var(--warning,#b7791f)">Нужно указать дату для: '+withoutDate.slice(0,8).map(function(e){return esc(e.title);}).join("; ")+(withoutDate.length>8?" и ещё "+(withoutDate.length-8):"")+'</p>':'')+
+        (topicsWithoutLectures.length?'<p style="color:var(--muted)">Темы без лекций: '+topicsWithoutLectures.slice(0,8).map(function(e){return esc(e.title);}).join("; ")+(topicsWithoutLectures.length>8?" и ещё "+(topicsWithoutLectures.length-8):"")+'</p>':'')+
+        '</div>'+
         (entries.length?'<h4>Планирование лекций ('+entries.length+')</h4>'+entries.map(function(e){
           const p=e.plan||{};
           return '<div class="lesson-plan-row" data-plan-topic="'+esc(e.topicId)+'" data-plan-lecture="'+esc(e.lectureId)+'" style="display:grid;grid-template-columns:minmax(190px,2fr) repeat(3,minmax(105px,1fr)) auto;gap:8px;align-items:end;padding:10px 0;border-bottom:1px solid var(--border)"><div><b>'+esc(e.title)+'</b><div style="font-size:11px;color:var(--muted)">'+esc(e.topicTitle)+'</div>'+(e.legacy&&!p.theoryHours&&!p.practiceHours?'<div style="font-size:11px;color:var(--muted)">Старые часы: '+esc(e.legacy)+' — распределите вручную</div>':'')+'</div><label style="font-size:12px">Дата<input class="self-input plan-date" type="date" value="'+esc(p.date||"")+'"></label><label style="font-size:12px">Теория, ч<input class="self-input plan-theory" type="number" min="0" max="200" step="0.5" value="'+esc(p.theoryHours==null?"":p.theoryHours)+'"></label><label style="font-size:12px">Практика, ч<input class="self-input plan-practice" type="number" min="0" max="200" step="0.5" value="'+esc(p.practiceHours==null?"":p.practiceHours)+'"></label><button class="btn ghost save-lesson-plan" type="button">Сохранить</button></div>';
