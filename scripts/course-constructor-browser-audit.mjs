@@ -38,7 +38,7 @@ await page.addInitScript(() => {
     }
   };
 });
-page.on("response", async response => { const request=response.request(); if (request.resourceType()==="script") { const headers=response.headers(); const contentType=headers["content-type"]||""; if (!response.ok() || /text\/html/i.test(contentType)) console.log("SCRIPT_RESPONSE_DIAGNOSTIC", JSON.stringify({url:response.url(),status:response.status(),contentType})); } });
+page.on("response", async response => { const request=response.request(); if (request.resourceType()==="script") { const headers=response.headers(); const contentType=headers["content-type"]||""; if (!response.ok() || /text\/html/i.test(contentType) || /course-admin\.js/i.test(response.url())) { let bodyPrefix=""; try { bodyPrefix=(await response.text()).slice(0,500); } catch(error) { bodyPrefix="BODY_READ_ERROR: "+error.message; } console.log("SCRIPT_RESPONSE_DIAGNOSTIC", JSON.stringify({url:response.url(),status:response.status(),contentType,bodyPrefix})); } } });
 page.on("console", message => { if (message.type() === "error" || /FLASHCARD_/.test(message.text())) console.log("BROWSER_CONSOLE", message.type(), JSON.stringify(message.location()), message.text()); });
 page.on("requestfailed", request => console.log("REQUEST_FAILED", request.url(), request.failure()?.errorText));
 page.on("console", message => { if (message.type() === "error") console.log("PAGE_CONSOLE_ERROR", message.text()); });
