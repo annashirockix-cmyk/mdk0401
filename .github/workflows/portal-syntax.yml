@@ -73,6 +73,8 @@ jobs:
         run: node --test scripts/workbook-image-cache.test.mjs scripts/workbook-print.test.mjs
       - name: Check custom course content rendering
         run: node --test scripts/course-content-editor.test.mjs
+      - name: Check discipline-wide KTP editor and lecture removal
+        run: node --test scripts/course-ktp-editor.test.mjs
       - name: Check automatic student lecture and announcement refresh
         run: node --test scripts/student-content-auto-refresh.test.mjs
       - name: Check server-enforced group-scoped course materials
