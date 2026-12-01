@@ -46,6 +46,8 @@ test("curriculum workspace is placed above lesson editing and combines structure
   assert.match(editor, /curriculumHome\.appendChild\(hierarchyPanel\)/);
   assert.match(editor, /curriculumHome\.appendChild\(planPanel\)/);
   assert.match(editor, /id="lectureEditorPanel"/);
+  assert.match(editor, /data-scroll-to="coursePlanPanel"/);
+  assert.match(editor, /curriculumHome\.querySelectorAll\("\[data-scroll-to\]"\)/);
   assert.match(editor, /Лекции этой темы/);
 });
 
