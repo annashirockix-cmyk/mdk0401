@@ -448,7 +448,7 @@
         '<h4 style="margin-top:16px">Карточки ('+fs.length+')</h4>'+(fs.length?fs.map(x=>'<div style="padding:8px;border-bottom:1px solid var(--border)"><b>'+esc(x.title)+'</b> · '+((x.cards||[]).length)+' карточек · '+esc(x.track||"all")+' <button class="btn ghost pick-flashcards" data-id="'+esc(x.id)+'">Открыть конструктор</button></div>').join(""):'<p>Наборов карточек пока нет.</p>');
       renderCoursePlanSection();
       $("savedMaterials").querySelectorAll(".pick-lecture").forEach(b=>b.onclick=()=>{ $("lectureExisting").value=b.dataset.id;loadLecture();});
-      $("savedMaterials").querySelectorAll(".save-lesson-plan").forEach(function(button){
+      $("coursePlanContent").querySelectorAll(".save-lesson-plan").forEach(function(button){
         button.onclick=async function(){
           const row=button.closest(".lesson-plan-row"),lectureId=row&&row.getAttribute("data-plan-lecture");if(!lectureId)return;
           const theory=Number(row.querySelector(".plan-theory").value||0),practice=Number(row.querySelector(".plan-practice").value||0);const planTopicId=String(row.getAttribute("data-plan-topic")||"");
