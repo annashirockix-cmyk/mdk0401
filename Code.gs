@@ -659,6 +659,13 @@ function installPortalSessionCleanupTrigger_() {
   return {success:true, message:"Ежедневная очистка просроченных сессий установлена."};
 }
 
+function loadUserPayload_(user) {
+  if (!user || !user.row) return "";
+  const sheet = users_();
+  const map = headerMap_(sheet);
+  return map.Payload === undefined ? "" : String(sheet.getRange(user.row, map.Payload + 1).getValue() || "");
+}
+
 function auth_(data) {
   const token = String(data.token || "");
   if (!token) throw new Error("Требуется авторизация. Войдите в портал заново.");
@@ -684,7 +691,7 @@ function auth_(data) {
   if (!email) email = email_(CacheService.getScriptCache().get(key) || "");
   if (!email) throw new Error("Сессия истекла. Войдите в портал заново.");
 
-  const user = userByEmail_(email);
+  const user = userByEmail_(email, false);
   if (!user) throw new Error("Пользователь не найден.");
   return user;
 }
@@ -808,10 +815,7 @@ function login_(data) {
 
   cache.remove(attemptKey);
   // Загружаем пользовательский payload только после успешной проверки пароля.
-  const userSheet = users_();
-  const userHeaders = userSheet.getRange(1, 1, 1, userSheet.getLastColumn()).getValues()[0].map(String);
-  const payloadColumn = userHeaders.indexOf("Payload") + 1;
-  user.payload = payloadColumn > 0 ? String(userSheet.getRange(user.row, payloadColumn).getValue() || "") : "";
+  user.payload = loadUserPayload_(user);
   // Возвращаем только безопасные поля оформления из собственного payload пользователя.
   let savedPayload = {};
   try { savedPayload = JSON.parse(user.payload || "{}"); } catch (e) {}
@@ -2124,7 +2128,7 @@ function saveGCodeProgress_(data) {
   const achievements = Array.isArray(incoming.achievements) ? incoming.achievements.filter(function(x){return known.indexOf(String(x))>=0;}) : [];
   const progress = { level: Math.max(1,Math.min(300,Math.floor(Number(incoming.level)||1))), xp: Math.max(0,Math.min(3000,Math.floor(Number(incoming.xp)||0))), done: done, achievements: achievements, streak: Math.max(0,Math.min(300,Math.floor(Number(incoming.streak)||0))), updatedAt: Number(incoming.updatedAt)||Date.now() };
   let payload = {};
-  try { payload = JSON.parse(user.payload || "{}"); } catch (e) {}
+  try { payload = JSON.parse(loadUserPayload_(user) || "{}"); } catch (e) {}
   payload.gcodeProgress = progress;
   writeUserFields_(user, { Payload: JSON.stringify(payload), UpdatedAt: new Date().toISOString() });
   return { success: true, progress: progress };
@@ -2138,7 +2142,7 @@ function getMyCourseResults_(data) {
     return {testId:String(r[3]||""),testTitle:String(r[4]||r[3]||""),grade:r[5]===""||r[5]===null?"":Number(r[5])||0,score:Number(r[6])||0,maxScore:Number(r[7])||0,percent:Number(r[8])||0,timeSpent:Number(r[9])||0,finishedAt:String(r[11]||""),courseId:normalizeCourseId_(r[12]),payload:String(r[resultMap.Submission===undefined?13:resultMap.Submission]||""),feedback:String(resultMap.Feedback===undefined?"":r[resultMap.Feedback]||""),reviewedBy:String(resultMap.ReviewedBy===undefined?"":r[resultMap.ReviewedBy]||""),reviewedAt:String(resultMap.ReviewedAt===undefined?"":r[resultMap.ReviewedAt]||"")};
   });
   // auth_ already resolved this student's row; reuse its payload instead of downloading the full Users sheet again.
-  let payload={};try{payload=JSON.parse(user.payload||"{}");}catch(e){}
+  let payload={};try{payload=JSON.parse(loadUserPayload_(user)||"{}");}catch(e){}
   const legacy=payload.results||{},protectedBanks=protectedQuestionBankMap_();
   Object.keys(legacy).forEach(function(testId){
     const rec=legacy[testId];if(!rec||typeof rec!=="object"||rec.grade==null||!isTrustedLegacyGrade_(rec))return;
