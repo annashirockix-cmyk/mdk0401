@@ -63,7 +63,7 @@ test("public question helper calls no longer carry a third answer argument", () 
 test("English protected banks are not shipped as a public assessment source", () => {
   const html = read("index.html");
   assert.match(html, /final-exam-question-types\.js\?v=2/);
-  assert.match(html, /portal-final\.js\?v=23/);
+  assert.match(html, /portal-final\.js\?v=24/);
   assert.match(html, /mdk-upgrade\.js\?v=8/);
   assert.doesNotMatch(html, /english-assessment-data\.js/);
   assert.doesNotMatch(html, /english-vpr-exams\.js/);
