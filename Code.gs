@@ -604,27 +604,50 @@ function createSession_(user) {
   const token = Utilities.getUuid() + Utilities.getUuid().replace(/-/g, "");
   const key = CFG.SESSION_PREFIX + token;
   const expiresAt = Date.now() + CFG.SESSION_TTL * 1000;
-  // ScriptProperties сохраняет сессию надёжнее CacheService: кэш Google может
-  // вытеснять записи раньше установленного TTL, из-за чего пользователей выбрасывало.
+  // Do not enumerate the entire ScriptProperties store during login.
+  // getProperties() plus one deleteProperty() per expired session made sign-in
+  // progressively slower as sessions accumulated, sometimes exceeding the
+  // browser's 30-second iframe response timeout.
   PropertiesService.getScriptProperties().setProperty(key, JSON.stringify({
     email: email_(user.email),
     expiresAt: expiresAt
   }));
-  // Удаляем просроченные сессии при новом входе, чтобы свойства не накапливались бесконечно.
-  const props = PropertiesService.getScriptProperties().getProperties();
-  Object.keys(props).forEach(function (propertyKey) {
-    if (propertyKey.indexOf(CFG.SESSION_PREFIX) !== 0 || propertyKey === key) return;
+  return token;
+}
+
+// Run from a daily time trigger (installed by installPortalSessionCleanupTrigger_)
+// rather than during a user's login. This keeps login latency independent of
+// the number of historical session properties.
+function cleanupExpiredPortalSessions_() {
+  const properties = PropertiesService.getScriptProperties();
+  const all = properties.getProperties();
+  const now = Date.now();
+  let removed = 0;
+  Object.keys(all).forEach(function(propertyKey) {
+    if (propertyKey.indexOf(CFG.SESSION_PREFIX) !== 0) return;
+    let expired = false;
     try {
-      const saved = JSON.parse(props[propertyKey]);
-      if (!saved.expiresAt || Number(saved.expiresAt) <= Date.now()) {
-        PropertiesService.getScriptProperties().deleteProperty(propertyKey);
-      }
+      const saved = JSON.parse(all[propertyKey]);
+      expired = !saved || !saved.expiresAt || Number(saved.expiresAt) <= now;
     } catch (e) {
-      // Старые/повреждённые значения удаляем только если это не активный ключ.
-      PropertiesService.getScriptProperties().deleteProperty(propertyKey);
+      expired = true;
+    }
+    if (expired) {
+      properties.deleteProperty(propertyKey);
+      removed++;
     }
   });
-  return token;
+  console.log("Portal session cleanup: removed " + removed + " expired entries.");
+  return removed;
+}
+
+function installPortalSessionCleanupTrigger_() {
+  const handler = "cleanupExpiredPortalSessions_";
+  ScriptApp.getProjectTriggers().forEach(function(trigger) {
+    if (trigger.getHandlerFunction() === handler) ScriptApp.deleteTrigger(trigger);
+  });
+  ScriptApp.newTrigger(handler).timeBased().everyDays(1).atHour(3).create();
+  return {success:true, message:"Ежедневная очистка просроченных сессий установлена."};
 }
 
 function auth_(data) {
