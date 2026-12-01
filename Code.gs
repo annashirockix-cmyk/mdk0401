@@ -565,28 +565,37 @@ function updateMappedRecord_(sheet, rowNumber, record) {
   sheet.getRange(rowNumber, 1, 1, width).setValues([row]);
 }
 
-function userByEmail_(email) {
+function userByEmail_(email, includePayload) {
   const sheet=users_(),lastRow=sheet.getLastRow(),lastColumn=sheet.getLastColumn(),target=email_(email);
   if(!target||lastRow<2||lastColumn<1)return null;
   const headers=sheet.getRange(1,1,1,lastColumn).getValues()[0].map(String),index={};
   headers.forEach(function(header,i){index[header]=i;});
   if(index.Email===undefined)return null;
-  // Search only the Email column; do not download every student's large Payload on each authenticated API call.
+  // Search only the Email column. Read authentication fields separately from
+  // Payload: student portfolios can be large and must not be loaded just to
+  // verify a password or validate an API session.
   const found=sheet.getRange(2,index.Email+1,lastRow-1,1).createTextFinder(target).matchEntireCell(true).matchCase(false).findNext();
   if(!found)return null;
-  const rowNumber=found.getRow(),row=sheet.getRange(rowNumber,1,1,lastColumn).getValues()[0];
+  const rowNumber=found.getRow();
+  const base=sheet.getRange(rowNumber,1,1,Math.min(7,lastColumn)).getValues()[0];
+  const security=index.PasswordSalt!==undefined
+    ? sheet.getRange(rowNumber,index.PasswordSalt+1,1,Math.min(2,lastColumn-index.PasswordSalt)).getValues()[0]
+    : [];
+  const payload=includePayload===false||index.Payload===undefined
+    ? ""
+    : String(sheet.getRange(rowNumber,index.Payload+1).getValue()||"");
   return {
     row:rowNumber,
     email:target,
-    passwordHash:String(row[index.PasswordHash]||""),
-    passwordSalt:String(row[index.PasswordSalt]||""),
-    loginChangedAt:index.LoginChangedAt!==undefined?String(row[index.LoginChangedAt]||""):"",
-    passwordChangedAt:index.PasswordChangedAt!==undefined?String(row[index.PasswordChangedAt]||""):"",
-    name:String(row[index.Name]||""),
-    group:normalizeGroupName_(row[index.Group]),
-    role:String(row[index.Role]||"student").toLowerCase(),
-    courses:String(row[index.Courses]||""),
-    payload:String(row[index.Payload]||"")
+    passwordHash:String(base[index.PasswordHash]||""),
+    passwordSalt:index.PasswordSalt!==undefined?String(security[0]||""):"",
+    loginChangedAt:index.LoginChangedAt!==undefined?String(security[index.LoginChangedAt-index.PasswordSalt]||""):"",
+    passwordChangedAt:index.PasswordChangedAt!==undefined?String(security[index.PasswordChangedAt-index.PasswordSalt]||""):"",
+    name:String(base[index.Name]||""),
+    group:normalizeGroupName_(base[index.Group]),
+    role:String(base[index.Role]||"student").toLowerCase(),
+    courses:String(base[index.Courses]||""),
+    payload:payload
   };
 }
 
@@ -774,7 +783,7 @@ function login_(data) {
   const attempts = Number(cache.get(attemptKey) || 0);
   if (attempts >= 8) return { success: false, error: "Слишком много попыток. Подождите 15 минут и попробуйте снова." };
 
-  const user = userByEmail_(email);
+  const user = userByEmail_(email, false);
   let valid = false;
   if (user) {
     valid = user.passwordSalt
@@ -798,6 +807,11 @@ function login_(data) {
   }
 
   cache.remove(attemptKey);
+  // Загружаем пользовательский payload только после успешной проверки пароля.
+  const userSheet = users_();
+  const userHeaders = userSheet.getRange(1, 1, 1, userSheet.getLastColumn()).getValues()[0].map(String);
+  const payloadColumn = userHeaders.indexOf("Payload") + 1;
+  user.payload = payloadColumn > 0 ? String(userSheet.getRange(user.row, payloadColumn).getValue() || "") : "";
   // Возвращаем только безопасные поля оформления из собственного payload пользователя.
   let savedPayload = {};
   try { savedPayload = JSON.parse(user.payload || "{}"); } catch (e) {}
