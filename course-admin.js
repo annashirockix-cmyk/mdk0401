@@ -164,8 +164,8 @@
 
   function isPlanClearedCourse(courseId){return ["ENB","ENT","MCAM"].indexOf(String(courseId))===-1;}
   function getTopics(courseId){
-    const result=[];if(isPlanClearedCourse(courseId))return result;
-    const course=window.MDK_DATA[courseId],custom=(window.customContent.topics||[]).filter(t=>t.mdkId===courseId&&!t.sourceTopicId);
+    const result=[],cleared=isPlanClearedCourse(courseId);
+    const course=window.MDK_DATA[courseId],custom=(window.customContent.topics||[]).filter(t=>t.mdkId===courseId&&!t.sourceTopicId&&(!cleared||t.planResetVersion===1));
     if(course)(course.sections||[]).forEach(section=>(section.topics||[]).forEach(topic=>result.push({id:topic.id,title:(topic.code||"")+" "+(topic.title||""),parentTopicId:"",kind:"builtin"})));
     const byId=Object.create(null);custom.forEach(topic=>byId[String(topic.id)]=topic);(course&&course.sections||[]).forEach(section=>(section.topics||[]).forEach(topic=>byId[String(topic.id)]={id:topic.id,parentTopicId:""}));
     function depth(topic){let n=0,p=topic.parentTopicId,seen={};while(p&&byId[String(p)]&&!seen[String(p)]&&n<8){seen[String(p)]=true;n++;p=byId[String(p)].parentTopicId;}return n;}
@@ -511,7 +511,7 @@
       const officialRows=officialSections.flatMap(function(section){return (section.topics||[]).map(function(item){const source=sourceById.get(String(item.sourceTopicId));return source?Object.assign({},source,{ktpCode:item.code,ktpTitle:item.title,ktpSection:section.code+" — "+section.title,ktpTheoryHours:Number(item.theoryHours)||0,ktpPracticeHours:Number(item.practiceHours)||0,ktpTheoryItems:Array.isArray(item.theoryItems)?item.theoryItems:[],ktpPracticals:Array.isArray(item.practicals)?item.practicals:[]}):null;}).filter(Boolean);});
       const officialIds=new Set(officialRows.map(function(t){return String(t.id);}));
       const supplementaryRows=officialRows.length?sourceTopics.filter(function(t){return !officialIds.has(String(t.id));}).map(function(t){return Object.assign({},t,{ktpSection:"Дополнительные темы курса — вне утверждённой структуры"});}):[];
-      const allTopics=officialRows.length?officialRows.concat(supplementaryRows):sourceTopics,plans=isPlanClearedCourse(courseId)?[]:(window.customContent.lessonPlans||[]).filter(x=>x.mdkId===courseId);
+      const allTopics=officialRows.length?officialRows.concat(supplementaryRows):sourceTopics,plans=(window.customContent.lessonPlans||[]).filter(x=>x.mdkId===courseId&&(!isPlanClearedCourse(courseId)||sourceTopics.some(t=>String(t.id)===String(x.topicId))));
       const groups=allTopics.map(function(topicRow){
         const topicId=String(topicRow.id),built=getBuiltInTopic(topicId),custom=(window.customContent.topics||[]).find(x=>x.mdkId===courseId&&String(x.id)===topicId&&!x.sourceTopicId);
         const lectureRows=(window.customContent.lectures||[]).filter(x=>x.mdkId===courseId&&String(x.topicId)===topicId);
@@ -860,7 +860,7 @@
       const parentTopicId=kind==="subtopic"?$("newTopicParent").value:"";
       if(kind==="subtopic"&&!parentTopicId){status.textContent="Для подраздела выберите родительский раздел.";return;}
       const id="custom-"+Date.now();status.textContent="Сохранение…";
-      window.API.saveCustomContent({id:id,mdkId:courseSel.value,type:"topic",title:title,content:"",code:code,parentTopicId:parentTopicId}).then(r=>{
+      window.API.saveCustomContent({id:id,mdkId:courseSel.value,type:"topic",title:title,content:"",code:code,parentTopicId:parentTopicId,planResetVersion:1}).then(r=>{
         if(!r.success)throw new Error(r.error||"Ошибка");return window.loadGlobalCustomContent?new Promise(resolve=>window.loadGlobalCustomContent(resolve)):null;
       }).then(()=>{fillTopics();topicSel.value=id;testSel.value=id;renderSaved();status.textContent=kind==="subtopic"?"Подраздел добавлен ✓":"Раздел добавлен ✓";$("newTopicCode").value="";$("newTopicTitle").value="";$("newTopicParent").value="";$("newTopicKind").value="section";$("newTopicParent").disabled=true;}).catch(e=>status.textContent=e.message);
     };
