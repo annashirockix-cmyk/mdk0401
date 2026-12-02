@@ -501,3 +501,19 @@ test("nested course topics open and custom sections and subtopics can be edited"
  assert.ok(editor.includes('const id=editingTopicId||("custom-"+Date.now())'));
  assert.ok(editor.includes("Изменения структуры сохранены"));
 });
+
+
+test("MDK 04.01 curriculum is available as topic and practical cards without replacing authored lectures", () => {
+ const data=read("data-0401-ktp.js"),app=read("app.js"),html=read("index.html");
+ assert.ok(html.includes('data-0401-ktp.js?v=1'));
+ assert.ok(data.includes('sourceTopicId: "m0401-t11"'));
+ assert.ok(data.includes('sourceTopicId: "m0401-t16"'));
+ assert.equal((data.match(/sourceTopicId:/g)||[]).length,6);
+ assert.ok(data.includes("Диагностика шпиндельного узла"));
+ assert.ok(data.includes("Проверка контрольно-измерительных приборов"));
+ assert.ok(data.includes("Поиск причины отказа перемещения оси Z"));
+ assert.ok(data.includes("установка инструмента, привязка"));
+ assert.ok(data.includes("TPM и 5S"));
+ assert.ok(app.includes("if (Array.isArray(course.ktpStructure))"));
+ assert.ok(app.includes('lectures: String(courseId) === "07.01" ? [] : (original && original.lectures || [])'));
+});
