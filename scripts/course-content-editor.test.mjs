@@ -477,7 +477,7 @@ test("07.01 curriculum is presented as outline and practical cards without built
  assert.ok(course, "07.01 course data must be present");
  assert.equal(course.ktpStructure.length, 2, "The supplied curriculum must retain its two sections");
  const topics = course.ktpStructure.flatMap(section => section.topics || []);
- assert.deepEqual(topics.map(topic => topic.code), ["Тема 1.1", "Тема 1.2", "Тема 1.3", "Тема 1.4", "Тема 1.5", "Тема 3.1", "Тема 3.2", "Тема 3.3"]);
+ assert.deepEqual(Array.from(topics, topic => topic.code), ["Тема 1.1", "Тема 1.2", "Тема 1.3", "Тема 1.4", "Тема 1.5", "Тема 3.1", "Тема 3.2", "Тема 3.3"]);
  assert.ok(topics.every(topic => Array.isArray(topic.theoryItems) && Array.isArray(topic.practicals)),
    "Each curriculum topic must provide outline and practical cards");
  assert.equal(topics.reduce((count, topic) => count + topic.practicals.length, 0), 26,
