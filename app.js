@@ -830,7 +830,7 @@ window.renderTopicPage = function(courseId, topicId, activeTab) {
         });
     }
     (course.sections || []).forEach(function(section) { findTopicInTree(section.topics || []); });
-    if (String(courseId) === "07.01" && Array.isArray(course.ktpStructure)) {
+    if (Array.isArray(course.ktpStructure)) {
         course.ktpStructure.forEach(function(section) {
             (section.topics || []).forEach(function(item) {
                 if (String(item.sourceTopicId || "") !== String(topicId)) return;
@@ -844,7 +844,7 @@ window.renderTopicPage = function(courseId, topicId, activeTab) {
                 }
                 topic = {
                     id: topicId, code: item.code || "", title: item.title || "",
-                    lectures: [], practicals: [], selfWork: original && original.selfWork || [],
+                    lectures: String(courseId) === "07.01" ? [] : (original && original.lectures || []), practicals: original && original.practicals || [], selfWork: original && original.selfWork || [],
                     test: original && original.test || [],
                     outlineCards: Array.isArray(item.theoryItems) ? item.theoryItems.slice() : [],
                     practiceCards: Array.isArray(item.practicals) ? item.practicals.slice() : [],
@@ -1683,7 +1683,7 @@ window.renderHomePage = function() {
                 (section.topics||[]).forEach(function(mainTopic){
                     var topic = null;
                     (course.sections||[]).forEach(function(sourceSection){(sourceSection.topics||[]).forEach(function(candidate){if(String(candidate.id)===String(mainTopic.sourceTopicId||""))topic=candidate;});});
-                    if(!topic && String(mdkId) === "07.01") {
+                    if(!topic) {
                         topic = { id: mainTopic.sourceTopicId, code: mainTopic.code || "", title: mainTopic.title || "",
                             outlineCards: Array.isArray(mainTopic.theoryItems) ? mainTopic.theoryItems : [],
                             practiceCards: Array.isArray(mainTopic.practicals) ? mainTopic.practicals : [] };
