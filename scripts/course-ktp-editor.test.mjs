@@ -150,4 +150,8 @@ test("legacy study plans are hidden for every non-exception discipline in studen
   assert.match(studentBranch, /t\.planResetVersion === 1 && !t\.sourceTopicId && !t\.parentTopicId/);
   assert.match(studentBranch, /if \(course && course\.sections\) \{/);
   assert.match(studentBranch, /topic\.subtopics/);
+  assert.match(studentBranch, /course\.sections = \[\{/);
+  assert.match(studentBranch, /allFreshTopics\.filter/);
+  assert.match(studentBranch, /subtopics: children\.map/);
+  assert.match(editorBranch, /for\(let attempt=0;attempt<4&&!saved;attempt\+\+\)/);
 });
