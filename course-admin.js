@@ -166,7 +166,7 @@
   function getTopics(courseId){
     const result=[],cleared=isPlanClearedCourse(courseId);
     const course=window.MDK_DATA[courseId],custom=(window.customContent.topics||[]).filter(t=>t.mdkId===courseId&&!t.sourceTopicId&&(!cleared||t.planResetVersion===1));
-    if(course)(course.sections||[]).forEach(section=>(section.topics||[]).forEach(topic=>result.push({id:topic.id,title:(topic.code||"")+" "+(topic.title||""),parentTopicId:"",kind:"builtin"})));
+    if(course&&!cleared)(course.sections||[]).forEach(section=>(section.topics||[]).forEach(topic=>result.push({id:topic.id,title:(topic.code||"")+" "+(topic.title||""),parentTopicId:"",kind:"builtin"})));
     const byId=Object.create(null);custom.forEach(topic=>byId[String(topic.id)]=topic);(course&&course.sections||[]).forEach(section=>(section.topics||[]).forEach(topic=>byId[String(topic.id)]={id:topic.id,parentTopicId:""}));
     function depth(topic){let n=0,p=topic.parentTopicId,seen={};while(p&&byId[String(p)]&&!seen[String(p)]&&n<8){seen[String(p)]=true;n++;p=byId[String(p)].parentTopicId;}return n;}
     custom.forEach(topic=>{const level=depth(topic),parent=topic.parentTopicId&&byId[String(topic.parentTopicId)];result.push({id:topic.id,title:(level?"　".repeat(Math.min(level,4))+"↳ ":"")+(topic.code?topic.code+" ":"")+String(topic.title||""),parentTopicId:topic.parentTopicId||"",kind:topic.parentTopicId?"subtopic":"section",parentTitle:parent&&parent.title||""});});
@@ -255,7 +255,7 @@
          if(x.isBuiltInOverride===true)items.push({id:x.id,kind:"lectureOverride",title:"Сбросить изменения встроенной лекции: "+(x.title||x.sourceLectureCode||"Без названия"),detail:"Встроенная лекция восстановится из исходной версии."});
          else items.push({id:x.id,kind:"lecture",title:"Дополнительная лекция: "+(x.title||"Без названия"),detail:"Лекция и связанные с ней вложения будут удалены."});
        });
-       (window.customContent.topics||[]).filter(x=>String(x.mdkId)===String(courseId)).forEach(x=>{
+       (window.customContent.topics||[]).filter(x=>String(x.mdkId)===String(courseId)&&(!isPlanClearedCourse(courseId)||x.planResetVersion===1)).forEach(x=>{
          if(x.sourceTopicId)items.push({id:x.id,kind:"topicOverride",title:"Сбросить переименование встроенной темы: "+(x.code?x.code+" ":"")+(x.title||x.sourceTopicId),detail:"Вернётся исходное название темы."});
          else items.push({id:x.id,kind:"topic",title:"Удалить добавленный раздел/подтему: "+(x.code?x.code+" ":"")+(x.title||"Без названия"),detail:"Удалится только добавленная запись структуры, не встроенные темы курса."});
        });
