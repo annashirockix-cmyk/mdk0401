@@ -823,7 +823,13 @@ window.renderTopicPage = function(courseId, topicId, activeTab) {
     var course = window.MDK_DATA[courseId]; if (!course) { app.innerHTML = '<div class="module">Курс не найден</div>'; return; }
     var topic = null; 
     
-    course.sections.forEach(s => { s.topics.forEach(t => { if (t.id === topicId) topic = t; }); });
+    function findTopicInTree(items) {
+        (items || []).forEach(function(item) {
+            if (String(item.id) === String(topicId)) topic = item;
+            if (!topic && Array.isArray(item.subtopics)) findTopicInTree(item.subtopics);
+        });
+    }
+    (course.sections || []).forEach(function(section) { findTopicInTree(section.topics || []); });
     if (String(courseId) === "07.01" && Array.isArray(course.ktpStructure)) {
         course.ktpStructure.forEach(function(section) {
             (section.topics || []).forEach(function(item) {
