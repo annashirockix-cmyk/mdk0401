@@ -1559,12 +1559,39 @@ window.renderHomePage = function() {
     }
 
     if (course) {
-        var customTopics = window.customContent.topics ? window.customContent.topics.filter(t => t.mdkId === mdkId) : [];
-        if (customTopics.length > 0) {
+        var isClearedPlan = ["ENB", "ENT", "MCAM"].indexOf(String(mdkId)) === -1;
+        var customTopics = window.customContent.topics ? window.customContent.topics.filter(function(t) {
+            return t.mdkId === mdkId && (!isClearedPlan || (t.planResetVersion === 1 && !t.sourceTopicId && !t.parentTopicId));
+        }) : [];
+        if (isClearedPlan) {
+            var allFreshTopics = window.customContent.topics ? window.customContent.topics.filter(function(t) {
+                return t.mdkId === mdkId && t.planResetVersion === 1;
+            }) : [];
+            course.sections = [{
+                title: "Учебный план",
+                topics: customTopics.map(function(ct) {
+                    var children = allFreshTopics.filter(function(child) {
+                        return String(child.parentTopicId || "") === String(ct.id);
+                    });
+                    return {
+                        id: ct.id,
+                        code: ct.code || "",
+                        title: ct.title || "",
+                        subtopics: children.map(function(child) {
+                            return { id: child.id, code: child.code || "", title: child.title || "" };
+                        })
+                    };
+                })
+            }];
+        } else if (customTopics.length > 0) {
             if (course.sections.length > 0) {
-                customTopics.forEach(ct => { course.sections[0].topics.push({ id: ct.id, code: ct.title.split(' ')[0], title: ct.title.split(' ').slice(1).join(' ') }); });
+                customTopics.forEach(function(ct) {
+                    course.sections[0].topics.push({ id: ct.id, code: String(ct.code || ct.title || "").split(" ")[0], title: ct.title || "" });
+                });
             } else {
-                course.sections.push({ title: "Добавленные темы", topics: customTopics.map(ct => ({ id: ct.id, code: ct.title.split(' ')[0], title: ct.title.split(' ').slice(1).join(' ') })) });
+                course.sections.push({ title: "Добавленные темы", topics: customTopics.map(function(ct) {
+                    return { id: ct.id, code: String(ct.code || ct.title || "").split(" ")[0], title: ct.title || "" };
+                }) });
             }
         }
     }
@@ -1611,6 +1638,13 @@ window.renderHomePage = function() {
                 extras.forEach(function(topic){
                     var isDone=window.state.results&&window.state.results['topic_'+topic.id]?"✅ ":"";
                     contentHtml += '<a href="#/topic/'+encodeURIComponent(mdkId)+'/'+encodeURIComponent(topic.id)+'" class="topic" style="background:var(--card-soft);padding:12px 15px;border-radius:8px;display:flex;justify-content:space-between;text-decoration:none;color:var(--text);border:1px solid var(--border);"><span>'+isDone+'<b>'+escapePlan(topic.code||"")+'</b> '+escapePlan(topic.title||"")+'</span><span>→</span></a>';
+                    if (Array.isArray(topic.subtopics) && topic.subtopics.length) {
+                        contentHtml += '<div style="display:flex;flex-direction:column;gap:6px;margin:6px 0 8px 22px;padding-left:12px;border-left:2px solid var(--border);">';
+                        topic.subtopics.forEach(function(child) {
+                            contentHtml += '<a href="#/topic/'+encodeURIComponent(mdkId)+'/'+encodeURIComponent(child.id)+'" class="topic" style="padding:8px 10px;text-decoration:none;color:var(--text-soft);border-radius:7px;background:var(--card-soft);"><span>↳ <b>'+escapePlan(child.code||"")+'</b> '+escapePlan(child.title||"")+'</span></a>';
+                        });
+                        contentHtml += '</div>';
+                    }
                 });
                 contentHtml += '</div></section>';
             }

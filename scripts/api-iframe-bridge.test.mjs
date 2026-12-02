@@ -34,7 +34,8 @@ test("client accepts the request iframe and nested HtmlService frames only", () 
 test("every accepted bridge message is still bound to the exact request nonce", () => {
   assert.ok(api.includes("isBridgeFrameSource(event.source, iframe.contentWindow)"));
   assert.ok(api.includes('message.channel !== "mdk-portal-api"'));
-  assert.ok(api.includes("message.nonce !== nonce"));
+  assert.ok(api.includes("if (message.nonce !== nonce) {"));
+  assert.ok(api.includes("bridgeDiagnostics.nonceRejected++"));
   assert.ok(api.includes('addField("portalNonce", nonce)'));
 });
 
