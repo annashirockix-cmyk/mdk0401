@@ -36,3 +36,12 @@ test("every accepted bridge message is still bound to the exact request nonce", 
   assert.ok(api.includes('message.channel !== "mdk-portal-api" || message.nonce !== nonce'));
   assert.ok(api.includes('addField("portalNonce", nonce)'));
 });
+
+
+test("iframe timeout reports bridge message, source and nonce diagnostics", () => {
+  assert.ok(api.includes("bridgeDiagnostics = {messages: 0, sourceRejected: 0, nonceRejected: 0, lastOrigin: \"\"}"));
+  assert.ok(api.includes("bridgeDiagnostics.sourceRejected++"));
+  assert.ok(api.includes("bridgeDiagnostics.nonceRejected++"));
+  assert.ok(api.includes("чужой источник="));
+  assert.ok(api.includes("неверный nonce="));
+});

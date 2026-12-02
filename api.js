@@ -117,10 +117,20 @@ function fetchAPI(action, params, method, timeoutMs) {
         if (error) reject(error);
         else resolve(result);
       }
+      var bridgeDiagnostics = {messages: 0, sourceRejected: 0, nonceRejected: 0, lastOrigin: ""};
       function onMessage(event) {
-        if (!isBridgeFrameSource(event.source, iframe.contentWindow)) return;
         var message = event.data;
-        if (!message || message.channel !== "mdk-portal-api" || message.nonce !== nonce) return;
+        if (!message || message.channel !== "mdk-portal-api") return;
+        bridgeDiagnostics.messages++;
+        bridgeDiagnostics.lastOrigin = String(event.origin || "");
+        if (!isBridgeFrameSource(event.source, iframe.contentWindow)) {
+          bridgeDiagnostics.sourceRejected++;
+          return;
+        }
+        if (message.nonce !== nonce) {
+          bridgeDiagnostics.nonceRejected++;
+          return;
+        }
         if (!Object.prototype.hasOwnProperty.call(message, "result")) {
           finish(new Error("Сервер вернул ответ без данных."));
           return;
@@ -130,7 +140,11 @@ function fetchAPI(action, params, method, timeoutMs) {
 
       window.addEventListener("message", onMessage);
       timer = setTimeout(function() {
-        var error = new Error("Google Apps Script не вернул ответ через iframe-канал за " + Math.round(timeout / 1000) + " сек.");
+        var error = new Error("Google Apps Script не вернул ответ через iframe-канал за " + Math.round(timeout / 1000) + " сек." +
+          " [bridge: сообщений=" + bridgeDiagnostics.messages +
+          ", чужой источник=" + bridgeDiagnostics.sourceRejected +
+          ", неверный nonce=" + bridgeDiagnostics.nonceRejected +
+          ", origin=" + (bridgeDiagnostics.lastOrigin || "нет") + "]");
         error.name = "TimeoutError";
         finish(error);
       }, timeout);
