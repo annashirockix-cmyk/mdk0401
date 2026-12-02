@@ -824,7 +824,7 @@ window.renderTopicPage = function(courseId, topicId, activeTab) {
     var topic = null; 
     
     course.sections.forEach(s => { s.topics.forEach(t => { if (t.id === topicId) topic = t; }); });
-    if (String(courseId) === "07.01" && Array.isArray(course.ktpStructure)) {
+    if (["07.01", "04.01"].indexOf(String(courseId)) >= 0 && Array.isArray(course.ktpStructure)) {
         course.ktpStructure.forEach(function(section) {
             (section.topics || []).forEach(function(item) {
                 if (String(item.sourceTopicId || "") !== String(topicId)) return;
@@ -1677,7 +1677,7 @@ window.renderHomePage = function() {
                 (section.topics||[]).forEach(function(mainTopic){
                     var topic = null;
                     (course.sections||[]).forEach(function(sourceSection){(sourceSection.topics||[]).forEach(function(candidate){if(String(candidate.id)===String(mainTopic.sourceTopicId||""))topic=candidate;});});
-                    if(!topic && String(mdkId) === "07.01") {
+                    if(!topic && ["07.01", "04.01"].indexOf(String(mdkId)) >= 0) {
                         topic = { id: mainTopic.sourceTopicId, code: mainTopic.code || "", title: mainTopic.title || "",
                             outlineCards: Array.isArray(mainTopic.theoryItems) ? mainTopic.theoryItems : [],
                             practiceCards: Array.isArray(mainTopic.practicals) ? mainTopic.practicals : [] };
