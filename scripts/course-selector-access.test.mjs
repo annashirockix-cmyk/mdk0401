@@ -4,9 +4,10 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const source = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+const read = (file) => readFileSync(new URL("../" + file, import.meta.url), "utf8");
 
 function createWindow(state) {
-  const options = ["07.01", "04.01", "ENB", "ENT", "MAT"].map(value => ({
+  const options = ["07.01", "04.01", "02.01", "02.02", "MCAM", "ENB", "ENT", "MAT", "MET", "OT", "PFI", "SPRUT_TP", "SAPR", "OTP", "NALADKA"].map(value => ({
     value, hidden: false
   }));
   const selector = { options, value: "" };
@@ -64,4 +65,38 @@ test("course selector hides unauthorized tracks and selects the first permitted 
   assert.equal(selector.options.find(option => option.value === "ENB").hidden, false);
   assert.equal(selector.options.find(option => option.value === "ENT").hidden, true);
   assert.equal(selector.options.find(option => option.value === "MAT").hidden, true);
+});
+
+
+test("empty disciplines are loaded as blank courses and СПРУТ-ТП remains a connectable course", () => {
+  const html = read("index.html");
+  const empty = read("data-empty-courses.js");
+  const sprut = read("data-sprut-tp.js");
+  const admin = read("course-admin.js");
+
+  for (const [id, label] of [
+    ["SAPR", "САПР"],
+    ["OTP", "Оформление ТП"],
+    ["NALADKA", "Наладка"]
+  ]) {
+    assert.match(empty, new RegExp('id: "' + id + '"'));
+    assert.match(html, new RegExp('<option value="' + id + '">' + label));
+    assert.match(admin, new RegExp('"' + id + '":"'));
+  }
+  assert.match(empty, /sections: \[\]/, "new disciplines must start without legacy lessons or demo topics");
+  assert.match(html, /data-empty-courses\.js\?v=\d+/);
+  assert.match(html, /data-sprut-tp\.js\?v=\d+/);
+  assert.match(sprut, /window\.MDK_DATA\.SPRUT_TP/);
+  assert.match(admin, /const PLUGINS=\[[^\]]*"SPRUT_TP"/);
+  assert.match(admin, /"SPRUT_TP":"СПРУТ-ТП"/);
+});
+
+test("new empty disciplines can be granted independently without widening access", () => {
+  for (const id of ["SAPR", "OTP", "NALADKA", "SPRUT_TP"]) {
+    const { window } = createWindow({ student: { courses: [id] }, staff: null });
+    assert.equal(window.canAccessCourse(id), true);
+    for (const other of ["SAPR", "OTP", "NALADKA", "SPRUT_TP"]) {
+      if (other !== id) assert.equal(window.canAccessCourse(other), false);
+    }
+  }
 });
