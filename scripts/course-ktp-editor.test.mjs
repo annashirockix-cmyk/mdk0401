@@ -146,5 +146,8 @@ test("legacy study plans are hidden for every non-exception discipline in studen
   assert.match(editorBranch, /officialSections=isPlanClearedCourse\(courseId\)\?\[\]:/);
   assert.match(editorBranch, /planResetVersion===1/);
   assert.match(editorBranch, /planResetVersion:1/);
-  assert.match(studentBranch, /course && course\.sections && \(mdkId === "ENB" \|\| mdkId === "ENT" \|\| mdkId === "MCAM"\)/);
+  assert.match(studentBranch, /var isClearedPlan = \["ENB", "ENT", "MCAM"\]\.indexOf\(String\(mdkId\)\) === -1/);
+  assert.match(studentBranch, /t\.planResetVersion === 1 && !t\.sourceTopicId && !t\.parentTopicId/);
+  assert.match(studentBranch, /if \(course && course\.sections\) \{/);
+  assert.match(studentBranch, /topic\.subtopics/);
 });
