@@ -467,3 +467,25 @@ test("lecture editor supports optional group targeting and server enforces it", 
  assert.match(server, /lectureGroupTargets\[courseId \+ "::" \+ String\(payload\.lectureId\)\]/);
  assert.match(server, /inherit the visibility of their parent lecture/);
 });
+
+test("07.01 curriculum is presented as outline and practical cards without built-in lectures", () => {
+ const app = read("app.js");
+ const dataSource = read("data-0701.js");
+ const context = { window: { MDK_DATA: {} } };
+ vm.runInNewContext(dataSource, context);
+ const course = context.window.MDK_DATA["07.01"];
+ assert.ok(course, "07.01 course data must be present");
+ assert.equal(course.ktpStructure.length, 2, "The supplied curriculum must retain its two sections");
+ const topics = course.ktpStructure.flatMap(section => section.topics || []);
+ assert.deepEqual(topics.map(topic => topic.code), ["Тема 1.1", "Тема 1.2", "Тема 1.3", "Тема 1.4", "Тема 1.5", "Тема 3.1", "Тема 3.2", "Тема 3.3"]);
+ assert.ok(topics.every(topic => Array.isArray(topic.theoryItems) && Array.isArray(topic.practicals)),
+   "Each curriculum topic must provide outline and practical cards");
+ assert.equal(topics.reduce((count, topic) => count + topic.practicals.length, 0), 26,
+   "All 26 practical cards must be retained");
+ assert.ok(app.includes('String(courseId) === "07.01"') && app.includes("outlineCards:"),
+   "The student topic page must create an empty-lecture card view from the 07.01 curriculum");
+ assert.ok(app.includes('id="tab-cards"') && app.includes("Практические и лабораторные занятия"),
+   "Students must see the outline and practical cards in the Cards tab");
+ assert.ok(app.includes('lectures: [], practicals: []'),
+   "The generated curriculum topic cards must not create lecture content");
+});
