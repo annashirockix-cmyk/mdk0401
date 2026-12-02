@@ -1688,7 +1688,7 @@ window.renderHomePage = function() {
                     contentHtml += '<div style="padding:12px 14px;margin:10px 0;border:1px solid var(--border);border-radius:10px;background:var(--card-soft);">';
                     contentHtml += '<a href="#/topic/'+encodeURIComponent(mdkId)+'/'+encodeURIComponent(topic.id)+'" class="topic" style="display:flex;justify-content:space-between;gap:12px;text-decoration:none;color:var(--text);"><span>'+isDone+'<b>'+escapePlan(mainTopic.code||topic.code||"Тема")+'</b> '+escapePlan(mainTopic.title||topic.title||"")+'</span><span>→</span></a>';
                     if(Array.isArray(mainTopic.theoryItems)&&mainTopic.theoryItems.length){
-                        contentHtml += '<ol style="margin:10px 0 0 22px;padding-left:14px;color:var(--text-soft);">';
+                        contentHtml += '<h4 style="margin:12px 0 4px;">Содержание учебного материала</h4><ol style="margin:6px 0 0 22px;padding-left:14px;color:var(--text-soft);">';
                         mainTopic.theoryItems.forEach(function(item){contentHtml += '<li style="padding:3px 0;">'+escapePlan(item)+'</li>';});
                         contentHtml += '</ol>';
                     }
