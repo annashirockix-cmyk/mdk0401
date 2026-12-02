@@ -489,3 +489,15 @@ test("07.01 curriculum is presented as outline and practical cards without built
  assert.ok(app.includes('lectures: [], practicals: []'),
    "The generated curriculum topic cards must not create lecture content");
 });
+
+
+test("nested course topics open and custom sections and subtopics can be edited", () => {
+ const app=read("app.js"),editor=read("course-admin.js");
+ assert.ok(app.includes("function findTopicInTree(items)"));
+ assert.ok(app.includes("findTopicInTree(item.subtopics)"));
+ assert.ok(editor.includes('class="btn ghost edit-custom-topic"'));
+ assert.ok(editor.includes('host.querySelectorAll(".edit-custom-topic")'));
+ assert.ok(editor.includes('let editingTopicId=""'));
+ assert.ok(editor.includes('const id=editingTopicId||("custom-"+Date.now())'));
+ assert.ok(editor.includes("Изменения структуры сохранены"));
+});
