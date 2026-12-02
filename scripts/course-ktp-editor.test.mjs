@@ -135,3 +135,16 @@ test("teacher can explicitly add top-level sections and nested subsections", () 
   assert.match(editor, /kind==="subtopic"\?\$\("newTopicParent"\)\.value:""/);
   assert.match(editor, /Для подраздела выберите родительский раздел/);
 });
+
+
+test("legacy study plans are hidden for every non-exception discipline in student and teacher views", () => {
+  const editorBranch = readFileSync(new URL("../course-admin.js", import.meta.url), "utf8");
+  const studentBranch = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(editorBranch, /function isPlanClearedCourse\(courseId\)\{return \["ENB","ENT","MCAM"\]\.indexOf\(String\(courseId\)\)===-1;\}/);
+  assert.match(editorBranch, /if\(course&&!cleared\)\(course\.sections\|\|\[\]\)/);
+  assert.match(editorBranch, /if\(isPlanClearedCourse\(courseId\)\)return result;/);
+  assert.match(editorBranch, /officialSections=isPlanClearedCourse\(courseId\)\?\[\]:/);
+  assert.match(editorBranch, /planResetVersion===1/);
+  assert.match(editorBranch, /planResetVersion:1/);
+  assert.match(studentBranch, /course && course\.sections && \(mdkId === "ENB" \|\| mdkId === "ENT" \|\| mdkId === "MCAM"\)/);
+});
