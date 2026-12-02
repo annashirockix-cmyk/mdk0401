@@ -273,44 +273,65 @@
     if(isAdmin()&&$("bulkHideBuiltInLectures")){
       $("bulkHideBuiltInLectures").onclick=async function(){
         const button=this,status=$("bulkLectureCleanupStatus"),details=$("bulkLectureCleanupDetails");
-        const targets=[];
-        const included=allIds.filter(id=>id!=="ENB"&&id!=="ENT"&&id!=="MCAM");
-        included.forEach(function(courseId){
-          const course=window.MDK_DATA&&window.MDK_DATA[courseId];if(!course)return;
-          (course.sections||[]).forEach(function(section){
-            (section.topics||[]).forEach(function(topic){
-              const rows=(window.customContent&&window.customContent.lectures||[]).filter(function(x){return String(x.mdkId)===String(courseId)&&String(x.topicId)===String(topic.id)&&x.isBuiltInOverride===true;});
-              getBuiltInLectures(topic).forEach(function(base){
-                const existing=rows.find(function(x){return String(x.sourceLectureCode||"")===String(base.code||"");});
-                if(!existing||existing.hidden!==true)targets.push({courseId:courseId,topicId:topic.id,base:base,existing:existing||null});
+        if(button.disabled)return;
+        button.disabled=true;
+        status.textContent="Обновляем список уже скрытых лекций…";
+        try{
+          // Refresh server state first: a previous timed-out save may already have committed.
+          if(window.loadGlobalCustomContent)await new Promise(function(resolve){window.loadGlobalCustomContent(resolve);});
+          const targets=[];
+          const included=allIds.filter(id=>id!=="ENB"&&id!=="ENT"&&id!=="MCAM");
+          included.forEach(function(courseId){
+            const course=window.MDK_DATA&&window.MDK_DATA[courseId];if(!course)return;
+            (course.sections||[]).forEach(function(section){
+              (section.topics||[]).forEach(function(topic){
+                const rows=(window.customContent&&window.customContent.lectures||[]).filter(function(x){return String(x.mdkId)===String(courseId)&&String(x.topicId)===String(topic.id)&&x.isBuiltInOverride===true;});
+                getBuiltInLectures(topic).forEach(function(base){
+                  const existing=rows.find(function(x){return String(x.sourceLectureCode||"")===String(base.code||"");});
+                  if(!existing||existing.hidden!==true)targets.push({courseId:courseId,topicId:topic.id,base:base,existing:existing||null});
+                });
               });
             });
           });
-        });
-        const counts={};targets.forEach(function(x){counts[x.courseId]=(counts[x.courseId]||0)+1;});
-        details.textContent=targets.length?("К очистке: "+targets.length+" встроенных лекций. "+Object.keys(counts).map(function(id){return (COURSE_LABELS[id]||id)+": "+counts[id];}).join(" · ")):"Новых действий нет: все найденные встроенные лекции уже скрыты.";
-        if(!targets.length)return;
-        if(!confirm("Скрыть "+targets.length+" встроенных лекций во всех дисциплинах, кроме английского и Mastercam? Тесты, экзамены и практические задания сохранятся. Дополнительные лекции преподавателей не затрагиваются. Операцию можно отменить, вернув лекции в редакторе."))return;
-        button.disabled=true;let done=0,failed=[];
-        for(let i=0;i<targets.length;i+=3){
-          const batch=targets.slice(i,i+3);
-          const results=await Promise.all(batch.map(async function(item){
-            const base=item.base,old=item.existing;
+          const counts={};targets.forEach(function(x){counts[x.courseId]=(counts[x.courseId]||0)+1;});
+          details.textContent=targets.length?("К обработке: "+targets.length+" встроенных лекций. "+Object.keys(counts).map(function(id){return (COURSE_LABELS[id]||id)+": "+counts[id];}).join(" · ")):"Новых действий нет: все найденные встроенные лекции уже скрыты.";
+          if(!targets.length){status.textContent="Все встроенные лекции уже скрыты.";return;}
+          if(!confirm("Скрыть "+targets.length+" оставшихся встроенных лекций во всех дисциплинах, кроме английского и Mastercam? Тесты, экзамены и практические задания сохранятся. Дополнительные лекции преподавателей не затрагиваются. Операцию можно отменить.")){status.textContent="Операция отменена.";return;}
+          let done=0,failed=[];
+          for(let i=0;i<targets.length;i++){
+            const item=targets[i],base=item.base,old=item.existing;
             const id=old&&old.id||("lec-override-"+item.courseId+"-"+item.topicId+"-"+String(base.code||"lecture").replace(/[^A-Za-z0-9._-]/g,"-"));
-            try{
-              const result=await window.API.saveCustomContent({id:id,mdkId:item.courseId,topicId:item.topicId,type:"lecture",title:old&&old.title||base.title||"Лекция",code:base.code,content:old&&old.content||base.content||"",homework:old&&old.homework||"",targetGroups:old&&old.targetGroups||[],isBuiltInOverride:true,sourceLectureCode:base.code,hidden:true});
-              if(!result||!result.success)throw new Error(result&&result.error||"Ошибка сохранения");
-              return {ok:true};
-            }catch(error){return {ok:false,courseId:item.courseId,topicId:item.topicId,code:base.code,error:error.message||String(error)};}
-          }));
-          results.forEach(function(result){if(result.ok)done++;else failed.push(result);});
-          status.textContent="Обработано "+done+" из "+targets.length+"…";
-          details.textContent="Успешно: "+done+" · Ошибок: "+failed.length;
-        }
-        button.disabled=false;
-        status.textContent="Завершено: скрыто "+done+" из "+targets.length+" встроенных лекций.";
-        if(failed.length)details.textContent="Не удалось скрыть "+failed.length+" лекций: "+failed.slice(0,8).map(function(x){return (COURSE_LABELS[x.courseId]||x.courseId)+" / "+x.code+": "+x.error;}).join(" · ");
-        if(window.loadGlobalCustomContent)await new Promise(function(resolve){window.loadGlobalCustomContent(resolve);});
+            const payload={id:id,mdkId:item.courseId,topicId:item.topicId,type:"lecture",title:old&&old.title||base.title||"Лекция",code:base.code,content:old&&old.content||base.content||"",homework:old&&old.homework||"",targetGroups:old&&old.targetGroups||[],isBuiltInOverride:true,sourceLectureCode:base.code,hidden:true};
+            let saved=false,lastError=null;
+            // One write at a time; retry only lock contention, using the same stable ID.
+            for(let attempt=0;attempt<4&&!saved;attempt++){
+              try{
+                const result=await window.API.saveCustomContent(payload);
+                if(!result||!result.success)throw new Error(result&&result.error||"Ошибка сохранения");
+                saved=true;
+              }catch(error){
+                lastError=error;
+                const message=String(error&&error.message||error);
+                if(!/блокировк|lock.{0,30}(timeout|timed out)|timeout.{0,30}lock/i.test(message)||attempt===3)break;
+                const wait=1200*Math.pow(2,attempt);
+                status.textContent="Ожидаем освобождения блокировки: "+(i+1)+"/"+targets.length+"…";
+                await new Promise(function(resolve){setTimeout(resolve,wait);});
+              }
+            }
+            if(saved)done++;
+            else failed.push({courseId:item.courseId,topicId:item.topicId,code:base.code,error:lastError&&lastError.message||String(lastError||"Ошибка")});
+            status.textContent="Обработано "+(i+1)+" из "+targets.length+" · скрыто "+done+" · ошибок "+failed.length;
+            details.textContent="Последовательно, без параллельных записей. Успешно: "+done+" · ошибок: "+failed.length;
+          }
+          if(window.loadGlobalCustomContent)await new Promise(function(resolve){window.loadGlobalCustomContent(resolve);});
+          status.textContent="Завершено: скрыто "+done+" из "+targets.length+" оставшихся встроенных лекций.";
+          if(failed.length){
+            const shown=failed.slice(0,12).map(function(x){return (COURSE_LABELS[x.courseId]||x.courseId)+" / "+x.code+": "+x.error;}).join(" · ");
+            details.textContent="Не удалось скрыть "+failed.length+" лекций: "+shown+(failed.length>12?" · … и ещё "+(failed.length-12):"")+". Можно запустить операцию повторно: уже скрытые элементы будут пропущены.";
+          }else details.textContent="Все найденные встроенные лекции скрыты. Английский, Mastercam и дополнительные материалы преподавателей не затронуты.";
+        }catch(error){
+          status.textContent="Не удалось обновить список: "+(error&&error.message||String(error));
+        }finally{button.disabled=false;}
       };
     }
     if(isAdmin()&&$("bulkHideMastercamLectures")){
