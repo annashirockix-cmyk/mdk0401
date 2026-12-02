@@ -1559,12 +1559,39 @@ window.renderHomePage = function() {
     }
 
     if (course) {
-        var customTopics = window.customContent.topics ? window.customContent.topics.filter(t => t.mdkId === mdkId) : [];
-        if (customTopics.length > 0) {
+        var isClearedPlan = ["ENB", "ENT", "MCAM"].indexOf(String(mdkId)) === -1;
+        var customTopics = window.customContent.topics ? window.customContent.topics.filter(function(t) {
+            return t.mdkId === mdkId && (!isClearedPlan || (t.planResetVersion === 1 && !t.sourceTopicId));
+        }) : [];
+        if (isClearedPlan) {
+            var allFreshTopics = window.customContent.topics ? window.customContent.topics.filter(function(t) {
+                return t.mdkId === mdkId && t.planResetVersion === 1;
+            }) : [];
+            course.sections = [{
+                title: "Учебный план",
+                topics: customTopics.map(function(ct) {
+                    var children = allFreshTopics.filter(function(child) {
+                        return String(child.parentTopicId || "") === String(ct.id);
+                    });
+                    return {
+                        id: ct.id,
+                        code: String(ct.code || ct.title || "").split(" ")[0],
+                        title: ct.title || "",
+                        subtopics: children.map(function(child) {
+                            return { id: child.id, code: child.code || "", title: child.title || "" };
+                        })
+                    };
+                })
+            }];
+        } else if (customTopics.length > 0) {
             if (course.sections.length > 0) {
-                customTopics.forEach(ct => { course.sections[0].topics.push({ id: ct.id, code: ct.title.split(' ')[0], title: ct.title.split(' ').slice(1).join(' ') }); });
+                customTopics.forEach(function(ct) {
+                    course.sections[0].topics.push({ id: ct.id, code: String(ct.code || ct.title || "").split(" ")[0], title: ct.title || "" });
+                });
             } else {
-                course.sections.push({ title: "Добавленные темы", topics: customTopics.map(ct => ({ id: ct.id, code: ct.title.split(' ')[0], title: ct.title.split(' ').slice(1).join(' ') })) });
+                course.sections.push({ title: "Добавленные темы", topics: customTopics.map(function(ct) {
+                    return { id: ct.id, code: String(ct.code || ct.title || "").split(" ")[0], title: ct.title || "" };
+                }) });
             }
         }
     }
@@ -1580,7 +1607,7 @@ window.renderHomePage = function() {
 
     app.innerHTML = `<section class="hero" style="text-align: left; padding: 40px;"><span class="brand-badge" style="margin-bottom: 10px; display: inline-block;">${course ? course.shortName : "Портал"}</span><h1 style="font-size: 2.2rem; margin-bottom: 10px;">${title}</h1><p style="font-size: 1.1rem; color: var(--text-soft);">${module}</p>${paletteHtml}</section>`;
     
-    if (course && course.sections && (mdkId === "ENB" || mdkId === "ENT" || mdkId === "MCAM")) {
+    if (course && course.sections) {
         var contentHtml = '<div class="steps-title" style="font-size:20px; font-weight:bold; margin:20px 0 10px;">Учебный план</div>';
         var escapePlan = window.escapeHtml || function(value){return String(value==null?"":value).replace(/[&<>"']/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];});};
         var linkedTopicIds = {};
