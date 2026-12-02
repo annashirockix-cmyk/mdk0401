@@ -270,7 +270,7 @@ try {
       childParentId: child && String(child.parentTopicId || ""),
       parentId: parent && String(parent.id),
       parentVisible: !!parentNode,
-      nestedChildVisible: !!parentNode?.parentElement?.parentElement?.innerText.includes("Подтема проверки")
+      nestedChildVisible: !!parentNode?.parentElement?.parentElement?.parentElement?.innerText.includes("Подтема проверки")
     };
   }, topicId);
   assert.equal(hierarchyAudit.childParentId, topicId, "A new subtopic must persist its selected parent section");
