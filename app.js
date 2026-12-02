@@ -824,6 +824,27 @@ window.renderTopicPage = function(courseId, topicId, activeTab) {
     var topic = null; 
     
     course.sections.forEach(s => { s.topics.forEach(t => { if (t.id === topicId) topic = t; }); });
+    if (!topic && String(courseId) === "07.01" && Array.isArray(course.ktpStructure)) {
+        course.ktpStructure.forEach(function(section) {
+            (section.topics || []).forEach(function(item) {
+                if (String(item.sourceTopicId || "") !== String(topicId)) return;
+                var original = null;
+                (window.MDK_DATA[courseId].sections || []).forEach(function(sourceSection) {
+                    (sourceSection.topics || []).forEach(function(candidate) {
+                        if (String(candidate.id) === String(topicId)) original = candidate;
+                    });
+                });
+                topic = {
+                    id: topicId, code: item.code || "", title: item.title || "",
+                    lectures: [], practicals: [], selfWork: original && original.selfWork || [],
+                    test: original && original.test || [],
+                    outlineCards: Array.isArray(item.theoryItems) ? item.theoryItems.slice() : [],
+                    practiceCards: Array.isArray(item.practicals) ? item.practicals.slice() : [],
+                    courseSectionCode: section.code || "", courseSectionTitle: section.title || ""
+                };
+            });
+        });
+    }
     if (!topic && window.customContent.topics) {
         var ct = window.customContent.topics.find(t => t.id === topicId);
         if (ct) {
@@ -961,8 +982,14 @@ window.renderTopicPage = function(courseId, topicId, activeTab) {
     app.appendChild(el(`<a class="backlink" href="#/" style="color:var(--accent);">← Назад к плану</a>`));
     app.appendChild(el(`<section class="hero"><h1 class="neon-text">${topic.code} ${topic.title}</h1></section>`));
     
+    var hasOutlineCards = Array.isArray(topic.outlineCards) && topic.outlineCards.length > 0;
+    var hasPracticeCards = Array.isArray(topic.practiceCards) && topic.practiceCards.length > 0;
+    var hasCourseCards = hasOutlineCards || hasPracticeCards;
+    var hasLectures = Array.isArray(topic.lectures) && topic.lectures.length > 0;
+    var defaultTopicTab = hasCourseCards && !hasLectures ? "cards" : "lectures";
     var tabsHtml = `<div style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
-        <button class="btn tab active" id="tab-lectures" onclick="window.switchTopicTab('lectures')">📖 Лекции</button>
+        ${hasCourseCards ? `<button class="btn tab ${defaultTopicTab === "cards" ? "active" : "ghost"}" id="tab-cards" onclick="window.switchTopicTab('cards')">🗂️ Карточки темы</button>` : ''}
+        ${hasLectures ? `<button class="btn tab ${defaultTopicTab === "lectures" ? "active" : "ghost"}" id="tab-lectures" onclick="window.switchTopicTab('lectures')">📖 Лекции</button>` : ''}
         ${(topic.practicals && topic.practicals.length) ? `<button class="btn tab ghost" id="tab-practicals" onclick="window.switchTopicTab('practicals')">🛠️ Практика</button>` : ''}
         ${(topic.selfWork && topic.selfWork.length) ? `<button class="btn tab ghost" id="tab-selfwork" onclick="window.switchTopicTab('selfwork')">📝 Самостоятельная</button>` : ''}
         ${((topic.test && topic.test.length) || customTopicTests.length) ? `<button class="btn tab ghost" id="tab-test" onclick="window.switchTopicTab('test')">🎯 Тест</button>` : ''}
@@ -974,7 +1001,38 @@ window.renderTopicPage = function(courseId, topicId, activeTab) {
         var activeBtn = document.getElementById(`tab-${tabName}`); if (activeBtn) { activeBtn.classList.add("active"); activeBtn.classList.remove("ghost"); }
         var contentArea = document.getElementById("topicContent"); if (!contentArea) return; contentArea.innerHTML = "";
 
-        if (tabName === 'lectures') {
+        if (tabName === 'cards') {
+            if (hasOutlineCards) {
+                contentArea.innerHTML += '<h3 style="margin-top:0">Содержание учебного материала</h3>';
+                topic.outlineCards.forEach(function(item, index) {
+                    var card = document.createElement("article");
+                    card.className = "card";
+                    card.style.cssText = "margin:10px 0;padding:14px 16px;border:1px solid var(--border);background:var(--card);border-radius:10px;";
+                    var text = String(item || ""), match = text.match(/^(\\S+)\\s+(.*)$/);
+                    if (match) {
+                        var heading = document.createElement("b"); heading.textContent = match[1];
+                        var body = document.createElement("span"); body.textContent = match[2];
+                        card.appendChild(heading); card.appendChild(document.createTextNode(" ")); card.appendChild(body);
+                    } else card.textContent = text;
+                    contentArea.appendChild(card);
+                });
+            }
+            if (hasPracticeCards) {
+                var practiceHeading = document.createElement("h3");
+                practiceHeading.style.marginTop = "24px"; practiceHeading.textContent = "Практические и лабораторные занятия";
+                contentArea.appendChild(practiceHeading);
+                topic.practiceCards.forEach(function(item) {
+                    var card = document.createElement("article");
+                    card.className = "card";
+                    card.style.cssText = "margin:10px 0;padding:14px 16px;border:1px solid var(--border);background:var(--card);border-radius:10px;";
+                    var code = document.createElement("b"); code.textContent = String(item.code || "");
+                    var title = document.createElement("span"); title.textContent = String(item.title || "");
+                    card.appendChild(code); card.appendChild(document.createTextNode(" ")); card.appendChild(title);
+                    contentArea.appendChild(card);
+                });
+            }
+        }
+        else if (tabName === 'lectures') {
             if (topic.lectures && topic.lectures.length) {
                 topic.lectures.forEach(lec => {
                     var details = document.createElement("details");
@@ -1518,7 +1576,7 @@ window.renderTopicPage = function(courseId, topicId, activeTab) {
         window.answerInlineTest = function(selected) { if (!previewOnly && Number(selected) === Number(questions[currentQ].correct)) correct++; currentQ++; renderQ(); };
         renderQ();
     };
-    window.switchTopicTab(activeTab || 'lectures');
+    window.switchTopicTab(activeTab && !(activeTab === "lectures" && !hasLectures && hasCourseCards) ? activeTab : defaultTopicTab);
 };
 
 window.canAccessCourse = function(courseId) {
@@ -1617,6 +1675,11 @@ window.renderHomePage = function() {
                 (section.topics||[]).forEach(function(mainTopic){
                     var topic = null;
                     (course.sections||[]).forEach(function(sourceSection){(sourceSection.topics||[]).forEach(function(candidate){if(String(candidate.id)===String(mainTopic.sourceTopicId||""))topic=candidate;});});
+                    if(!topic && String(mdkId) === "07.01") {
+                        topic = { id: mainTopic.sourceTopicId, code: mainTopic.code || "", title: mainTopic.title || "",
+                            outlineCards: Array.isArray(mainTopic.theoryItems) ? mainTopic.theoryItems : [],
+                            practiceCards: Array.isArray(mainTopic.practicals) ? mainTopic.practicals : [] };
+                    }
                     if(!topic)return;
                     linkedTopicIds[String(topic.id)]=true;
                     var isDone = window.state.results && window.state.results['topic_'+topic.id] ? "✅ " : "";
@@ -1626,6 +1689,13 @@ window.renderHomePage = function() {
                         contentHtml += '<ol style="margin:10px 0 0 22px;padding-left:14px;color:var(--text-soft);">';
                         mainTopic.theoryItems.forEach(function(item){contentHtml += '<li style="padding:3px 0;">'+escapePlan(item)+'</li>';});
                         contentHtml += '</ol>';
+                    }
+                    if(Array.isArray(mainTopic.practicals) && mainTopic.practicals.length) {
+                        contentHtml += '<div style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;">';
+                        mainTopic.practicals.forEach(function(practical) {
+                            contentHtml += '<div class="card" style="padding:10px 12px;border:1px solid var(--border);background:var(--card);border-radius:8px;"><b>'+escapePlan(practical.code||"ПЗ")+'</b><div style="margin-top:4px;">'+escapePlan(practical.title||"")+'</div></div>';
+                        });
+                        contentHtml += '</div>';
                     }
                     contentHtml += '</div>';
                 });
