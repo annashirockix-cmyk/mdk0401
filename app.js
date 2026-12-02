@@ -824,16 +824,18 @@ window.renderTopicPage = function(courseId, topicId, activeTab) {
     var topic = null; 
     
     course.sections.forEach(s => { s.topics.forEach(t => { if (t.id === topicId) topic = t; }); });
-    if (!topic && String(courseId) === "07.01" && Array.isArray(course.ktpStructure)) {
+    if (String(courseId) === "07.01" && Array.isArray(course.ktpStructure)) {
         course.ktpStructure.forEach(function(section) {
             (section.topics || []).forEach(function(item) {
                 if (String(item.sourceTopicId || "") !== String(topicId)) return;
-                var original = null;
-                (window.MDK_DATA[courseId].sections || []).forEach(function(sourceSection) {
-                    (sourceSection.topics || []).forEach(function(candidate) {
-                        if (String(candidate.id) === String(topicId)) original = candidate;
+                var original = topic;
+                if (!original) {
+                    (window.MDK_DATA[courseId].sections || []).forEach(function(sourceSection) {
+                        (sourceSection.topics || []).forEach(function(candidate) {
+                            if (String(candidate.id) === String(topicId)) original = candidate;
+                        });
                     });
-                });
+                }
                 topic = {
                     id: topicId, code: item.code || "", title: item.title || "",
                     lectures: [], practicals: [], selfWork: original && original.selfWork || [],
