@@ -278,6 +278,8 @@ try {
   assert.ok(hierarchyAudit.parentVisible, "The parent section must appear in the rendered hierarchy");
   assert.ok(hierarchyAudit.nestedChildVisible, "The subtopic must render inside its parent section");
   await page.locator("#newTopicKind").selectOption("section");
+  await page.locator("#lectureTopic").selectOption(topicId);
+  await page.locator("#testTopic").selectOption(topicId);
 
   await page.locator("#lectureTitle").fill("Тестовая лекция конструктора");
   const lectureEditor = page.locator("#lectureEditor");
