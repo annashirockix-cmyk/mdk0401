@@ -21,6 +21,7 @@ const STATIC_ASSETS = [
   './data-0701.js',
   './gcode-reference.js',
   './data-0401.js',
+  './data-0401-ktp.js',
   './data-0201.js',
   './data-0202.js',
   './data-mastercam.js',
