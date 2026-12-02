@@ -489,3 +489,23 @@ test("07.01 curriculum is presented as outline and practical cards without built
  assert.ok(app.includes('lectures: [], practicals: []'),
    "The generated curriculum topic cards must not create lecture content");
 });
+
+test("04.01 curriculum is presented as outline and practical cards without built-in lectures", () => {
+ const app = read("app.js");
+ const dataSource = read("data-0401.js");
+ const context = { window: { MDK_DATA: {} } };
+ vm.runInNewContext(dataSource, context);
+ const course = context.window.MDK_DATA["04.01"];
+ assert.ok(course, "04.01 course data must be present");
+ assert.equal(course.ktpStructure.length, 1, "The supplied curriculum must retain its section");
+ const topics = course.ktpStructure.flatMap(section => section.topics || []);
+ assert.deepEqual(Array.from(topics, topic => topic.code), ["Тема 1.1", "Тема 1.2", "Тема 1.3", "Тема 1.4", "Тема 1.5", "Тема 1.6"]);
+ assert.ok(topics.every(topic => Array.isArray(topic.theoryItems) && Array.isArray(topic.practicals)),
+   "Each curriculum topic must provide outline and practical-card arrays");
+ assert.equal(topics.reduce((count, topic) => count + topic.practicals.length, 0), 7,
+   "All practical items listed in the supplied curriculum must be retained");
+ assert.ok(app.includes('["07.01", "04.01"].indexOf(String(courseId)) >= 0') && app.includes("outlineCards:"),
+   "The student topic page must create an empty-lecture card view for 04.01");
+ assert.ok(app.includes('id="tab-cards"') && app.includes("Практические и лабораторные занятия"),
+   "Students must see the outline and practical cards in the Cards tab");
+});
