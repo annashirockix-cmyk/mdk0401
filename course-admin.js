@@ -186,7 +186,7 @@
     app.innerHTML='<a href="#/" class="backlink">← На главную</a>'+
       '<section class="hero"><h1>Редактор учебного курса</h1><p>Создание, просмотр, изменение и удаление учебных материалов. Изменения доступны только в назначенных дисциплинах.</p></section>'+
       '<div class="module"><label>Дисциплина</label><select id="editorCourse" class="self-input">'+ids.map(id=>'<option value="'+id+'" '+(id===selected?"selected":"")+'>'+esc(COURSE_LABELS[id])+'</option>').join("")+'</select></div>'+
-      (isAdmin()?'<div class="module" id="bulkLectureCleanupPanel"><h3>Массовая очистка встроенных лекций</h3><p style="color:var(--muted)">Скрывает встроенные лекции во всех дисциплинах, кроме английского. Тесты, экзамены, банки вопросов, практические задания, самостоятельные работы, оценки и дополнительные материалы преподавателей не удаляются. Скрытие обратимо. Mastercam будет обработан отдельно по утверждённому списку материалов.</p><button class="btn" id="bulkHideBuiltInLectures" type="button">Очистить встроенные лекции во всех остальных предметах</button> <span id="bulkLectureCleanupStatus" aria-live="polite"></span><div id="bulkLectureCleanupDetails" style="margin-top:8px;font-size:12px;color:var(--muted)"></div></div><div class="module" id="mastercamLectureCleanupPanel"><h3>Очистка материалов Mastercam</h3><p style="color:var(--muted)">Скрывает встроенные лекции во всех разделах, включая лишние уроки внутри «Обзор интерфейса и Настройка». Отдельный раздел «Практические уроки 1–5» и дополнительные материалы преподавателей сохраняются. Тесты, экзамены и практические задания не затрагиваются; названия тем остаются для доступа к тестам. Операцию можно отменить в редакторе лекций.</p><button class="btn" id="bulkHideMastercamLectures" type="button">Очистить лишние лекции Mastercam</button> <span id="mastercamCleanupStatus" aria-live="polite"></span><div id="mastercamCleanupDetails" style="margin-top:8px;font-size:12px;color:var(--muted)"></div></div>':'')+
+      (isAdmin()?'<div class="module" id="bulkLectureCleanupPanel"><h3>Массовая очистка встроенных лекций</h3><p style="color:var(--muted)">Скрывает встроенные лекции во всех дисциплинах, кроме английского. Тесты, экзамены, банки вопросов, практические задания, самостоятельные работы, оценки и дополнительные материалы преподавателей не удаляются. Скрытие обратимо. Mastercam будет обработан отдельно по утверждённому списку материалов.</p><button class="btn" id="bulkHideBuiltInLectures" type="button">Очистить встроенные лекции во всех остальных предметах</button> <span id="bulkLectureCleanupStatus" aria-live="polite"></span><div id="bulkLectureCleanupDetails" style="margin-top:8px;font-size:12px;color:var(--muted)"></div></div><div class="module" id="mastercamLectureCleanupPanel"><h3>Очистка материалов Mastercam</h3><p style="color:var(--muted)">Скрывает встроенные лекции во всех разделах, включая лишние уроки внутри «Обзор интерфейса и Настройка». Отдельный раздел «Практические уроки 1–5» и дополнительные материалы преподавателей сохраняются. Тесты, экзамены и практические задания не затрагиваются; названия тем остаются для доступа к тестам. Операцию можно отменить в редакторе лекций.</p><button class="btn" id="bulkHideMastercamLectures" type="button">Очистить лишние лекции Mastercam</button> <span id="mastercamCleanupStatus" aria-live="polite"></span><div id="mastercamCleanupDetails" style="margin-top:8px;font-size:12px;color:var(--muted)"></div></div><div class="module" id="bulkDeleteTeacherLecturesPanel"><h3>Удалить дополнительные лекции из остальных дисциплин</h3><p style="color:var(--muted)">Полностью удаляет лекции, добавленные преподавателями, и связанные с ними вложения и записи КТП во всех дисциплинах, кроме Mastercam и английского. Встроенные лекции остальных дисциплин уже скрыты настройкой учебного плана. Тесты, экзамены, банки вопросов, практические задания, самостоятельные работы, оценки и результаты студентов не затрагиваются. Операция необратима.</p><button class="btn" id="bulkDeleteTeacherLectures" type="button">Удалить все дополнительные лекции</button> <span id="bulkDeleteTeacherLecturesStatus" aria-live="polite"></span><div id="bulkDeleteTeacherLecturesDetails" style="margin-top:8px;font-size:12px;color:var(--muted)"></div></div>':'')+
       '<div class="module"><h3>Добавить раздел или подраздел</h3><p style="color:var(--muted)">Раздел — самостоятельная тема верхнего уровня. Подраздел — вложенная тема внутри выбранного раздела. Уже созданные лекции при изменении структуры не удаляются.</p><label for="newTopicKind">Что добавить?</label><select id="newTopicKind" class="self-input" style="margin:6px 0"><option value="section">Новый раздел</option><option value="subtopic">Подраздел внутри раздела</option></select><input id="newTopicCode" class="self-input" placeholder="Код, например Раздел 2 / Тема 2.1" style="margin:8px 0"><input id="newTopicTitle" class="self-input" placeholder="Название раздела или подраздела" style="margin:8px 0"><label for="newTopicParent" style="display:block;margin:8px 0 4px">Родительский раздел</label><select id="newTopicParent" class="self-input" style="margin:4px 0 8px" disabled><option value="">Выберите раздел для подраздела</option></select><button class="btn" id="createTopicBtn">Добавить в структуру</button> <span id="topicStatus" aria-live="polite"></span></div>'+
       '<div class="module" id="topicHierarchyPanel"><h3>Структура дисциплины</h3><p style="font-size:12px;color:var(--muted)">Разделы и вложенные темы отображаются сразу. Подтема создаётся через поле «Родительская тема» выше.</p><div id="topicHierarchyTree"></div></div>'+
       '<div class="module"><h3>1а. Изменить основную тему</h3><p style="color:var(--muted)">Изменение кода и названия существующей темы без удаления исходных учебных материалов.</p><select id="mainTopicExisting" class="self-input"></select><input id="mainTopicCode" class="self-input" placeholder="Код темы" style="margin:8px 0"><input id="mainTopicTitle" class="self-input" placeholder="Название темы" style="margin:8px 0"><button class="btn" id="saveMainTopicBtn" type="button">Сохранить название основной темы</button> <span id="mainTopicStatus" aria-live="polite"></span></div>'+
@@ -391,6 +391,64 @@
         status.textContent="Завершено: скрыто "+done+" из "+targets.length+" встроенных лекций Mastercam.";
         if(failed.length)details.textContent="Ошибки: "+failed.slice(0,8).map(function(x){return x.topicTitle+" / "+x.code+": "+x.error;}).join(" · ");
         if(window.loadGlobalCustomContent)await new Promise(function(resolve){window.loadGlobalCustomContent(resolve);});
+      };
+    }
+    if(isAdmin()&&$("bulkDeleteTeacherLectures")){
+      $("bulkDeleteTeacherLectures").onclick=async function(){
+        const button=this,status=$("bulkDeleteTeacherLecturesStatus"),details=$("bulkDeleteTeacherLecturesDetails");
+        if(button.disabled)return;
+        button.disabled=true;status.textContent="Обновляем список лекций…";
+        try{
+          if(window.loadGlobalCustomContent)await new Promise(function(resolve){window.loadGlobalCustomContent(resolve);});
+          const excluded=["MCAM","ENB","ENT"];
+          const targets=(window.customContent&&window.customContent.lectures||[]).filter(function(item){
+            const courseId=String(item.mdkId||"");
+            return allIds.indexOf(courseId)>=0&&excluded.indexOf(courseId)<0;
+          });
+          const counts={};targets.forEach(function(item){const id=String(item.mdkId);counts[id]=(counts[id]||0)+1;});
+          details.textContent=targets.length
+            ?"Найдено "+targets.length+" записей лекций. "+Object.keys(counts).map(function(id){return (COURSE_LABELS[id]||id)+": "+counts[id];}).join(" · ")
+            :"Дополнительных лекций в остальных дисциплинах не найдено.";
+          if(!targets.length){status.textContent="Удалять нечего.";return;}
+          if(!confirm("Полностью удалить "+targets.length+" дополнительных лекций во всех дисциплинах, кроме Mastercam и английского? Вместе с ними будут удалены прикреплённые к лекциям файлы/видео и связанные записи КТП. Тесты, экзамены, банки вопросов, практические задания, самостоятельные работы, оценки и результаты студентов останутся. Операция необратима.")){
+            status.textContent="Операция отменена.";return;
+          }
+          let done=0,plansDeleted=0,failed=[];
+          for(let i=0;i<targets.length;i++){
+            const item=targets[i],courseId=String(item.mdkId),id=String(item.id);
+            try{
+              let result=null,lastError=null;
+              for(let attempt=0;attempt<3;attempt++){
+                try{
+                  result=await window.API.deleteCustomContent(id,courseId);
+                  if(!result||!result.success)throw new Error(result&&result.error||"Сервер не подтвердил удаление.");
+                  lastError=null;break;
+                }catch(error){
+                  lastError=error;
+                  if(!/блокировк|lock.{0,30}(timeout|timed out)|timeout.{0,30}lock/i.test(String(error&&error.message||error))||attempt===2)break;
+                  await new Promise(function(resolve){setTimeout(resolve,1000*Math.pow(2,attempt));});
+                }
+              }
+              if(lastError)throw lastError;
+              const linked=(window.customContent.lessonPlans||[]).filter(function(plan){
+                return String(plan.mdkId)===courseId&&String(plan.lectureId||"")===id;
+              });
+              for(const plan of linked){
+                const planResult=await window.API.deleteCustomContent(plan.id,courseId);
+                if(!planResult||!planResult.success)throw new Error("Лекция удалена, но не удалена связанная запись КТП "+plan.id);
+                plansDeleted++;
+              }
+              done++;
+            }catch(error){failed.push({courseId:courseId,id:id,title:item.title||"",error:String(error&&error.message||error)});}
+            status.textContent="Обработано "+(i+1)+" из "+targets.length+" · удалено "+done+" · ошибок "+failed.length;
+            details.textContent="Последовательное удаление с очисткой файлов и связанных записей КТП. Удалено записей КТП: "+plansDeleted;
+          }
+          if(window.loadGlobalCustomContent)await new Promise(function(resolve){window.loadGlobalCustomContent(resolve);});
+          status.textContent="Завершено: удалено "+done+" из "+targets.length+" лекций.";
+          details.textContent="Удалено связанных записей КТП: "+plansDeleted+". "+(failed.length?"Не удалось обработать "+failed.length+" лекций: "+failed.slice(0,10).map(function(x){return (COURSE_LABELS[x.courseId]||x.courseId)+" / "+x.title+" ("+x.id+"): "+x.error;}).join(" · ")+(failed.length>10?" · … и ещё "+(failed.length-10):""):"Ошибок нет.");
+        }catch(error){
+          status.textContent="Не удалось обновить список: "+String(error&&error.message||error);
+        }finally{button.disabled=false;}
       };
     }
     let editingTopicId="";
