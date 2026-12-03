@@ -531,3 +531,30 @@ body { font-size: calc(16px * var(--portal-font-scale, 1)); }
 .lecture-rich-editor img{max-width:100%;height:auto}
 .lecture-rich-editor blockquote{border-left:4px solid var(--accent);padding:8px 14px;margin:12px 0;color:var(--muted)}
 @media(max-width:600px){.lecture-editor-toolbar{gap:4px!important}.lecture-editor-toolbar button,.lecture-editor-toolbar select{padding:6px;font-size:13px}.lecture-rich-editor{min-height:260px!important;padding:12px!important}}
+
+/* High-contrast text on dark portal surfaces.
+   Teacher-authored HTML can contain Word inline black text colors; neutralize those
+   inside lecture reading/editor areas so content remains readable in dark themes. */
+html:not([data-theme="light"]) .lec-content,
+html:not([data-theme="light"]) .lecture-rich-editor {
+  color: var(--text, #f8fafc) !important;
+}
+html:not([data-theme="light"]) .lec-content :not(a):not(code):not(pre),
+html:not([data-theme="light"]) .lecture-rich-editor :not(a):not(code):not(pre) {
+  color: inherit !important;
+}
+html:not([data-theme="light"]) .lec-content a,
+html:not([data-theme="light"]) .lecture-rich-editor a {
+  color: var(--accent, #60a5fa) !important;
+}
+html:not([data-theme="light"]) .lec-content th,
+html:not([data-theme="light"]) .lecture-rich-editor th {
+  background: var(--card-soft, #334155) !important;
+}
+html:not([data-theme="light"]) .lec-content td,
+html:not([data-theme="light"]) .lecture-rich-editor td {
+  background-color: transparent;
+}
+html:not([data-theme="light"]) .lecture-rich-editor [contenteditable="true"] {
+  caret-color: var(--text, #f8fafc);
+}
