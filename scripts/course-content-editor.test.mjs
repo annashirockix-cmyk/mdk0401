@@ -486,6 +486,34 @@ test("07.01 curriculum is presented as outline and practical cards without built
    "The student topic page must create an empty-lecture card view from the 07.01 curriculum");
  assert.ok(app.includes('id="tab-cards"') && app.includes("Практические и лабораторные занятия"),
    "Students must see the outline and practical cards in the Cards tab");
- assert.ok(app.includes('lectures: [], practicals: []'),
-   "The generated curriculum topic cards must not create lecture content");
+ assert.ok(app.includes('lectures: String(courseId) === "07.01" ? [] : (original && original.lectures || [])'),
+   "Only the 07.01 generated cards must suppress built-in lectures while other courses retain their authored lectures");
+});
+
+
+test("nested course topics open and custom sections and subtopics can be edited", () => {
+ const app=read("app.js"),editor=read("course-admin.js");
+ assert.ok(app.includes("function findTopicInTree(items)"));
+ assert.ok(app.includes("findTopicInTree(item.subtopics)"));
+ assert.ok(editor.includes('class="btn ghost edit-custom-topic"'));
+ assert.ok(editor.includes('host.querySelectorAll(".edit-custom-topic")'));
+ assert.ok(editor.includes('let editingTopicId=""'));
+ assert.ok(editor.includes('const id=editingTopicId||("custom-"+Date.now())'));
+ assert.ok(editor.includes("Изменения структуры сохранены"));
+});
+
+
+test("MDK 04.01 curriculum is available as topic and practical cards without replacing authored lectures", () => {
+ const data=read("data-0401-ktp.js"),app=read("app.js"),html=read("index.html");
+ assert.ok(html.includes('data-0401-ktp.js?v=1'));
+ assert.ok(data.includes('sourceTopicId: "m0401-t11"'));
+ assert.ok(data.includes('sourceTopicId: "m0401-t16"'));
+ assert.equal((data.match(/sourceTopicId:/g)||[]).length,6);
+ assert.ok(data.includes("Диагностика шпиндельного узла"));
+ assert.ok(data.includes("Проверка контрольно-измерительных приборов"));
+ assert.ok(data.includes("Поиск причины отказа перемещения оси Z"));
+ assert.ok(data.includes("установка инструмента, привязка"));
+ assert.ok(data.includes("TPM и 5S"));
+ assert.ok(app.includes("if (Array.isArray(course.ktpStructure))"));
+ assert.ok(app.includes('lectures: String(courseId) === "07.01" ? [] : (original && original.lectures || [])'));
 });

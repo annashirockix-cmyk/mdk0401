@@ -393,6 +393,7 @@
         if(window.loadGlobalCustomContent)await new Promise(function(resolve){window.loadGlobalCustomContent(resolve);});
       };
     }
+    let editingTopicId="";
     let examBankRows=[],editingExamQuestion=-1;
     function examTypeFields(){
       const type=$("examQuestionType").value,isChoice=type==="mc"||type==="multi",isTF=type==="true_false",isNumeric=type==="numeric",isText=type==="short_text",isOrder=type==="order",isMatch=type==="matching";
@@ -496,9 +497,25 @@
       function node(topic,level,path){
         if(path.indexOf(String(topic.id))>=0)return "";
         const nested=children[String(topic.id)]||[],count=lectureCount(topic);
-        return '<div style="margin-left:'+Math.min(level,6)*18+'px;padding:8px 10px;border-left:2px solid var(--border);margin-top:5px;border-radius:8px;background:var(--surface,rgba(127,127,127,.05))"><div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><b>'+(level?"↳ ":"📁 ")+esc(topic.title)+'</b> <span style="font-size:11px;color:var(--muted)">'+(level?"подраздел":"раздел")+' · '+count+' лекц.</span></div><button class="btn ghost open-topic-lectures" type="button" data-topic="'+esc(topic.id)+'">Лекции этой темы</button></div>'+nested.map(child=>node(child,level+1,path.concat(String(topic.id)))).join("")+'</div>';
+        const customRecord=(window.customContent.topics||[]).find(x=>String(x.mdkId)===String(courseId)&&String(x.id)===String(topic.id)&&!x.sourceTopicId);
+        return '<div style="margin-left:'+Math.min(level,6)*18+'px;padding:8px 10px;border-left:2px solid var(--border);margin-top:5px;border-radius:8px;background:var(--surface,rgba(127,127,127,.05))"><div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><b>'+(level?"↳ ":"📁 ")+esc(topic.title)+'</b> <span style="font-size:11px;color:var(--muted)">'+(level?"подраздел":"раздел")+' · '+count+' лекц.</span></div><div style="display:flex;gap:6px;flex-wrap:wrap">'+(customRecord?'<button class="btn ghost edit-custom-topic" type="button" data-topic="'+esc(topic.id)+'">Изменить</button>':'')+'<button class="btn ghost open-topic-lectures" type="button" data-topic="'+esc(topic.id)+'">Лекции этой темы</button></div></div>'+nested.map(child=>node(child,level+1,path.concat(String(topic.id)))).join("")+'</div>';
       }
       host.innerHTML=roots.map(t=>node(t,0,[])).join("")||'<p style="color:var(--muted)">Тем пока нет.</p>';
+      host.querySelectorAll(".edit-custom-topic").forEach(function(button){
+        button.onclick=function(){
+          const record=(window.customContent.topics||[]).find(x=>String(x.mdkId)===String(courseId)&&String(x.id)===String(button.dataset.topic)&&!x.sourceTopicId);
+          if(!record)return;
+          editingTopicId=String(record.id);
+          $("newTopicKind").value=record.parentTopicId?"subtopic":"section";
+          $("newTopicParent").disabled=!record.parentTopicId;
+          $("newTopicParent").value=record.parentTopicId||"";
+          $("newTopicCode").value=record.code||"";
+          $("newTopicTitle").value=record.title||"";
+          $("createTopicBtn").textContent="Сохранить изменения";
+          $("topicStatus").textContent="Редактируется: "+(record.code||"")+" "+(record.title||"");
+          const panel=$("topicHierarchyPanel");if(panel&&panel.scrollIntoView)panel.scrollIntoView({behavior:"smooth",block:"start"});
+        };
+      });
       host.querySelectorAll(".open-topic-lectures").forEach(function(button){
         button.onclick=function(){
           topicSel.value=button.dataset.topic;
@@ -880,10 +897,16 @@
       if(!code||!title){status.textContent="Заполните код и название.";return;}
       const parentTopicId=kind==="subtopic"?$("newTopicParent").value:"";
       if(kind==="subtopic"&&!parentTopicId){status.textContent="Для подраздела выберите родительский раздел.";return;}
-      const id="custom-"+Date.now();status.textContent="Сохранение…";
+      if(editingTopicId&&parentTopicId===editingTopicId){status.textContent="Нельзя сделать раздел родителем самого себя.";return;}
+      const id=editingTopicId||("custom-"+Date.now());status.textContent="Сохранение…";
       window.API.saveCustomContent({id:id,mdkId:courseSel.value,type:"topic",title:title,content:"",code:code,parentTopicId:parentTopicId,planResetVersion:1}).then(r=>{
         if(!r.success)throw new Error(r.error||"Ошибка");return window.loadGlobalCustomContent?new Promise(resolve=>window.loadGlobalCustomContent(resolve)):null;
-      }).then(()=>{fillTopics();topicSel.value=id;testSel.value=id;renderSaved();status.textContent=kind==="subtopic"?"Подраздел добавлен ✓":"Раздел добавлен ✓";$("newTopicCode").value="";$("newTopicTitle").value="";$("newTopicParent").value="";$("newTopicKind").value="section";$("newTopicParent").disabled=true;}).catch(e=>status.textContent=e.message);
+      }).then(()=>{
+        const wasEditing=!!editingTopicId;editingTopicId="";
+        fillTopics();topicSel.value=id;testSel.value=id;renderSaved();renderTopicHierarchy();
+        status.textContent=wasEditing?"Изменения структуры сохранены ✓":(kind==="subtopic"?"Подраздел добавлен ✓":"Раздел добавлен ✓");
+        $("newTopicCode").value="";$("newTopicTitle").value="";$("newTopicParent").value="";$("newTopicKind").value="section";$("newTopicParent").disabled=true;$("createTopicBtn").textContent="Добавить в структуру";
+      }).catch(e=>status.textContent=e.message);
     };
     $("saveLectureBtn").onclick=function(){
       const topicId=topicSel.value,title=$("lectureTitle").value.trim(),content=$("lectureBody").value.trim(),status=$("lectureStatus");
