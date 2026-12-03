@@ -491,6 +491,27 @@ test("07.01 curriculum is presented as outline and practical cards without built
 });
 
 
+test("explicit KTP curricula remain schedulable and exportable after legacy plan reset", () => {
+ const editor=read("course-admin.js");
+ const renderStart=editor.indexOf("function renderCoursePlanSection()");
+ const renderEnd=editor.indexOf("function bindKtpSave",renderStart);
+ const render=editor.slice(renderStart,renderEnd);
+ const exportStart=editor.indexOf("function exportKtp()");
+ const exportEnd=editor.indexOf('$("lectureExisting").onchange=loadLecture',exportStart);
+ const exportFn=editor.slice(exportStart,exportEnd);
+ assert.ok(renderStart>=0&&renderEnd>renderStart);
+ assert.ok(render.includes("officialSections=courseData&&Array.isArray(courseData.ktpStructure)?courseData.ktpStructure:[]"),
+   "A legacy reset must not hide a newly supplied approved KTP structure");
+ assert.ok(render.includes('sourceById.get(sourceId)||{id:sourceId,code:item.code||"",title:item.title||""}'),
+   "Official KTP topics must be schedulable even when legacy built-in topics are hidden");
+ assert.ok(render.includes("visiblePlanTopicIds.has(String(x.topicId))"),
+   "Saved sessions linked to explicit KTP topics must remain visible after reset");
+ assert.ok(exportFn.includes('sourceById.get(sourceId)||{id:sourceId,code:item.code||"",title:item.title||""}'),
+   "CSV export must include explicit KTP topics without restoring the legacy topic list");
+ assert.ok(exportFn.includes('(Number(x.theoryHours)||0)+(Number(x.practiceHours)||0)>0'),
+   "Only scheduled entries with hours should appear in the exported KTP");
+});
+
 test("nested course topics open and custom sections and subtopics can be edited", () => {
  const app=read("app.js"),editor=read("course-admin.js");
  assert.ok(app.includes("function findTopicInTree(items)"));
