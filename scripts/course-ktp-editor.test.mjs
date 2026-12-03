@@ -143,7 +143,7 @@ test("legacy study plans are hidden for every non-exception discipline in studen
   assert.match(editorBranch, /function isPlanClearedCourse\(courseId\)\{return \["ENB","ENT","MCAM"\]\.indexOf\(String\(courseId\)\)===-1;\}/);
   assert.match(editorBranch, /if\(course&&!cleared\)\(course\.sections\|\|\[\]\)/);
   assert.match(editorBranch, /if\(isPlanClearedCourse\(courseId\)\)return result;/);
-  assert.match(editorBranch, /officialSections=isPlanClearedCourse\(courseId\)\?\[\]:/);
+  assert.match(editorBranch, /officialSections=courseData&&Array\.isArray\(courseData\.ktpStructure\)\?courseData\.ktpStructure:\[\]/);\n  assert.match(editorBranch, /sourceById\.get\(sourceId\)\|\|\{id:sourceId,code:item\.code\|\|"",title:item\.title\|\|""\}/);
   assert.match(editorBranch, /planResetVersion===1/);
   assert.match(editorBranch, /planResetVersion:1/);
   assert.match(studentBranch, /var isClearedPlan = \["ENB", "ENT", "MCAM"\]\.indexOf\(String\(mdkId\)\) === -1/);
