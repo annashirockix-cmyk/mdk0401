@@ -254,6 +254,33 @@ try {
   const topicId = await page.locator("#lectureTopic").inputValue();
   assert.ok(topicId.startsWith("custom-"), "New topic was not added to the editor selectors");
 
+  // Verify the required hierarchy: section -> main topic -> nested subtopic.
+  await page.locator("#newTopicKind").selectOption("subtopic");
+  await page.locator("#newTopicParent").selectOption(topicId);
+  await page.locator("#newTopicCode").fill("AUDIT.1");
+  await page.locator("#newTopicTitle").fill("Подтема проверки");
+  await page.locator("#createTopicBtn").click();
+  await page.waitForFunction(() => (document.getElementById("topicStatus")?.textContent || "").includes("Подраздел добавлен"));
+  const hierarchyAudit = await page.evaluate(parentId => {
+    const child = (window.customContent.topics || []).find(item => item.title === "Подтема проверки");
+    const parent = (window.customContent.topics || []).find(item => String(item.id) === String(parentId));
+    const tree = document.getElementById("topicHierarchyTree");
+    const parentNode = Array.from(tree?.querySelectorAll("b") || []).find(node => node.textContent.includes("Проверка конструктора"));
+    return {
+      childParentId: child && String(child.parentTopicId || ""),
+      parentId: parent && String(parent.id),
+      parentVisible: !!parentNode,
+      nestedChildVisible: !!parentNode?.parentElement?.parentElement?.parentElement?.innerText.includes("Подтема проверки")
+    };
+  }, topicId);
+  assert.equal(hierarchyAudit.childParentId, topicId, "A new subtopic must persist its selected parent section");
+  assert.equal(hierarchyAudit.parentId, topicId, "The parent section must remain in the custom course structure");
+  assert.ok(hierarchyAudit.parentVisible, "The parent section must appear in the rendered hierarchy");
+  assert.ok(hierarchyAudit.nestedChildVisible, "The subtopic must render inside its parent section");
+  await page.locator("#newTopicKind").selectOption("section");
+  await page.locator("#lectureTopic").selectOption(topicId);
+  await page.locator("#testTopic").selectOption(topicId);
+
   await page.locator("#lectureTitle").fill("Тестовая лекция конструктора");
   const lectureEditor = page.locator("#lectureEditor");
   if (await lectureEditor.count()) {
