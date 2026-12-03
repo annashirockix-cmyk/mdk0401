@@ -503,17 +503,25 @@ test("nested course topics open and custom sections and subtopics can be edited"
 });
 
 
-test("MDK 04.01 curriculum is available as topic and practical cards without replacing authored lectures", () => {
+test("MDK 04.01 curriculum cards preserve the supplied source wording and authored lectures", () => {
  const data=read("data-0401-ktp.js"),app=read("app.js"),html=read("index.html");
+ const context = { window: { MDK_DATA: { "04.01": {} } } };
+ vm.runInNewContext(data, context);
+ const sections = context.window.MDK_DATA["04.01"].ktpStructure;
  assert.ok(html.includes('data-0401-ktp.js?v=1'));
- assert.ok(data.includes('sourceTopicId: "m0401-t11"'));
- assert.ok(data.includes('sourceTopicId: "m0401-t16"'));
- assert.equal((data.match(/sourceTopicId:/g)||[]).length,6);
- assert.ok(data.includes("Диагностика шпиндельного узла"));
- assert.ok(data.includes("Проверка контрольно-измерительных приборов"));
- assert.ok(data.includes("Поиск причины отказа перемещения оси Z"));
- assert.ok(data.includes("установка инструмента, привязка"));
- assert.ok(data.includes("TPM и 5S"));
+ assert.equal(sections.length,1);
+ assert.equal(sections[0].title,"Диагностика металлообрабатывающего оборудования");
+ const topics=sections[0].topics;
+ assert.equal(topics.length,6);
+ assert.deepEqual(Array.from(topics,t=>t.code),["Тема 1.1","Тема 1.2","Тема 1.3","Тема 1.4","Тема 1.5","Тема 1.6"]);
+ assert.equal(topics[0].title,"Принципы, виды и методы диагностирования оборудования");
+ assert.ok(topics[0].theoryItems.includes("Прямое и косвенное диагностирование."));
+ assert.ok(topics[1].practicals[0].title.includes("приборов защитной автоматики"));
+ assert.ok(topics[2].practicals[1].title.includes("маршрутной технологии диагностирования"));
+ assert.equal(topics[3].title,"Общие сведения о порядке наладки металлорежущих станков оборудования");
+ assert.ok(topics[4].theoryItems.some(item=>item.includes("SCADA-систем")));
+ assert.ok(topics[5].theoryItems.some(item=>item.includes("ГОСТ 2.602-2013")));
+ assert.equal(topics[5].practicals.length,0,"Do not invent practical tasks absent from the supplied source fragment");
  assert.ok(app.includes("if (Array.isArray(course.ktpStructure))"));
  assert.ok(app.includes('lectures: String(courseId) === "07.01" ? [] : (original && original.lectures || [])'));
 });
