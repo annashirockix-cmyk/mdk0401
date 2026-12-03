@@ -486,8 +486,8 @@ test("07.01 curriculum is presented as outline and practical cards without built
    "The student topic page must create an empty-lecture card view from the 07.01 curriculum");
  assert.ok(app.includes('id="tab-cards"') && app.includes("Практические и лабораторные занятия"),
    "Students must see the outline and practical cards in the Cards tab");
- assert.ok(app.includes('lectures: [], practicals: []'),
-   "The generated curriculum topic cards must not create lecture content");
+ assert.ok(app.includes('lectures: String(courseId) === "07.01" ? [] : (original && original.lectures || [])'),
+   "Only the 07.01 generated cards must suppress built-in lectures while other courses retain their authored lectures");
 });
 
 
