@@ -2843,6 +2843,19 @@ function getCustomContent_(data) {
   const user = auth_(data);
   const values = content_().getDataRange().getValues();
   const list = [];
+  const visibility0701 = {
+    role: String(user.role || ""),
+    courseAccess: hasCourseAccess_(user, "07.01"),
+    scannedCourseRows: 0,
+    returnedCourseRows: 0,
+    scannedLectures: 0,
+    returnedLectures: 0,
+    filteredNoCourseAccess: 0,
+    filteredStudentLessonPlan: 0,
+    filteredStudentAccessClosed: 0,
+    filteredStudentGroup: 0,
+    filteredTeacherOnly: 0
+  };
   // Large lessons are stored in CourseContentChunks. Build one in-memory index
   // per request instead of downloading the entire chunks sheet once per lesson.
   let chunkIndex = null;
@@ -2889,10 +2902,24 @@ function getCustomContent_(data) {
   values.slice(1).forEach(function (row) {
     if (!row[0]) return;
     const courseId = normalizeCourseId_(row[1] || "");
-    if (user.role !== "admin" && !hasCourseAccess_(user, courseId)) return;
+    const is0701 = courseId === "07.01";
+    if (is0701) {
+      visibility0701.scannedCourseRows++;
+      if (String(row[3] || "") === "lecture") visibility0701.scannedLectures++;
+    }
+    if (user.role !== "admin" && !hasCourseAccess_(user, courseId)) {
+      if (is0701) visibility0701.filteredNoCourseAccess++;
+      return;
+    }
     // Students receive only materials whose individual switch and parent-topic switch are open.
-    if (user.role === "student" && String(row[3] || "") === "lessonplan") return;
-    if (user.role === "student" && !customContentIsOpen_(courseId, String(row[0] || ""), String(row[2] || ""), String(row[3] || ""))) return;
+    if (user.role === "student" && String(row[3] || "") === "lessonplan") {
+      if (is0701) visibility0701.filteredStudentLessonPlan++;
+      return;
+    }
+    if (user.role === "student" && !customContentIsOpen_(courseId, String(row[0] || ""), String(row[2] || ""), String(row[3] || ""))) {
+      if (is0701) visibility0701.filteredStudentAccessClosed++;
+      return;
+    }
 
     let payload = {};
     try {
@@ -2909,7 +2936,10 @@ function getCustomContent_(data) {
     // Group targeting is enforced on the server. Legacy materials without targetGroups
     // remain visible to all students enrolled in the discipline. Lecture attachments
     // inherit the visibility of their parent lecture rather than leaking to other groups.
-    if (user.role === "student" && !customContentVisibleToStudentGroup_(payload, user)) return;
+    if (user.role === "student" && !customContentVisibleToStudentGroup_(payload, user)) {
+      if (is0701) visibility0701.filteredStudentGroup++;
+      return;
+    }
     if (user.role === "student" && String(row[3] || "") === "file" && payload && payload.lectureId) {
       const parentTargets = lectureGroupTargets[courseId + "::" + String(payload.lectureId)];
       if (parentTargets && !customContentVisibleToStudentGroup_({targetGroups: parentTargets}, user)) return;
@@ -2917,7 +2947,10 @@ function getCustomContent_(data) {
     if (user.role === "student" && payload && typeof payload === "object") delete payload.targetGroups;
 
     // Dedicated teacher-only English companion records must never be sent to students.
-    if (user.role === "student" && payload && payload.teacherOnly === true) return;
+    if (user.role === "student" && payload && payload.teacherOnly === true) {
+      if (is0701) visibility0701.filteredTeacherOnly++;
+      return;
+    }
     if (user.role === "student" && payload && typeof payload === "object") {
       // Sanitize every nested object, not only the top-level payload or test questions.
       // Lecture companions and custom materials may contain nested teacher-only keys too.
@@ -2969,8 +3002,13 @@ function getCustomContent_(data) {
       id: String(row[0]), mdkId: courseId, courseId: courseId,
       topicId: String(row[2] || ""), type: String(row[3] || ""), title: String(row[4] || "")
     }));
+    if (is0701) {
+      visibility0701.returnedCourseRows++;
+      if (String(row[3] || "") === "lecture") visibility0701.returnedLectures++;
+    }
   });
 
+  Logger.log("[Portal 07.01 visibility] " + JSON.stringify(visibility0701));
   return { success: true, data: list };
 }
 
