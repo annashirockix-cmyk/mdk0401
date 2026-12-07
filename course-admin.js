@@ -1040,7 +1040,7 @@
         if(!r||!r.success)throw new Error(r&&r.error||"Ошибка сохранения");
         return new Promise((resolve,reject)=>refreshContent(function(loadSucceeded){
           const persisted=records("lecture",topicId).find(function(item){return String(item.id)===String(id);});
-          const matches=!!persisted&&String(persisted.title||"")===title&&String(persisted.content||"")===content;
+          const matches=!!persisted&&String(persisted.mdkId||"")===String(courseSel.value)&&String(persisted.topicId||"")===String(topicId)&&String(persisted.title||"")===title;
           if(!loadSucceeded||!matches){
             reject(new Error("Сервер принял запрос, но повторная проверка не подтвердила сохранение лекции. Не закрывайте редактор и не создавайте копию; повторите сохранение через минуту."));
             return;
