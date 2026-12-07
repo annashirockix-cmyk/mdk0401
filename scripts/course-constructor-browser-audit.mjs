@@ -289,7 +289,13 @@ try {
     await page.locator("#lectureBody").fill("<h3>Проверка отображения</h3><p>Содержимое тестовой лекции.</p>");
   }
   await page.locator("#saveLectureBtn").click();
-  await page.waitForFunction(() => document.getElementById("lectureStatus")?.textContent.includes("лекция сохранена"));
+  await page.waitForFunction(() => {
+    const status = document.getElementById("lectureStatus")?.textContent || "";
+    return /лекция сохранена/i.test(status) || /ошибка|сервер принял запрос|повторную проверку/i.test(status);
+  }, undefined, { timeout: 15000 });
+  const lectureSaveStatus = await page.locator("#lectureStatus").innerText();
+  console.log("LECTURE_SAVE_STATUS", lectureSaveStatus);
+  assert.match(lectureSaveStatus, /лекция сохранена/i, "Lecture save failed: " + lectureSaveStatus);
 
   await page.locator("#testTitle").fill("Тест конструктора");
   await page.locator("#qText").fill("Какой вариант правильный?");
