@@ -2962,10 +2962,13 @@ function getCustomContent_(data) {
         return safeCategory;
       });
     }
-    list.push(Object.assign({
+    list.push(Object.assign({}, payload, {
+      // CourseContent columns are authoritative. Older payloads may contain stale
+      // copies of these fields; allowing them to override the sheet columns can
+      // make a saved lecture disappear from the client-side course/type filters.
       id: String(row[0]), mdkId: courseId, courseId: courseId,
       topicId: String(row[2] || ""), type: String(row[3] || ""), title: String(row[4] || "")
-    }, payload));
+    }));
   });
 
   return { success: true, data: list };
