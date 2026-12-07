@@ -175,17 +175,9 @@
     return result;
   }
   function getBuiltInTopics(courseId){
-    const result=[],course=window.MDK_DATA[courseId];
-    if(!course)return result;
-    if(isPlanClearedCourse(courseId)){
-      const structure=Array.isArray(course.ktpStructure)?course.ktpStructure:[];
-      structure.forEach(section=>(section.topics||[]).forEach(item=>{
-        const id=String(item.sourceTopicId||item.id||"");if(!id)return;
-        result.push({id:id,code:item.code||"",title:item.title||"",lectures:[],practicals:item.practicals||[],selfWork:[],ktpSectionCode:section.code||"",ktpSectionTitle:section.title||""});
-      }));
-      return result;
-    }
-    (course.sections||[]).forEach(section=>(section.topics||[]).forEach(topic=>result.push(topic)));
+    const result=[];if(isPlanClearedCourse(courseId))return result;
+    const course=window.MDK_DATA[courseId];
+    if(course)(course.sections||[]).forEach(section=>(section.topics||[]).forEach(topic=>result.push(topic)));
     return result;
   }
   window.renderCourseEditorPage=function(){
