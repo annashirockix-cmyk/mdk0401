@@ -250,19 +250,18 @@
     const $=id=>document.getElementById(id);
     function refreshContent(done){
       const pageToken=$("editorCourse");
-      if(window.loadGlobalCustomContent)window.loadGlobalCustomContent(function(){
-        // Ignore a stale callback after route change or a newer editor instance.
-        if(!pageToken||document.getElementById("editorCourse")!==pageToken)return;
+      if(window.loadGlobalCustomContent)window.loadGlobalCustomContent(function(success){
+        // A failed server refresh must never be reported to the editor as a successful save.
+        if(!pageToken||document.getElementById("editorCourse")!==pageToken){if(done)done(false);return;}
+        if(success!==true){if(done)done(false);return;}
         // Reload the topic selectors from the fresh server snapshot as well as the material lists.
-        // Previously only the lecture/test lists were redrawn, so newly created custom topics
-        // stayed absent from the selectors until a full page reload.
         const selectedTopic=topicSel.value,selectedFileTopic=fileTopicSel.value,selectedTestTopic=testSel.value;
         fillTopics();
         if(Array.from(topicSel.options).some(option=>option.value===selectedTopic))topicSel.value=selectedTopic;
         if(Array.from(fileTopicSel.options).some(option=>option.value===selectedFileTopic))fileTopicSel.value=selectedFileTopic;
         if(Array.from(testSel.options).some(option=>option.value===selectedTestTopic))testSel.value=selectedTestTopic;
-        renderSaved();renderCleanupItems();if(done)done();
-      });else{renderSaved();renderCleanupItems();if(done)done();}
+        renderSaved();renderCleanupItems();if(done)done(true);
+      });else{renderSaved();renderCleanupItems();if(done)done(true);}
     }
     function renderCleanupItems(){
        const host=$("cleanupItems");if(!host)return;
@@ -1038,7 +1037,12 @@
       status.textContent="Сохранение…";
       window.API.saveCustomContent(payload).then(r=>{
         if(!r||!r.success)throw new Error(r&&r.error||"Ошибка сохранения");
-        return new Promise(resolve=>refreshContent(resolve));
+        return new Promise(resolve=>refreshContent(resolve)).then(function(loaded){
+          if(!loaded)throw new Error("Сервер принял запрос, но редактор не смог повторно загрузить лекцию для проверки. Не считайте её сохранённой, пока она не появится в списке.");
+          const verified=records("lecture",topicId).find(function(item){return String(item.id)===String(id);});
+          if(!verified||String(verified.title||"")!==String(title))throw new Error("После сохранения лекция не найдена в свежем списке сервера. Подтверждение сохранения не получено.");
+          return true;
+        });
       }).then(()=>{
         $("lectureExisting").value=sourceIndex!==null?("builtin:"+sourceIndex):(isKtpMainLecture?("ktpmain:"+ktpMainTopicId):id);
         $("saveLectureBtn").textContent=sourceIndex!==null?"Сохранить основную лекцию":(isKtpMainLecture?"Сохранить основную лекцию темы":"Сохранить изменения лекции");
