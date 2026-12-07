@@ -167,7 +167,8 @@
     const result=[],cleared=isPlanClearedCourse(courseId);
     const course=window.MDK_DATA[courseId],builtins=getBuiltInTopics(courseId);
     const custom=(window.customContent.topics||[]).filter(t=>String(t.mdkId)===String(courseId)&&!t.sourceTopicId&&!t.ktpSectionCode&&(!cleared||t.planResetVersion===1));
-    builtins.forEach(topic=>result.push({id:topic.id,code:topic.code,title:(topic.code||"")+" "+(topic.title||""),parentTopicId:"",kind:"builtin"}));
+    if(course&&!cleared)(course.sections||[]).forEach(section=>(section.topics||[]).forEach(topic=>result.push({id:topic.id,title:(topic.code||"")+" "+(topic.title||""),parentTopicId:"",kind:"builtin"})));
+    if(cleared)builtins.forEach(topic=>result.push({id:topic.id,code:topic.code,title:(topic.code||"")+" "+(topic.title||""),parentTopicId:"",kind:"approved-ktp",ktpSectionCode:topic.ktpSectionCode,ktpSectionTitle:topic.ktpSectionTitle}));
     const byId=Object.create(null);custom.forEach(topic=>byId[String(topic.id)]=topic);builtins.forEach(topic=>byId[String(topic.id)]={id:topic.id,parentTopicId:""});
     function depth(topic){let n=0,p=topic.parentTopicId,seen={};while(p&&byId[String(p)]&&!seen[String(p)]&&n<8){seen[String(p)]=true;n++;p=byId[String(p)].parentTopicId;}return n;}
     custom.forEach(topic=>{const level=depth(topic),parent=topic.parentTopicId&&byId[String(topic.parentTopicId)];result.push({id:topic.id,code:topic.code,title:(level?"　".repeat(Math.min(level,4))+"↳ ":"")+(topic.code?topic.code+" ":"")+String(topic.title||""),parentTopicId:topic.parentTopicId||"",kind:topic.parentTopicId?"subtopic":"section",parentTitle:parent&&parent.title||""});});
@@ -556,7 +557,8 @@
       all.forEach(t=>{const p=String(t.parentTopicId||"");(children[p]||(children[p]=[])).push(t);});
       const builtins=getBuiltInTopics(courseId),officialIds=new Set(builtins.map(t=>String(t.id)));
       const officialSections=(window.MDK_DATA[courseId]&&window.MDK_DATA[courseId].ktpStructure)||[];
-      const roots=(children[""]||[]).filter(t=>!officialIds.has(String(t.id)));
+      const officialTopicIds=officialSections.flatMap(section=>(section.topics||[]).map(item=>String(item.sourceTopicId||item.id||"")));
+      const roots=(children[""]||[]).filter(t=>!officialIds.has(String(t.id))&&!officialTopicIds.includes(String(t.id)));
       const officialHtml=officialSections.map(section=>{
         const sectionTopics=builtins.filter(t=>String(t.ktpSectionCode)===String(section.code));
         return '<div class="module" style="margin:8px 0;padding:10px;border-left:4px solid var(--accent)"><h4 style="margin:0 0 8px">'+esc(section.code||"Раздел")+' · '+esc(section.title||"")+'</h4>'+sectionTopics.map(t=>node({id:t.id,title:(t.code||"")+" "+(t.title||""),parentTopicId:"",isOfficialKtpTopic:true},0,[])).join("")+'</div>';
