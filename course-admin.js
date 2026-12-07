@@ -163,9 +163,23 @@
   };
 
   function isPlanClearedCourse(courseId){return ["ENB","ENT","MCAM"].indexOf(String(courseId))===-1;}
+  // Approved KTP topics remain editable destinations for teacher-added lessons
+  // even when legacy built-in lesson content has been cleared from the course.
+  function getApprovedKtpTopics(courseId){
+    const course=window.MDK_DATA&&window.MDK_DATA[courseId],sections=course&&Array.isArray(course.ktpStructure)?course.ktpStructure:[];
+    return sections.flatMap(section=>(section.topics||[]).map(item=>({
+      id:String(item.sourceTopicId||item.id||""),
+      code:String(item.code||""),
+      title:String(item.title||""),
+      parentTopicId:"",
+      kind:"approved-ktp",
+      ktpSectionCode:String(section.code||""),
+      ktpSectionTitle:String(section.title||"")
+    })).filter(topic=>topic.id));
+  }
   function getTopics(courseId){
     const result=[],cleared=isPlanClearedCourse(courseId);
-    const course=window.MDK_DATA[courseId],builtins=getBuiltInTopics(courseId);
+    const course=window.MDK_DATA[courseId],builtins=cleared?getApprovedKtpTopics(courseId):getBuiltInTopics(courseId);
     const custom=(window.customContent.topics||[]).filter(t=>String(t.mdkId)===String(courseId)&&!t.sourceTopicId&&!t.ktpSectionCode&&(!cleared||t.planResetVersion===1));
     if(course&&!cleared)(course.sections||[]).forEach(section=>(section.topics||[]).forEach(topic=>result.push({id:topic.id,title:(topic.code||"")+" "+(topic.title||""),parentTopicId:"",kind:"builtin"})));
     if(cleared)builtins.forEach(topic=>result.push({id:topic.id,code:topic.code,title:(topic.code||"")+" "+(topic.title||""),parentTopicId:"",kind:"approved-ktp",ktpSectionCode:topic.ktpSectionCode,ktpSectionTitle:topic.ktpSectionTitle}));
@@ -268,7 +282,8 @@
      function topics(){return getTopics(courseSel.value);}
     function records(type,topicId){const key=type==="lecture"?"lectures":type==="file"?"files":"tests";return (window.customContent[key]||[]).filter(x=>x.mdkId===courseSel.value&&x.topicId===topicId);}
     function loadMainTopic(){
-      const topic=getBuiltInTopics(courseSel.value).find(x=>String(x.id)===String(mainTopicSel.value));
+      const mainTopics=isPlanClearedCourse(courseSel.value)?getApprovedKtpTopics(courseSel.value):getBuiltInTopics(courseSel.value);
+      const topic=mainTopics.find(x=>String(x.id)===String(mainTopicSel.value));
       const override=(window.customContent.topics||[]).find(x=>x.mdkId===courseSel.value&&String(x.sourceTopicId||"")===String(mainTopicSel.value));
       $("mainTopicCode").value=override&&override.code||topic&&topic.code||"";
       $("mainTopicTitle").value=override&&override.title||topic&&topic.title||"";
@@ -547,7 +562,7 @@
       const host=$("topicHierarchyTree");if(!host)return;
       const all=topics(),children=Object.create(null),courseId=courseSel.value;
       all.forEach(t=>{const p=String(t.parentTopicId||"");(children[p]||(children[p]=[])).push(t);});
-      const builtins=getBuiltInTopics(courseId),officialIds=new Set(builtins.map(t=>String(t.id)));
+      const builtins=isPlanClearedCourse(courseId)?getApprovedKtpTopics(courseId):getBuiltInTopics(courseId),officialIds=new Set(builtins.map(t=>String(t.id)));
       const officialSections=(window.MDK_DATA[courseId]&&window.MDK_DATA[courseId].ktpStructure)||[];
       const officialTopicIds=officialSections.flatMap(section=>(section.topics||[]).map(item=>String(item.sourceTopicId||item.id||"")));
       const roots=(children[""]||[]).filter(t=>!officialIds.has(String(t.id))&&!officialTopicIds.includes(String(t.id)));
@@ -604,7 +619,8 @@
     function fillTopics(){
       const opts=topics().map(t=>'<option value="'+esc(t.id)+'">'+esc(t.title)+'</option>').join("");
       topicSel.innerHTML=opts;fileTopicSel.innerHTML=opts;testSel.innerHTML=opts;
-      mainTopicSel.innerHTML=getBuiltInTopics(courseSel.value).map(t=>'<option value="'+esc(t.id)+'">'+esc(t.code+" "+t.title)+'</option>').join("");
+      const editableMainTopics=isPlanClearedCourse(courseSel.value)?getApprovedKtpTopics(courseSel.value):getBuiltInTopics(courseSel.value);
+      mainTopicSel.innerHTML=editableMainTopics.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.code+" "+t.title)+'</option>').join("");
       const parentSelect=$("newTopicParent"),oldParent=parentSelect.value;
       parentSelect.innerHTML='<option value="">Выберите раздел для подраздела</option>'+topics().map(t=>'<option value="'+esc(t.id)+'">'+esc(t.title)+'</option>').join("");
       if(Array.from(parentSelect.options).some(o=>o.value===oldParent))parentSelect.value=oldParent;
@@ -820,7 +836,8 @@
      courseSel.onchange=()=>{resetLecture();resetTest();fillTopics();loadExamBank();renderCleanupItems();};
     mainTopicSel.onchange=loadMainTopic;
     $("saveMainTopicBtn").onclick=async function(){
-      const topic=getBuiltInTopics(courseSel.value).find(x=>String(x.id)===String(mainTopicSel.value)),status=$("mainTopicStatus");
+      const mainTopics=isPlanClearedCourse(courseSel.value)?getApprovedKtpTopics(courseSel.value):getBuiltInTopics(courseSel.value);
+      const topic=mainTopics.find(x=>String(x.id)===String(mainTopicSel.value)),status=$("mainTopicStatus");
       const code=$("mainTopicCode").value.trim(),title=$("mainTopicTitle").value.trim();
       if(!topic||!code||!title){status.textContent="Выберите основную тему и заполните код и название.";return;}
       this.disabled=true;status.textContent="Сохранение…";
