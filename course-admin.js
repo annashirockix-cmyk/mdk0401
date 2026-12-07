@@ -1038,7 +1038,7 @@
       window.API.saveCustomContent(payload).then(r=>{
         if(!r||!r.success)throw new Error(r&&r.error||"Ошибка сохранения");
         return new Promise(resolve=>refreshContent(resolve)).then(function(loaded){
-          if(!loaded)throw new Error("Сервер принял запрос, но редактор не смог повторно загрузить лекцию для проверки. Не считайте её сохранённой, пока она не появится в списке.");
+          if(!loaded)throw new Error("Не удалось повторно загрузить лекцию для проверки: сервер принял запрос, но редактор не подтвердил её появление в свежем списке. Не считайте её сохранённой, пока она не появится в списке.");
           const verified=records("lecture",topicId).find(function(item){return String(item.id)===String(id);});
           if(!verified||String(verified.title||"")!==String(title))throw new Error("После сохранения лекция не найдена в свежем списке сервера. Подтверждение сохранения не получено.");
           return true;
