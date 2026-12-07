@@ -3888,6 +3888,57 @@ function importEnglishTeacherMaterials_(data) {
   } finally { lock.releaseLock(); }
 }
 
+/**
+ * Read-only diagnostic for missing additional lectures in discipline 07.01.
+ * Run from the Apps Script editor and inspect the execution log.
+ * Does not modify CourseContent or any access settings.
+ */
+function diagnose0701AdditionalLectures() {
+  const values = content_().getDataRange().getValues();
+  const rows = [];
+  const counts = {};
+  values.slice(1).forEach(function(row) {
+    if (!row[0]) return;
+    let normalizedCourseId = "";
+    try { normalizedCourseId = normalizeCourseId_(row[1] || ""); }
+    catch (e) { normalizedCourseId = "NORMALIZE_ERROR:" + String(e && e.message || e); }
+    const rawCourseId = String(row[1] || "").trim();
+    if (normalizedCourseId !== "07.01" && rawCourseId !== "07.01" && rawCourseId.indexOf("07.01") < 0) return;
+    const type = String(row[3] || "");
+    counts[type] = (counts[type] || 0) + 1;
+    let payload = {};
+    let payloadError = "";
+    try { payload = readCourseContentPayload_(row[0], row[5]); }
+    catch (e) { payloadError = String(e && e.message || e); }
+    payload = payload && typeof payload === "object" ? payload : {};
+    rows.push({
+      id: String(row[0]),
+      sheetCourseId: rawCourseId,
+      normalizedCourseId: normalizedCourseId,
+      sheetTopicId: String(row[2] || ""),
+      sheetType: type,
+      sheetTitle: String(row[4] || ""),
+      payloadId: String(payload.id || ""),
+      payloadMdkId: String(payload.mdkId || payload.courseId || ""),
+      payloadTopicId: String(payload.topicId || ""),
+      payloadType: String(payload.type || ""),
+      payloadTitle: String(payload.title || ""),
+      teacherOnly: payload.teacherOnly === true,
+      hasTeacherContent: !!payload.teacherContent,
+      isBuiltInOverride: payload.isBuiltInOverride === true,
+      hidden: payload.hidden === true,
+      hasTargetGroups: !!(payload.targetGroups && (Array.isArray(payload.targetGroups) ? payload.targetGroups.length : String(payload.targetGroups).trim())),
+      contentLength: String(payload.content || "").length,
+      payloadError: payloadError
+    });
+  });
+  const result = { course: "07.01", totalRows: rows.length, countsByType: counts, rows: rows };
+  const output = JSON.stringify(result, null, 2);
+  Logger.log(output);
+  console.log(output);
+  return output;
+}
+
 // Run this once manually from the Apps Script editor as the deployment owner.
 // It prompts for the Drive permission and verifies that the portal's private folder is available.
 function authorizePortalDriveAccess() {
