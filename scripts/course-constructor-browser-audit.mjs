@@ -198,7 +198,7 @@ try {
     window.state.student = null;
     localStorage.setItem("mdk.session", "audit-teacher-token");
     window.customContent = { topics: [], lectures: [], tests: [], flashcards: [], files: [], games: [], announcements: [] };
-    window.loadGlobalCustomContent = callback => { sync(); if (callback) callback(); };
+    window.loadGlobalCustomContent = callback => { sync(); if (callback) callback(true); };
     window.showToast = message => { window.__auditToast = String(message); };
     window.saveStudentData = () => {};
     window.unlockAchievement = () => {};
