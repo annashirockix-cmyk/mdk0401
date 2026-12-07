@@ -2936,10 +2936,10 @@ function getCustomContent_(data) {
     // Group targeting is enforced on the server. Legacy materials without targetGroups
     // remain visible to all students enrolled in the discipline. Lecture attachments
     // inherit the visibility of their parent lecture rather than leaking to other groups.
-    if (user.role === "student" && !customContentVisibleToStudentGroup_(payload, user)) {
-      if (is0701) visibility0701.filteredStudentGroup++;
-      return;
+    if (user.role === "student" && !customContentVisibleToStudentGroup_(payload, user) && is0701) {
+      visibility0701.filteredStudentGroup++;
     }
+    if (user.role === "student" && !customContentVisibleToStudentGroup_(payload, user)) return;
     if (user.role === "student" && String(row[3] || "") === "file" && payload && payload.lectureId) {
       const parentTargets = lectureGroupTargets[courseId + "::" + String(payload.lectureId)];
       if (parentTargets && !customContentVisibleToStudentGroup_({targetGroups: parentTargets}, user)) return;
