@@ -222,6 +222,9 @@ test("teacher-created lectures are rendered in their assigned topics and sanitiz
   assert.match(editor, /ktpmain:/);
   assert.match(editor, /payload\.isKtpMainLecture=true/);
   assert.match(editor, /getKtpMainLectureId\(ktpMainTopicId\)/);
+  assert.match(editor, /if\(success!==true\)\{if\(done\)done\(false\);return;\}/, "failed content refresh must not be reported as a successful save");
+  assert.match(editor, /const verified=records\("lecture",topicId\)\.find/);
+  assert.match(editor, /Не удалось повторно загрузить лекцию для проверки/);
   assert.match(editor, /isBuiltInOverride=true/);
   assert.match(editor, /sourceLectureCode=base\.code/);
   assert.match(app, /window\.customContent\.lectures/);
