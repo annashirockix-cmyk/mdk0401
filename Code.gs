@@ -2854,7 +2854,8 @@ function getCustomContent_(data) {
     filteredStudentLessonPlan: 0,
     filteredStudentAccessClosed: 0,
     filteredStudentGroup: 0,
-    filteredTeacherOnly: 0
+    filteredTeacherOnly: 0,
+    corruptedMaterials: []
   };
   // Large lessons are stored in CourseContentChunks. Build one in-memory index
   // per request instead of downloading the entire chunks sheet once per lesson.
@@ -2925,12 +2926,20 @@ function getCustomContent_(data) {
     try {
       payload = readPayload(row);
     } catch (error) {
-      // Never return a broken lecture/file as an apparently valid empty record.
-      // Failing the whole snapshot lets the client retain its last known-good
-      // offline copy instead of replacing it with blank material.
-      throw new Error("Не удалось прочитать материал «" + String(row[4] || row[0]) +
-        "» (" + String(row[3] || "материал") + ", ID " + String(row[0]) +
-        "): " + String(error && error.message || error));
+      // Isolate a malformed material: do not let one damaged chunked record
+      // hide every other valid course material from students and teachers.
+      const damaged = {
+        id: String(row[0] || ""),
+        courseId: courseId,
+        type: String(row[3] || "материал"),
+        title: String(row[4] || row[0] || ""),
+        error: String(error && error.message || error)
+      };
+      if (is0701) visibility0701.corruptedMaterials.push(damaged);
+      if (typeof Logger !== "undefined" && Logger && typeof Logger.log === "function") {
+        Logger.log("[Portal corrupted course material] " + JSON.stringify(damaged));
+      }
+      return;
     }
 
     // Group targeting is enforced on the server. Legacy materials without targetGroups
