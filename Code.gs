@@ -3008,7 +3008,9 @@ function getCustomContent_(data) {
     }
   });
 
-  Logger.log("[Portal 07.01 visibility] " + JSON.stringify(visibility0701));
+  if (typeof Logger !== "undefined" && Logger && typeof Logger.log === "function") {
+    Logger.log("[Portal 07.01 visibility] " + JSON.stringify(visibility0701));
+  }
   return { success: true, data: list };
 }
 
