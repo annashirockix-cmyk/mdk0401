@@ -165,11 +165,13 @@
   function isPlanClearedCourse(courseId){return ["ENB","ENT","MCAM"].indexOf(String(courseId))===-1;}
   function getTopics(courseId){
     const result=[],cleared=isPlanClearedCourse(courseId);
-    const course=window.MDK_DATA[courseId],custom=(window.customContent.topics||[]).filter(t=>t.mdkId===courseId&&!t.sourceTopicId&&(!cleared||t.planResetVersion===1));
+    const course=window.MDK_DATA[courseId],builtins=getBuiltInTopics(courseId);
+    const custom=(window.customContent.topics||[]).filter(t=>String(t.mdkId)===String(courseId)&&!t.sourceTopicId&&!t.ktpSectionCode&&(!cleared||t.planResetVersion===1));
     if(course&&!cleared)(course.sections||[]).forEach(section=>(section.topics||[]).forEach(topic=>result.push({id:topic.id,title:(topic.code||"")+" "+(topic.title||""),parentTopicId:"",kind:"builtin"})));
-    const byId=Object.create(null);custom.forEach(topic=>byId[String(topic.id)]=topic);(course&&course.sections||[]).forEach(section=>(section.topics||[]).forEach(topic=>byId[String(topic.id)]={id:topic.id,parentTopicId:""}));
+    if(cleared)builtins.forEach(topic=>result.push({id:topic.id,code:topic.code,title:(topic.code||"")+" "+(topic.title||""),parentTopicId:"",kind:"approved-ktp",ktpSectionCode:topic.ktpSectionCode,ktpSectionTitle:topic.ktpSectionTitle}));
+    const byId=Object.create(null);custom.forEach(topic=>byId[String(topic.id)]=topic);builtins.forEach(topic=>byId[String(topic.id)]={id:topic.id,parentTopicId:""});
     function depth(topic){let n=0,p=topic.parentTopicId,seen={};while(p&&byId[String(p)]&&!seen[String(p)]&&n<8){seen[String(p)]=true;n++;p=byId[String(p)].parentTopicId;}return n;}
-    custom.forEach(topic=>{const level=depth(topic),parent=topic.parentTopicId&&byId[String(topic.parentTopicId)];result.push({id:topic.id,title:(level?"　".repeat(Math.min(level,4))+"↳ ":"")+(topic.code?topic.code+" ":"")+String(topic.title||""),parentTopicId:topic.parentTopicId||"",kind:topic.parentTopicId?"subtopic":"section",parentTitle:parent&&parent.title||""});});
+    custom.forEach(topic=>{const level=depth(topic),parent=topic.parentTopicId&&byId[String(topic.parentTopicId)];result.push({id:topic.id,code:topic.code,title:(level?"　".repeat(Math.min(level,4))+"↳ ":"")+(topic.code?topic.code+" ":"")+String(topic.title||""),parentTopicId:topic.parentTopicId||"",kind:topic.parentTopicId?"subtopic":"section",parentTitle:parent&&parent.title||""});});
     return result;
   }
   function getBuiltInTopics(courseId){
@@ -545,8 +547,14 @@
       const host=$("topicHierarchyTree");if(!host)return;
       const all=topics(),children=Object.create(null),courseId=courseSel.value;
       all.forEach(t=>{const p=String(t.parentTopicId||"");(children[p]||(children[p]=[])).push(t);});
-      const builtins=getBuiltInTopics(courseId).map(t=>({id:t.id,title:(t.code||"")+" "+(t.title||""),parentTopicId:""}));
-      const roots=builtins.concat((children[""]||[]));
+      const builtins=getBuiltInTopics(courseId),officialIds=new Set(builtins.map(t=>String(t.id)));
+      const officialSections=(window.MDK_DATA[courseId]&&window.MDK_DATA[courseId].ktpStructure)||[];
+      const officialTopicIds=officialSections.flatMap(section=>(section.topics||[]).map(item=>String(item.sourceTopicId||item.id||"")));
+      const roots=(children[""]||[]).filter(t=>!officialIds.has(String(t.id))&&!officialTopicIds.includes(String(t.id)));
+      const officialHtml=officialSections.map(section=>{
+        const sectionTopics=builtins.filter(t=>String(t.ktpSectionCode)===String(section.code));
+        return '<div class="module" style="margin:8px 0;padding:10px;border-left:4px solid var(--accent)"><h4 style="margin:0 0 8px">'+esc(section.code||"Раздел")+' · '+esc(section.title||"")+'</h4>'+sectionTopics.map(t=>node({id:t.id,title:(t.code||"")+" "+(t.title||""),parentTopicId:"",isOfficialKtpTopic:true},0,[])).join("")+'</div>';
+      }).join("");
       function lectureCount(topic){
         const id=String(topic.id),builtin=getBuiltInTopic(id),rows=(window.customContent.lectures||[]).filter(x=>x.mdkId===courseId&&String(x.topicId)===id);
         const base=getBuiltInLectures(builtin).filter(function(lecture){return !rows.some(function(item){return item.isBuiltInOverride===true&&String(item.sourceLectureCode||"")===String(lecture.code||"")&&item.hidden===true;});}).length;
@@ -556,9 +564,10 @@
         if(path.indexOf(String(topic.id))>=0)return "";
         const nested=children[String(topic.id)]||[],count=lectureCount(topic);
         const customRecord=(window.customContent.topics||[]).find(x=>String(x.mdkId)===String(courseId)&&String(x.id)===String(topic.id)&&!x.sourceTopicId);
-        return '<div style="margin-left:'+Math.min(level,6)*18+'px;padding:8px 10px;border-left:2px solid var(--border);margin-top:5px;border-radius:8px;background:var(--surface,rgba(127,127,127,.05))"><div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><b>'+(level?"↳ ":"📁 ")+esc(topic.title)+'</b> <span style="font-size:11px;color:var(--muted)">'+(level?"подраздел":"раздел")+' · '+count+' лекц.</span></div><div style="display:flex;gap:6px;flex-wrap:wrap">'+(customRecord?'<button class="btn ghost edit-custom-topic" type="button" data-topic="'+esc(topic.id)+'">Изменить</button>':'')+'<button class="btn ghost open-topic-lectures" type="button" data-topic="'+esc(topic.id)+'">Лекции этой темы</button></div></div>'+nested.map(child=>node(child,level+1,path.concat(String(topic.id)))).join("")+'</div>';
+        return '<div style="margin-left:'+Math.min(level,6)*18+'px;padding:8px 10px;border-left:2px solid var(--border);margin-top:5px;border-radius:8px;background:var(--surface,rgba(127,127,127,.05))"><div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><b>'+(level?"↳ ":"📁 ")+esc(topic.title)+'</b> <span style="font-size:11px;color:var(--muted)">'+(level?"подраздел":"тема")+' · '+count+' лекц.</span></div><div style="display:flex;gap:6px;flex-wrap:wrap">'+(customRecord?'<button class="btn ghost edit-custom-topic" type="button" data-topic="'+esc(topic.id)+'">Изменить</button>':'')+(topic.isOfficialKtpTopic?'<button class="btn ghost official-topic-edit" type="button" data-topic="'+esc(topic.id)+'">Изменить название</button>':'')+'<button class="btn ghost open-topic-lectures" type="button" data-topic="'+esc(topic.id)+'">Лекции этой темы</button></div></div>'+nested.map(child=>node(child,level+1,path.concat(String(topic.id)))).join("")+'</div>';
       }
-      host.innerHTML=roots.map(t=>node(t,0,[])).join("")||'<p style="color:var(--muted)">Тем пока нет.</p>';
+      host.innerHTML=officialHtml+roots.map(t=>node(t,0,[])).join("")||'<p style="color:var(--muted)">Тем пока нет.</p>';
+      builtins.forEach(t=>{});
       host.querySelectorAll(".edit-custom-topic").forEach(function(button){
         button.onclick=function(){
           const record=(window.customContent.topics||[]).find(x=>String(x.mdkId)===String(courseId)&&String(x.id)===String(button.dataset.topic)&&!x.sourceTopicId);
@@ -572,6 +581,14 @@
           $("createTopicBtn").textContent="Сохранить изменения";
           $("topicStatus").textContent="Редактируется: "+(record.code||"")+" "+(record.title||"");
           const panel=$("topicHierarchyPanel");if(panel&&panel.scrollIntoView)panel.scrollIntoView({behavior:"smooth",block:"start"});
+        };
+      });
+      host.querySelectorAll(".official-topic-edit").forEach(function(button){
+        button.onclick=function(){
+          mainTopicSel.value=button.dataset.topic;
+          loadMainTopic();
+          const panel=$("mainTopicExisting")&&$("mainTopicExisting").closest(".module");
+          if(panel&&panel.scrollIntoView)panel.scrollIntoView({behavior:"smooth",block:"start"});
         };
       });
       host.querySelectorAll(".open-topic-lectures").forEach(function(button){
