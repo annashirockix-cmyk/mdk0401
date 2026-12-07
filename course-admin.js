@@ -250,7 +250,7 @@
     const $=id=>document.getElementById(id);
     function refreshContent(done){
       const pageToken=$("editorCourse");
-      if(window.loadGlobalCustomContent)window.loadGlobalCustomContent(function(){
+      if(window.loadGlobalCustomContent)window.loadGlobalCustomContent(function(loadSucceeded){
         // Ignore a stale callback after route change or a newer editor instance.
         if(!pageToken||document.getElementById("editorCourse")!==pageToken)return;
         // Reload the topic selectors from the fresh server snapshot as well as the material lists.
@@ -261,8 +261,8 @@
         if(Array.from(topicSel.options).some(option=>option.value===selectedTopic))topicSel.value=selectedTopic;
         if(Array.from(fileTopicSel.options).some(option=>option.value===selectedFileTopic))fileTopicSel.value=selectedFileTopic;
         if(Array.from(testSel.options).some(option=>option.value===selectedTestTopic))testSel.value=selectedTestTopic;
-        renderSaved();renderCleanupItems();if(done)done();
-      });else{renderSaved();renderCleanupItems();if(done)done();}
+        renderSaved();renderCleanupItems();if(done)done(loadSucceeded===true);
+      });else{renderSaved();renderCleanupItems();if(done)done(true);}
     }
     function renderCleanupItems(){
        const host=$("cleanupItems");if(!host)return;
@@ -1038,7 +1038,15 @@
       status.textContent="Сохранение…";
       window.API.saveCustomContent(payload).then(r=>{
         if(!r||!r.success)throw new Error(r&&r.error||"Ошибка сохранения");
-        return new Promise(resolve=>refreshContent(resolve));
+        return new Promise((resolve,reject)=>refreshContent(function(loadSucceeded){
+          const persisted=records("lecture",topicId).find(function(item){return String(item.id)===String(id);});
+          const matches=!!persisted&&String(persisted.mdkId||"")===String(courseSel.value)&&String(persisted.topicId||"")===String(topicId)&&String(persisted.title||"")===title;
+          if(!loadSucceeded||!matches){
+            reject(new Error("Сервер принял запрос, но повторная проверка не подтвердила сохранение лекции. Не закрывайте редактор и не создавайте копию; повторите сохранение через минуту."));
+            return;
+          }
+          resolve();
+        }));
       }).then(()=>{
         $("lectureExisting").value=sourceIndex!==null?("builtin:"+sourceIndex):(isKtpMainLecture?("ktpmain:"+ktpMainTopicId):id);
         $("saveLectureBtn").textContent=sourceIndex!==null?"Сохранить основную лекцию":(isKtpMainLecture?"Сохранить основную лекцию темы":"Сохранить изменения лекции");
