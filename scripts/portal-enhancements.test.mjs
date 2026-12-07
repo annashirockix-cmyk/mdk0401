@@ -217,7 +217,11 @@ test("workbook figures are selected by relevant topics and all referenced files 
 test("teacher-created lectures are rendered in their assigned topics and sanitized", () => {
   const app = read("app.js");
   const editor = read("course-admin.js");
-  assert.match(editor, /type:"lecture",title:title,code:base\?base\.code:"Доп\. лекция",content:content/);
+  assert.match(editor, /type:"lecture",title:title,code:base\?base\.code:\(isKtpMainLecture\?"Основная лекция":"Доп\. лекция"\),content:content/);
+  assert.match(editor, /function getKtpMainLectureId\(topicId\)/);
+  assert.match(editor, /ktpmain:/);
+  assert.match(editor, /payload\.isKtpMainLecture=true/);
+  assert.match(editor, /getKtpMainLectureId\(ktpMainTopicId\)/);
   assert.match(editor, /isBuiltInOverride=true/);
   assert.match(editor, /sourceLectureCode=base\.code/);
   assert.match(app, /window\.customContent\.lectures/);
