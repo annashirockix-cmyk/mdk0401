@@ -144,6 +144,7 @@ function handleRequest_(e, bridge) {
       case "getmycourseresults": result = getMyCourseResults_(data); break;
       case "savegcodeprogress": result = saveGCodeProgress_(data); break;
       case "getcustomcontent": result = getCustomContent_(data); break;
+      case "diagnosecoursecontent": result = diagnoseCourseContent_(data); break;
       case "importenglishteachermaterials": result = importEnglishTeacherMaterials_(data); break;
       case "getcustomcontentaccess": result = getCustomContentAccess_(data); break;
       case "setcustomcontentaccess": result = setCustomContentAccess_(data); break;
@@ -373,6 +374,56 @@ function readCourseContentMarker_(contentId) {
     const value = JSON.parse(String(sheet.getRange(found.getRow(), 6).getValue() || ""));
     return value && value.__portalChunked === 1 ? value : null;
   } catch (e) { return null; }
+}
+
+function diagnoseCourseContent_(data) {
+  const user = auth_(data);
+  if (String(user.role || "").toLowerCase() !== "admin") throw new Error("Только администратор может запускать диагностику материалов.");
+  const contentId = String(data.contentId || "").trim();
+  if (!contentId) throw new Error("Не указан contentId.");
+  const sheet = content_(), lastRow = sheet.getLastRow();
+  if (lastRow < 2) throw new Error("Лист CourseContent пуст.");
+  const rows = sheet.getRange(2, 1, lastRow - 1, 8).getValues();
+  const matches = rows.filter(function(row) { return String(row[0]) === contentId; });
+  if (matches.length !== 1) throw new Error("Ожидалась одна запись CourseContent, найдено: " + matches.length);
+  const row = matches[0];
+  let marker = {};
+  try { marker = JSON.parse(String(row[5] || "{}")); } catch (e) { throw new Error("Не удалось прочитать маркер записи: " + String(e)); }
+  if (!marker || marker.__portalChunked !== 1) return {success:true, contentId:contentId, chunked:false, title:String(row[4] || ""), payloadLength:String(row[5] || "").length};
+  const chunksSheet = contentChunks_(), chunkLastRow = chunksSheet.getLastRow();
+  const chunks = chunkLastRow > 1 ? chunksSheet.getRange(2, 1, chunkLastRow - 1, 5).getValues().filter(function(chunk) {
+    return String(chunk[0]) === contentId && String(chunk[1]) === String(marker.version);
+  }) : [];
+  chunks.sort(function(a,b) { return Number(a[2]) - Number(b[2]); });
+  const indexes = chunks.map(function(chunk) { return Number(chunk[2]); });
+  const lengths = chunks.map(function(chunk) { return String(chunk[3] || "").length; });
+  const joined = chunks.map(function(chunk) { return String(chunk[3] || ""); }).join("");
+  let parseError = "";
+  let parsePosition = null;
+  try { JSON.parse(joined); } catch (e) {
+    parseError = String(e && e.message || e);
+    const match = parseError.match(/position (\d+)/i);
+    if (match) parsePosition = Number(match[1]);
+  }
+  let badChunkIndex = null, offsetWithinChunk = null;
+  if (parsePosition !== null) {
+    let offset = 0;
+    for (let i = 0; i < lengths.length; i++) {
+      if (parsePosition < offset + lengths[i]) { badChunkIndex = indexes[i]; offsetWithinChunk = parsePosition - offset; break; }
+      offset += lengths[i];
+    }
+  }
+  const duplicateIndexes = indexes.filter(function(value, index) { return indexes.indexOf(value) !== index; });
+  const missingIndexes = [];
+  for (let i = 0; i < Number(marker.count || 0); i++) if (indexes.indexOf(i) === -1) missingIndexes.push(i);
+  return {
+    success:true, contentId:contentId, courseId:String(row[1] || ""), type:String(row[3] || ""),
+    title:String(row[4] || ""), version:String(marker.version || ""), expectedChunks:Number(marker.count || 0),
+    actualChunks:chunks.length, totalCharacters:joined.length, indexes:indexes, chunkLengths:lengths,
+    duplicateIndexes:duplicateIndexes, missingIndexes:missingIndexes, parseValid:!parseError,
+    parseError:parseError, parsePosition:parsePosition, badChunkIndex:badChunkIndex,
+    offsetWithinChunk:offsetWithinChunk
+  };
 }
 
 function readCourseContentPayload_(contentId, storedValue, chunkIndex) {
