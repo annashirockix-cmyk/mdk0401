@@ -290,6 +290,7 @@
     }
     function getBuiltInTopic(topicId){return getBuiltInTopics(courseSel.value).find(x=>String(x.id)===String(topicId));}
     function getBuiltInLectures(topic){return topic?(Array.isArray(topic.__originalLectures)?topic.__originalLectures:(topic.lectures||[])):[];}
+    function getKtpMainLectureId(topicId){return "lec-ktp-main-"+courseSel.value+"-"+String(topicId||"").replace(/[^A-Za-z0-9._-]/g,"-");}
     if(isAdmin()&&$("bulkHideBuiltInLectures")){
       $("bulkHideBuiltInLectures").onclick=async function(){
         const button=this,status=$("bulkLectureCleanupStatus"),details=$("bulkLectureCleanupDetails");
@@ -719,8 +720,9 @@
       const ls=records("lecture",lectureTopicId),ts=records("test",testTopicId),docs=records("file",fileTopicSel.value||lectureTopicId);
       const fs=(window.customContent.flashcards||[]).filter(x=>x.mdkId===courseSel.value&&x.topicId===lectureTopicId);
       const builtInTopic=getBuiltInTopic(lectureTopicId),builtInLectures=getBuiltInLectures(builtInTopic);
-      const additionalLectures=ls.filter(x=>x.isBuiltInOverride!==true);
-      $("lectureExisting").innerHTML='<option value="">— Новая дополнительная лекция —</option>'+builtInLectures.map((x,i)=>{const hidden=ls.some(v=>v.isBuiltInOverride===true&&String(v.sourceLectureCode||"")===String(x.code||"")&&v.hidden===true);return '<option value="builtin:'+i+'">'+(hidden?'[ИСКЛЮЧЕНА] ':'Основная: ')+esc(x.code||"")+' '+esc(x.title||"")+'</option>';}).join("")+additionalLectures.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join("");
+      const ktpMainTopics=isPlanClearedCourse(courseSel.value)?getApprovedKtpTopics(courseSel.value):[];
+      const additionalLectures=ls.filter(x=>x.isBuiltInOverride!==true&&x.isKtpMainLecture!==true);
+      $("lectureExisting").innerHTML='<option value="">— Новая дополнительная лекция —</option>'+ktpMainTopics.map(t=>'<option value="ktpmain:'+esc(t.id)+'">Основная лекция темы: '+esc(t.code||"")+' '+esc(t.title||"")+(ls.some(x=>x.isKtpMainLecture===true&&String(x.id)===getKtpMainLectureId(t.id))?' ✓':' — не создана')+'</option>').join("")+builtInLectures.map((x,i)=>{const hidden=ls.some(v=>v.isBuiltInOverride===true&&String(v.sourceLectureCode||"")===String(x.code||"")&&v.hidden===true);return '<option value="builtin:'+i+'">'+(hidden?'[ИСКЛЮЧЕНА] ':'Основная: ')+esc(x.code||"")+' '+esc(x.title||"")+'</option>';}).join("")+additionalLectures.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join("");
       $("testExisting").innerHTML='<option value="">— Новый тест —</option>'+ts.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+' ('+((x.questions||[]).length)+' вопр.)</option>').join("");
       $("savedMaterials").innerHTML='<h4>Дополнительные лекции ('+additionalLectures.length+')</h4><p style="font-size:12px;color:var(--muted)">Основные лекции управляются в списке выше: их можно исключить из курса и затем вернуть. Дополнительные лекции удаляются полностью.</p>'+(additionalLectures.length?additionalLectures.map(x=>'<div style="padding:8px;border-bottom:1px solid var(--border)"><b>'+esc(x.title)+'</b> <button class="btn ghost pick-lecture" data-id="'+esc(x.id)+'">Открыть для изменения</button> <button class="btn ghost delete-lecture-full" data-id="'+esc(x.id)+'" data-title="'+esc(x.title)+'">Удалить полностью</button></div>').join(""):'<p>Лекций пока нет.</p>')+
         '<h4 style="margin-top:16px">Тесты ('+ts.length+')</h4>'+(ts.length?ts.map(x=>'<div style="padding:8px;border-bottom:1px solid var(--border)"><b>'+esc(x.title)+'</b> · '+((x.questions||[]).length)+' заданий <button class="btn ghost pick-test" data-id="'+esc(x.id)+'">Открыть / просмотреть</button></div>').join(""):'<p>Тестов пока нет.</p>')+
@@ -772,6 +774,19 @@
     }
     function loadLecture(){
       const id=$("lectureExisting").value;if(!id){resetLecture();return;}
+      if(id.indexOf("ktpmain:")===0){
+        const mainTopicId=id.slice(8),mainTopic=getApprovedKtpTopics(courseSel.value).find(t=>String(t.id)===String(mainTopicId));
+        if(!mainTopic){resetLecture();return;}
+        const stableId=getKtpMainLectureId(mainTopicId),item=records("lecture",mainTopicId).find(x=>String(x.id)===stableId&&x.isKtpMainLecture===true);
+        builtInLectureIndex=null;lectureId=stableId;
+        $("lectureTitle").value=item&&item.title||((mainTopic.code?mainTopic.code+" ":"")+mainTopic.title);
+        $("lectureTargetGroups").value=item&&Array.isArray(item.targetGroups)?item.targetGroups.join("; "):"";
+        $("lectureBody").value=item&&item.content||"";if($("lectureHomework"))$("lectureHomework").value=item&&item.homework||"";
+        $("saveLectureBtn").textContent=item?"Сохранить основную лекцию темы":"Создать основную лекцию темы";
+        $("deleteLectureBtn").textContent="Удалить основную лекцию";$("deleteLectureBtn").disabled=!item;
+        $("lectureStatus").textContent=item?"Загружена основная лекция этой темы.":"Для этой темы основная лекция ещё не создана.";
+        return;
+      }
       if(id.indexOf("builtin:")===0){
         const index=Number(id.slice(8)),topic=getBuiltInTopic(topicSel.value),base=getBuiltInLectures(topic)[index];
         if(!base||!Number.isInteger(index)){resetLecture();return;}
@@ -1003,16 +1018,19 @@
     $("saveLectureBtn").onclick=function(){
       const topicId=topicSel.value,title=$("lectureTitle").value.trim(),content=$("lectureBody").value.trim(),status=$("lectureStatus");
       if(!topicId||!title||!content){status.textContent="Выберите тему и заполните название и текст.";return;}
+      const selectedLectureId=$("lectureExisting").value,ktpMainTopicId=selectedLectureId.indexOf("ktpmain:")===0?selectedLectureId.slice(8):"";
+      const isKtpMainLecture=!!ktpMainTopicId;
       const sourceIndex=builtInLectureIndex,base=sourceIndex!==null?getBuiltInLectures(getBuiltInTopic(topicId))[sourceIndex]:null;
       const slug=base?String(base.code||sourceIndex).replace(/[^A-Za-z0-9._-]/g,"-"):"";
       // Keep one stable ID across retries. If the browser times out while Apps Script
       // is still committing the first request, the next click updates the same row
       // instead of creating a second copy of the lecture.
-      const id=lectureId||(base?("lec-override-"+courseSel.value+"-"+topicId+"-"+slug):("lec-"+Date.now()));
+      const id=lectureId||(base?("lec-override-"+courseSel.value+"-"+topicId+"-"+slug):(isKtpMainLecture?getKtpMainLectureId(ktpMainTopicId):("lec-"+Date.now())));
       lectureId=id;
       const targetGroups=$("lectureTargetGroups").value.split(/[;\n]/).map(function(group){return group.trim();}).filter(Boolean);
       const previousLecture=records("lecture",topicId).find(function(item){return String(item.id)===String(id);});
-      const payload={id:id,mdkId:courseSel.value,topicId:topicId,type:"lecture",title:title,code:base?base.code:"Доп. лекция",content:content,homework:$("lectureHomework")?$("lectureHomework").value.trim():"",targetGroups:targetGroups,planDate:previousLecture&&previousLecture.planDate||"",planHours:previousLecture&&previousLecture.planHours!=null?previousLecture.planHours:"",planKind:previousLecture&&previousLecture.planKind||""};
+      const payload={id:id,mdkId:courseSel.value,topicId:topicId,type:"lecture",title:title,code:base?base.code:(isKtpMainLecture?"Основная лекция":"Доп. лекция"),content:content,homework:$("lectureHomework")?$("lectureHomework").value.trim():"",targetGroups:targetGroups,planDate:previousLecture&&previousLecture.planDate||"",planHours:previousLecture&&previousLecture.planHours!=null?previousLecture.planHours:"",planKind:previousLecture&&previousLecture.planKind||""};
+      if(isKtpMainLecture)payload.isKtpMainLecture=true;
       if(base){payload.isBuiltInOverride=true;payload.sourceLectureCode=base.code;payload.hidden=previousLecture&&previousLecture.hidden===true;}
       const saveButton=$("saveLectureBtn");
       if(saveButton.disabled)return;
@@ -1022,9 +1040,9 @@
         if(!r||!r.success)throw new Error(r&&r.error||"Ошибка сохранения");
         return new Promise(resolve=>refreshContent(resolve));
       }).then(()=>{
-        $("lectureExisting").value=sourceIndex!==null?("builtin:"+sourceIndex):id;
-        $("saveLectureBtn").textContent=sourceIndex!==null?"Сохранить основную лекцию":"Сохранить изменения лекции";
-        $("deleteLectureBtn").disabled=false;status.textContent=sourceIndex!==null?"Основная лекция обновлена ✓":"Дополнительная лекция сохранена ✓";
+        $("lectureExisting").value=sourceIndex!==null?("builtin:"+sourceIndex):(isKtpMainLecture?("ktpmain:"+ktpMainTopicId):id);
+        $("saveLectureBtn").textContent=sourceIndex!==null?"Сохранить основную лекцию":(isKtpMainLecture?"Сохранить основную лекцию темы":"Сохранить изменения лекции");
+        $("deleteLectureBtn").disabled=false;status.textContent=sourceIndex!==null?"Основная лекция обновлена ✓":(isKtpMainLecture?"Основная лекция темы сохранена ✓":"Дополнительная лекция сохранена ✓");
       }).catch(e=>{
         status.textContent=(e&&e.message?e.message:"Ошибка сохранения")+". ID материала сохранён: повторное нажатие обновит эту же запись.";
       }).finally(()=>{saveButton.disabled=false;});
