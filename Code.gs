@@ -2947,10 +2947,7 @@ function getCustomContent_(data) {
     if (user.role === "student" && payload && typeof payload === "object") delete payload.targetGroups;
 
     // Dedicated teacher-only English companion records must never be sent to students.
-    if (user.role === "student" && payload && payload.teacherOnly === true) {
-      if (is0701) visibility0701.filteredTeacherOnly++;
-      return;
-    }
+    if (user.role === "student" && payload && payload.teacherOnly === true) return (is0701 ? visibility0701.filteredTeacherOnly++ : undefined);
     if (user.role === "student" && payload && typeof payload === "object") {
       // Sanitize every nested object, not only the top-level payload or test questions.
       // Lecture companions and custom materials may contain nested teacher-only keys too.
