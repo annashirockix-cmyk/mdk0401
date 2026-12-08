@@ -294,7 +294,7 @@
        host.dataset.count=String(items.length);
      }
      function topics(){return getTopics(courseSel.value);}
-    function records(type,topicId){const key=type==="lecture"?"lectures":type==="file"?"files":"tests";return (window.customContent[key]||[]).filter(x=>x.mdkId===courseSel.value&&x.topicId===topicId);}
+    function records(type,topicId){const key=type==="lecture"?"lectures":type==="file"?"files":"tests";return (window.customContent[key]||[]).filter(x=>String(x.mdkId)===String(courseSel.value)&&String(x.topicId)===String(topicId));}
     function loadMainTopic(){
       const mainTopics=isPlanClearedCourse(courseSel.value)?getApprovedKtpTopics(courseSel.value):getBuiltInTopics(courseSel.value);
       const topic=mainTopics.find(x=>String(x.id)===String(mainTopicSel.value));
