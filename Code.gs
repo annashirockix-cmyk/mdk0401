@@ -79,7 +79,20 @@ function doGet(e) {
 }
 
 function doPost(e) {
-  const bridge = !!(e && e.parameter && String(e.parameter.portalBridge || "") === "1");
+  const params = e && e.parameter ? e.parameter : {};
+  const postData = e && e.postData ? e.postData : {};
+  const body = String(postData.contents || "");
+  const bodyFieldNames = body
+    ? body.split("&").slice(0, 12).map(function (part) {
+        return decodeURIComponent(String(part).split("=")[0].replace(/\+/g, " "));
+      })
+    : [];
+  // Diagnostic only: log field names and payload sizes, never credentials or payload values.
+  console.log("[Portal POST envelope] parameterKeys=" + Object.keys(params).sort().join(",") +
+    " postDataType=" + String(postData.type || "") +
+    " bodyLength=" + body.length +
+    " bodyFieldNames=" + bodyFieldNames.join(","));
+  const bridge = String(params.portalBridge || "") === "1";
   return handleRequest_(e, bridge);
 }
 
