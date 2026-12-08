@@ -850,9 +850,23 @@ window.renderTopicPage = function(courseId, topicId, activeTab) {
                         var seen = new Set(rows.map(function (p) { return String(p.code || "").trim().toLowerCase(); }));
                         (Array.isArray(item.practicals) ? item.practicals : []).forEach(function (p) {
                             var code = String(p.code || "").trim().toLowerCase();
-                            if (!code || seen.has(code)) return;
-                            rows.push(Object.assign({ isKtpEntry: true }, p));
-                            seen.add(code);
+                            if (!code) return;
+                            var existingIndex = rows.findIndex(function (row) {
+                                return String(row.code || "").trim().toLowerCase() === code;
+                            });
+                            if (existingIndex >= 0) {
+                                // Keep any richer saved content, but let the approved KTP
+                                // entry supply its canonical code, title and hours.
+                                rows[existingIndex] = Object.assign(
+                                    { isKtpEntry: true },
+                                    p,
+                                    rows[existingIndex],
+                                    { code: p.code, title: p.title || rows[existingIndex].title, hours: p.hours }
+                                );
+                            } else {
+                                rows.push(Object.assign({ isKtpEntry: true }, p));
+                                seen.add(code);
+                            }
                         });
                         return rows;
                     })(),
