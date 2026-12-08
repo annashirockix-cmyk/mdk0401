@@ -264,6 +264,20 @@
         renderSaved();renderCleanupItems();if(done)done(loadSucceeded===true);
       });else{renderSaved();renderCleanupItems();if(done)done(true);}
     }
+    // A successful save response is authoritative. Keep the newly saved lecture
+    // visible in this editor even when the subsequent getCustomContent refresh
+    // fails or temporarily returns an older snapshot.
+    function upsertLectureInEditor(payload){
+      window.customContent=window.customContent||{};
+      const list=Array.isArray(window.customContent.lectures)?window.customContent.lectures:[];
+      const saved=Object.assign({},payload,{
+        id:String(payload.id),mdkId:String(payload.mdkId),courseId:String(payload.mdkId),
+        topicId:String(payload.topicId),type:"lecture",title:String(payload.title||"")
+      });
+      const index=list.findIndex(function(item){return String(item.id)===saved.id;});
+      if(index>=0)list[index]=Object.assign({},list[index],saved);else list.push(saved);
+      window.customContent.lectures=list;
+    }
     function renderCleanupItems(){
        const host=$("cleanupItems");if(!host)return;
        const courseId=courseSel.value,items=[];
@@ -1038,10 +1052,14 @@
       status.textContent="Сохранение…";
       window.API.saveCustomContent(payload).then(r=>{
         if(!r||!r.success)throw new Error(r&&r.error||"Ошибка сохранения");
-        // Apps Script success is the authoritative write confirmation. A later
-        // list refresh may fail transiently (iframe/Google transport); never
-        // report a committed save as failed or invite creation of a duplicate.
+        // Apps Script success is the authoritative write confirmation. Update
+        // the editor's local snapshot immediately, then refresh it from the server.
+        // If that read fails or returns an older snapshot, keep the saved row visible.
+        upsertLectureInEditor(payload);
+        renderSaved();
         return new Promise(resolve=>refreshContent(function(loadSucceeded){
+          upsertLectureInEditor(payload);
+          renderSaved();
           const persisted=records("lecture",topicId).find(function(item){return String(item.id)===String(id);});
           const matches=!!persisted&&String(persisted.mdkId||"")===String(courseSel.value)&&String(persisted.topicId||"")===String(topicId)&&String(persisted.title||"")===title;
           resolve(loadSucceeded===true&&matches);
@@ -1051,7 +1069,7 @@
         $("saveLectureBtn").textContent=sourceIndex!==null?"Сохранить основную лекцию":(isKtpMainLecture?"Сохранить основную лекцию темы":"Сохранить изменения лекции");
         $("deleteLectureBtn").disabled=false;
         status.textContent=(sourceIndex!==null?"Основная лекция":(isKtpMainLecture?"Основная лекция темы":"Дополнительная лекция"))+
-          (listConfirmed?" сохранена ✓":" сохранена на сервере ✓. Список пока не обновился; повторное создание не требуется.");
+          (listConfirmed?" сохранена ✓":" сохранена на сервере ✓. Добавлена в список редактора; серверный список пока не подтвердил обновление.");
       }).catch(e=>{
         status.textContent=(e&&e.message?e.message:"Ошибка сохранения")+". ID материала сохранён: повторное нажатие обновит эту же запись.";
       }).finally(()=>{saveButton.disabled=false;});
