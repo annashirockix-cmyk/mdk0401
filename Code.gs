@@ -428,7 +428,7 @@ function diagnoseCourseContent_(data) {
   let parsePosition = null;
   try { JSON.parse(joined); } catch (e) {
     parseError = String(e && e.message || e);
-    const match = parseError.match(/position (\\d+)/i);
+    const match = parseError.match(/position (\d+)/i);
     if (match) parsePosition = Number(match[1]);
   }
   let badChunkIndex = null, offsetWithinChunk = null;
