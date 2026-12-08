@@ -435,7 +435,12 @@ function diagnoseCourseContent_(data) {
     actualChunks:chunks.length, totalCharacters:joined.length, indexes:indexes, chunkLengths:lengths,
     duplicateIndexes:duplicateIndexes, missingIndexes:missingIndexes, parseValid:!parseError,
     parseError:parseError, parsePosition:parsePosition, badChunkIndex:badChunkIndex,
-    offsetWithinChunk:offsetWithinChunk
+    offsetWithinChunk:offsetWithinChunk,
+    // Read-only excerpts help an administrator inspect a malformed final chunk
+    // without returning the full lesson or changing any stored data.
+    headPreview: !parseError ? "" : joined.slice(0, 500),
+    tailPreview: !parseError ? "" : joined.slice(-1600),
+    finalChunkPreview: !parseError ? "" : String(chunks.length ? chunks[chunks.length - 1][3] : "").slice(-500)
   };
 }
 
