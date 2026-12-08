@@ -570,3 +570,15 @@ test("admin bulk lecture cleanup panels are absent from the course editor", () =
  assert.equal(editor.includes('id="bulkDeleteMastercamPanel"'),false);
  assert.equal(editor.includes('id="bulkDeleteOtherDisciplinesPanel"'),false);
 });
+
+test("large course content chunks are verified before a manifest is returned", () => {
+ const server = read("Code.gs");
+ const writer = server.slice(server.indexOf("function writeCourseContentPayload_"), server.indexOf("function readCourseContentMarker_"));
+ assert.ok(writer.includes("JSON.parse(text)"));
+ assert.ok(writer.includes("const firstRow = chunks.getLastRow() + 1"));
+ assert.ok(writer.includes("chunks.getRange(firstRow, 1, rows.length, 5).getValues()"));
+ assert.ok(writer.includes("Number(actual[2]) !== i"));
+ assert.ok(writer.includes("reconstructed !== text"));
+ assert.ok(writer.includes("deleteCourseContentChunks_(contentId, version)"));
+ assert.ok(writer.includes("Запись не опубликована"));
+});
