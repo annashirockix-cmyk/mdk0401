@@ -13,6 +13,14 @@ test("successful lecture saves stay visible when the follow-up list refresh fail
  assert.ok(editor.includes("Добавлена в список редактора; серверный список пока не подтвердил обновление."));
 });
 
+test("admin editor lists additional lectures across the selected course and opens their own topic", () => {
+ const editor = read("course-admin.js");
+ assert.ok(editor.includes("String(x.mdkId)===String(courseSel.value)&&String(x.topicId)===String(topicId)"));
+ assert.ok(editor.includes("Дополнительные лекции по дисциплине"));
+ assert.ok(editor.includes(`data-topic="'+esc(x.topicId)+'"`));
+ assert.ok(editor.includes("if(targetTopic&&Array.from(topicSel.options).some(option=>option.value===targetTopic))topicSel.value=targetTopic"));
+});
+
 test("custom lecture and test content has one student rendering path", () => {
  const app = read("app.js");
  const editor = read("course-admin.js");
