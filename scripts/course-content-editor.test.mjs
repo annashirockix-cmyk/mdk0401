@@ -6,6 +6,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (name) => fs.readFileSync(path.join(root, name), "utf8");
+test("successful lecture saves stay visible when the follow-up list refresh fails", () => {
+ const editor = read("course-admin.js");
+ assert.ok(editor.includes("function upsertLectureInEditor(payload)"));
+ assert.ok(editor.includes("upsertLectureInEditor(payload);"));
+ assert.ok(editor.includes("Добавлена в список редактора; серверный список пока не подтвердил обновление."));
+});
+
 test("custom lecture and test content has one student rendering path", () => {
  const app = read("app.js");
  const editor = read("course-admin.js");
