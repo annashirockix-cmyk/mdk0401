@@ -11,6 +11,7 @@ test("successful lecture saves stay visible when the follow-up list refresh fail
  assert.ok(editor.includes("function upsertLectureInEditor(payload)"));
  assert.ok(editor.includes("upsertLectureInEditor(payload);"));
  assert.ok(editor.includes("Добавлена в список редактора; серверный список пока не подтвердил обновление."));
+ assert.match(editor, /String\(x\.mdkId\)===String\(courseSel\.value\)&&String\(x\.topicId\)===String\(topicId\)/);
 });
 
 test("custom lecture and test content has one student rendering path", () => {
