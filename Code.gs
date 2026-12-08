@@ -366,15 +366,53 @@ function contentChunks_() { return ensureSheet_("CourseContentChunks"); }
 // as versioned 40k chunks and keep only a small manifest in CourseContent.
 function writeCourseContentPayload_(contentId, payloadText) {
   const text = String(payloadText || "{}");
+  // Never publish a manifest for a payload that is already malformed.
+  try { JSON.parse(text); } catch (error) {
+    throw new Error("Не удалось проверить содержимое учебного материала до записи: " + String(error && error.message || error));
+  }
   if (text.length <= 44000) return text;
+
   const version = Utilities.getUuid();
   const chunkSize = 40000;
   const rows = [];
   for (let offset = 0, index = 0; offset < text.length; offset += chunkSize, index++) {
     rows.push([String(contentId), version, index, text.slice(offset, offset + chunkSize), new Date().toISOString()]);
   }
+
   const chunks = contentChunks_();
-  chunks.getRange(chunks.getLastRow() + 1, 1, rows.length, 5).setValues(rows);
+  const firstRow = chunks.getLastRow() + 1;
+  chunks.getRange(firstRow, 1, rows.length, 5).setValues(rows);
+
+  // Verify the exact values read back from Sheets before returning a manifest.
+  // This prevents a truncated, missing, duplicated or reordered chunk from being
+  // reported to the editor as a successful lesson save.
+  try {
+    const storedRows = chunks.getRange(firstRow, 1, rows.length, 5).getValues();
+    let reconstructed = "";
+    for (let i = 0; i < rows.length; i++) {
+      const expected = rows[i], actual = storedRows[i];
+      if (String(actual[0]) !== String(contentId) ||
+          String(actual[1]) !== version ||
+          Number(actual[2]) !== i ||
+          String(actual[3] || "") !== expected[3]) {
+        throw new Error("не совпала часть №" + (i + 1));
+      }
+      reconstructed += String(actual[3] || "");
+    }
+    if (reconstructed.length !== text.length || reconstructed !== text) {
+      throw new Error("длина или содержимое частей после записи не совпадает с исходным текстом");
+    }
+    JSON.parse(reconstructed);
+  } catch (verificationError) {
+    try { deleteCourseContentChunks_(contentId, version); } catch (cleanupError) {
+      console.warn("Не удалось очистить непроверенные части материала " + contentId + ": " + cleanupError);
+    }
+    throw new Error("Сервер не подтвердил целостность большого материала. Запись не опубликована; повторите сохранение. " +
+      String(verificationError && verificationError.message || verificationError));
+  }
+
+  console.log("Course content chunk verification: id=" + contentId +
+    ", chars=" + text.length + ", chunks=" + rows.length + ", verified=true");
   return JSON.stringify({__portalChunked: 1, version: version, count: rows.length});
 }
 
