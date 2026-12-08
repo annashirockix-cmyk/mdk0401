@@ -844,7 +844,19 @@ window.renderTopicPage = function(courseId, topicId, activeTab) {
                 }
                 topic = {
                     id: topicId, code: item.code || "", title: item.title || "",
-                    lectures: String(courseId) === "07.01" ? [] : (original && original.lectures || []), practicals: original && original.practicals || [], selfWork: original && original.selfWork || [],
+                    lectures: String(courseId) === "07.01" ? [] : (original && original.lectures || []),
+                    practicals: (function () {
+                        var rows = (original && original.practicals || []).slice();
+                        var seen = new Set(rows.map(function (p) { return String(p.code || "").trim().toLowerCase(); }));
+                        (Array.isArray(item.practicals) ? item.practicals : []).forEach(function (p) {
+                            var code = String(p.code || "").trim().toLowerCase();
+                            if (!code || seen.has(code)) return;
+                            rows.push(Object.assign({ isKtpEntry: true }, p));
+                            seen.add(code);
+                        });
+                        return rows;
+                    })(),
+                    selfWork: original && original.selfWork || [],
                     test: original && original.test || [],
                     outlineCards: Array.isArray(item.theoryItems) ? item.theoryItems.slice() : [],
                     practiceCards: Array.isArray(item.practicals) ? item.practicals.slice() : [],
@@ -1256,7 +1268,7 @@ window.renderTopicPage = function(courseId, topicId, activeTab) {
                 var resourcesHtml = (prac.resources || []).map(function(resource) {
                     return '<a class="btn ghost" href="' + window.escapeHtml(resource.url) + '" target="_blank" rel="noopener noreferrer" style="margin:6px 8px 6px 0;">' + window.escapeHtml(resource.icon || '📁') + ' ' + window.escapeHtml(resource.title) + ' ↗</a>';
                 }).join('');
-                contentArea.innerHTML += `<div class="card" style="margin-bottom:15px;"><h3 style="color:var(--accent); margin-top:0;">${prac.code} ${prac.title}</h3><p><b>Цель:</b> ${prac.goal}</p><p><b>Задание:</b> ${prac.task}</p>${resourcesHtml ? '<div class="prac-resources"><b>Материалы к уроку:</b><div>' + resourcesHtml + '</div></div>' : ''}${prac.notice ? '<p class="prac-notice">' + window.escapeHtml(prac.notice) + '</p>' : ''}${(prac.variants && prac.variants.length) ? `<p><b>Варианты:</b> ${prac.variants.join(', ')}</p>` : ''}<div style="margin-top:20px; padding-top:15px; border-top:1px dashed var(--border);"><label style="font-size:14px; font-weight:bold; color:var(--text-soft);">Ваш письменный ответ / Решение:</label><textarea class="self-input" id="prac_input_${prac.code}" rows="5" style="margin-top:8px; font-family:monospace;" placeholder="Введите здесь ваше решение...">${savedAns}</textarea><button class="btn" onclick="window.savePracAnswer('${prac.code}')" style="margin-top:10px;">💾 Сохранить ответ</button></div></div>`;
+                contentArea.innerHTML += `<div class="card" style="margin-bottom:15px;"><h3 style="color:var(--accent); margin-top:0;">${prac.code} ${prac.title}</h3>${prac.goal ? `<p><b>Цель:</b> ${prac.goal}</p>` : ''}${prac.task ? `<p><b>Задание:</b> ${prac.task}</p>` : ''}${prac.isKtpEntry && Number(prac.hours) > 0 ? `<p><b>По КТП:</b> ${Number(prac.hours)} акад. ч.</p>` : ''}${resourcesHtml ? '<div class="prac-resources"><b>Материалы к уроку:</b><div>' + resourcesHtml + '</div></div>' : ''}${prac.notice ? '<p class="prac-notice">' + window.escapeHtml(prac.notice) + '</p>' : ''}${(prac.variants && prac.variants.length) ? `<p><b>Варианты:</b> ${prac.variants.join(', ')}</p>` : ''}<div style="margin-top:20px; padding-top:15px; border-top:1px dashed var(--border);"><label style="font-size:14px; font-weight:bold; color:var(--text-soft);">Ваш письменный ответ / Решение:</label><textarea class="self-input" id="prac_input_${prac.code}" rows="5" style="margin-top:8px; font-family:monospace;" placeholder="Введите здесь ваше решение...">${savedAns}</textarea><button class="btn" onclick="window.savePracAnswer('${prac.code}')" style="margin-top:10px;">💾 Сохранить ответ</button></div></div>`;
             });
         }
         else if (tabName === 'selfwork') {
