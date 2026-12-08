@@ -17,7 +17,7 @@ test("admin editor lists additional lectures across the selected course and open
  const editor = read("course-admin.js");
  assert.ok(editor.includes("String(x.mdkId)===String(courseSel.value)&&String(x.topicId)===String(topicId)"));
  assert.ok(editor.includes("Дополнительные лекции по дисциплине"));
- assert.ok(editor.includes('data-topic="'+esc(x.topicId)+'"'));
+ assert.ok(editor.includes(`data-topic="'+esc(x.topicId)+'"`));
  assert.ok(editor.includes("if(targetTopic&&Array.from(topicSel.options).some(option=>option.value===targetTopic))topicSel.value=targetTopic"));
 });
 
