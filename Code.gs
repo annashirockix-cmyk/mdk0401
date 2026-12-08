@@ -78,37 +78,66 @@ function doGet(e) {
   return handleRequest_(e);
 }
 
-function doPost(e) {
-  const bridge = !!(e && e.parameter && String(e.parameter.portalBridge || "") === "1");
-  return handleRequest_(e, bridge);
+function portalRequestParams_(e) {
+  const params = {};
+  const supplied = e && e.parameter ? e.parameter : {};
+  Object.keys(supplied).forEach(function (key) { params[key] = supplied[key]; });
+
+  // Html form submissions normally populate e.parameter. Some redirects /
+  // deployment paths expose the raw URL-encoded body instead, so recover the
+  // same fields from postData before deciding whether this is a bridge request.
+  const postData = e && e.postData ? e.postData : null;
+  const raw = postData && typeof postData.contents === "string" ? postData.contents : "";
+  const contentType = String(postData && postData.type || "").toLowerCase();
+  if (raw && (contentType.indexOf("application/x-www-form-urlencoded") >= 0 ||
+      (!contentType && raw.indexOf("=") >= 0 && raw.charAt(0) !== "{"))) {
+    raw.split("&").forEach(function (part) {
+      if (!part) return;
+      const splitAt = part.indexOf("=");
+      const rawKey = splitAt >= 0 ? part.slice(0, splitAt) : part;
+      const rawValue = splitAt >= 0 ? part.slice(splitAt + 1) : "";
+      try {
+        const key = decodeURIComponent(rawKey.replace(/\\+/g, " "));
+        const value = decodeURIComponent(rawValue.replace(/\\+/g, " "));
+        if (key && params[key] === undefined) params[key] = value;
+      } catch (ignore) {}
+    });
+  }
+  return params;
 }
 
-function handleRequest_(e, bridge) {
-  const bridgeNonce = e && e.parameter ? String(e.parameter.portalNonce || "") : "";
+function doPost(e) {
+  const params = portalRequestParams_(e);
+  const bridge = String(params.portalBridge || "") === "1";
+  return handleRequest_(e, bridge, params);
+}
+
+function handleRequest_(e, bridge, suppliedParams) {
+  const requestParams = suppliedParams || portalRequestParams_(e);
+  const bridgeNonce = String(requestParams.portalNonce || "");
   const requestStartedAt = Date.now();
   let requestAction = "";
   try {
     const data = {};
-    if (e && e.parameter && e.parameter.payloadGzip) {
+    if (requestParams.payloadGzip) {
       // Large lesson payloads are gzip-compressed in the browser before being
       // submitted through HtmlService's iframe form bridge.
-      const compressedBytes = Utilities.base64Decode(String(e.parameter.payloadGzip));
+      const compressedBytes = Utilities.base64Decode(String(requestParams.payloadGzip));
       const unzippedBlob = Utilities.ungzip(Utilities.newBlob(compressedBytes, "application/gzip", "portal-payload.json.gz"));
       const parsed = JSON.parse(unzippedBlob.getDataAsString("UTF-8"));
       Object.keys(parsed || {}).forEach(function (key) { data[key] = parsed[key]; });
-    } else if (e && e.parameter && e.parameter.payload) {
-      const parsed = JSON.parse(String(e.parameter.payload));
+    } else if (requestParams.payload) {
+      const parsed = JSON.parse(String(requestParams.payload));
       Object.keys(parsed || {}).forEach(function (key) { data[key] = parsed[key]; });
-    } else if (e && e.postData && e.postData.contents) {
+    } else if (e && e.postData && e.postData.contents &&
+        String(e.postData.type || "").toLowerCase().indexOf("application/json") >= 0) {
       const parsed = JSON.parse(e.postData.contents || "{}");
       Object.keys(parsed || {}).forEach(function (key) { data[key] = parsed[key]; });
     }
-    if (e && e.parameter) {
-      Object.keys(e.parameter).forEach(function (key) {
-        if (key === "portalBridge" || key === "portalNonce" || key === "payload" || key === "payloadGzip") return;
-        if (data[key] === undefined) data[key] = e.parameter[key];
-      });
-    }
+    Object.keys(requestParams).forEach(function (key) {
+      if (key === "portalBridge" || key === "portalNonce" || key === "payload" || key === "payloadGzip") return;
+      if (data[key] === undefined) data[key] = requestParams[key];
+    });
 
     const action = String(data.action || "").toLowerCase().replace(/[_-]/g, "");
     requestAction = action;
