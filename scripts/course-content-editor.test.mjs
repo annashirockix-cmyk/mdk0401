@@ -548,21 +548,10 @@ test("MDK 04.01 curriculum cards preserve the supplied source wording and author
 });
 
 
-test("admin bulk lecture cleanup deletes only non-English non-Mastercam lectures and linked records", () => {
+test("admin bulk lecture cleanup panels are absent from the course editor", () => {
  const editor=read("course-admin.js");
- const panelStart=editor.indexOf('id="bulkDeleteTeacherLecturesPanel"');
- const panelEnd=editor.indexOf('id="topicHierarchyPanel"',panelStart);
- const panel=editor.slice(panelStart,panelEnd);
- assert.ok(panel.includes("Mastercam и английского"));
- assert.ok(panel.includes("Тесты, экзамены, банки вопросов, практические задания"));
- const start=editor.indexOf('if(isAdmin()&&$("bulkDeleteTeacherLectures"))');
- const end=editor.indexOf('let editingTopicId=""',start);
- const cleanup=editor.slice(start,end);
- assert.ok(start>=0&&end>start);
- assert.ok(cleanup.includes('const excluded=["MCAM","ENB","ENT"]'));
- assert.ok(cleanup.includes("allIds.indexOf(courseId)>=0&&excluded.indexOf(courseId)<0"));
- assert.ok(cleanup.includes('window.API.deleteCustomContent(id,courseId)'));
- assert.ok(cleanup.includes('String(plan.lectureId||"")===id'));
- assert.ok(cleanup.includes("window.API.deleteCustomContent(plan.id,courseId)"));
- assert.ok(cleanup.includes("window.loadGlobalCustomContent"));
+ assert.equal(editor.includes('id="bulkDeleteTeacherLecturesPanel"'),false);
+ assert.equal(editor.includes('id="bulkDeleteTeacherLectures"'),false);
+ assert.equal(editor.includes('id="bulkDeleteMastercamPanel"'),false);
+ assert.equal(editor.includes('id="bulkDeleteOtherDisciplinesPanel"'),false);
 });
