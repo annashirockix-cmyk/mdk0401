@@ -236,69 +236,6 @@
     const lectureEditorInput=document.getElementById("lectureTitle");
     if(lectureEditorInput&&lectureEditorInput.closest(".module"))lectureEditorInput.closest(".module").id="lectureEditorPanel";
     const courseSel=document.getElementById("editorCourse"),topicSel=document.getElementById("lectureTopic"),fileTopicSel=document.getElementById("courseFileTopic"),testSel=document.getElementById("testTopic"),mainTopicSel=document.getElementById("mainTopicExisting"),examBankSel=document.getElementById("examBankId");
-    if(isAdmin()&&courseSel&&courseSel.closest(".module")&&!document.getElementById("damagedLectureDiagnostic")){
-      const diagnostic=document.createElement("div");
-      diagnostic.id="damagedLectureDiagnostic";
-      diagnostic.style.cssText="margin-top:14px;padding:12px;border:1px solid var(--border);border-radius:12px";
-      diagnostic.innerHTML='<strong>Восстановление ПЗ 3 — МДК 07.01</strong><p style="color:var(--muted);margin:6px 0 10px">Безопасная проверка повреждённой лекции. Данные не изменяются.</p><button type="button" class="btn ghost" id="runDamagedLectureDiagnostic">Проверить ПЗ 3</button><pre id="damagedLectureDiagnosticResult" style="white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0"></pre>';
-      courseSel.closest(".module").appendChild(diagnostic);
-      document.getElementById("runDamagedLectureDiagnostic").addEventListener("click",async function(){
-        const button=this,result=document.getElementById("damagedLectureDiagnosticResult");
-        button.disabled=true;button.textContent="Проверка…";result.textContent="Читаю сведения о частях лекции…";
-        try{
-          const report=await window.API.diagnoseCourseContent("lec-1796666821565");
-          if(!report||!report.success)throw new Error(report&&report.error||"Сервер не вернул результат.");
-          result.textContent=[
-            "Материал: "+(report.title||"ПЗ 3"),
-            "ID: "+report.contentId,
-            "Версия: "+(report.version||"не указана"),
-            "Частей: "+report.actualChunks+" из "+report.expectedChunks,
-            "Индексы: "+(report.indexes||[]).join(", "),
-            "Длины частей: "+(report.chunkLengths||[]).join(", "),
-            "Отсутствуют: "+((report.missingIndexes||[]).join(", ")||"нет"),
-            "Повторы: "+((report.duplicateIndexes||[]).join(", ")||"нет"),
-            "JSON: "+(report.parseValid?"читается":"ошибка разбора"),
-            "Ошибка разбора: "+(report.parseError||"нет"),
-            "Позиция ошибки: "+(report.parsePosition==null?"не определена":report.parsePosition),
-            "Повреждённая часть: "+(report.badChunkIndex==null?"не определена":report.badChunkIndex),
-            "Смещение внутри части: "+(report.offsetWithinChunk==null?"не определено":report.offsetWithinChunk),
-            "",
-            "Начало записи (фрагмент):",
-            report.headPreview||"не предоставлено",
-            "",
-            "Конец записи (фрагмент):",
-            report.tailPreview||"не предоставлено",
-            "",
-            "Конец последней части:",
-            report.finalChunkPreview||"не предоставлено",
-            "",
-            "Проверка только читает данные. Ничего не исправлено и не удалено."
-          ].join("\n");
-        }catch(error){result.textContent="Ошибка диагностики: "+(error&&error.message||error);}
-        finally{button.disabled=false;button.textContent="Проверить ПЗ 3";}
-      });
-      const removeDamaged=document.createElement("button");
-      removeDamaged.type="button";
-      removeDamaged.className="btn ghost";
-      removeDamaged.id="removeDamagedPz3";
-      removeDamaged.style.cssText="margin-top:10px;border-color:#b44;color:#b44";
-      removeDamaged.textContent="Удалить повреждённую ПЗ 3";
-      removeDamaged.addEventListener("click",async function(){
-        if(!confirm("Удалить только повреждённую лекцию «ПЗ 3 Выбор режимов резания для станков с ЧПУ» из МДК 07.01? Будут удалены её части и связанные вложения. Остальные лекции и разделы не затрагиваются. Операция необратима."))return;
-        this.disabled=true;this.textContent="Удаление…";
-        try{
-          const deleted=await window.API.deleteCustomContent("lec-1796666821565","07.01");
-          if(!deleted||!deleted.success)throw new Error(deleted&&deleted.error||"Сервер не подтвердил удаление.");
-          result.textContent="ПЗ 3 удалена. Записей удалено: "+(deleted.deletedCount||1)+". Связанных вложений: "+(deleted.deletedAttachments||0)+".";
-          if(typeof refreshContent==="function")await new Promise(resolve=>refreshContent(resolve));
-          this.textContent="ПЗ 3 удалена";
-        }catch(error){
-          result.textContent="Удаление не выполнено: "+(error&&error.message||error);
-          this.disabled=false;this.textContent="Удалить повреждённую ПЗ 3";
-        }
-      });
-      diagnostic.appendChild(removeDamaged);
-    }
     const storageSel=document.getElementById("courseFileStorage"),lectureStorageSel=document.getElementById("lectureFileStorage");
     if((storageSel||lectureStorageSel)&&window.API.getTeacherCloudStorage){
       window.API.getTeacherCloudStorage().then(function(result){
@@ -1101,19 +1038,20 @@
       status.textContent="Сохранение…";
       window.API.saveCustomContent(payload).then(r=>{
         if(!r||!r.success)throw new Error(r&&r.error||"Ошибка сохранения");
-        return new Promise((resolve,reject)=>refreshContent(function(loadSucceeded){
+        // Apps Script success is the authoritative write confirmation. A later
+        // list refresh may fail transiently (iframe/Google transport); never
+        // report a committed save as failed or invite creation of a duplicate.
+        return new Promise(resolve=>refreshContent(function(loadSucceeded){
           const persisted=records("lecture",topicId).find(function(item){return String(item.id)===String(id);});
           const matches=!!persisted&&String(persisted.mdkId||"")===String(courseSel.value)&&String(persisted.topicId||"")===String(topicId)&&String(persisted.title||"")===title;
-          if(!loadSucceeded||!matches){
-            reject(new Error("Сервер принял запрос, но повторная проверка не подтвердила сохранение лекции. Не закрывайте редактор и не создавайте копию; повторите сохранение через минуту."));
-            return;
-          }
-          resolve();
+          resolve(loadSucceeded===true&&matches);
         }));
-      }).then(()=>{
+      }).then(listConfirmed=>{
         $("lectureExisting").value=sourceIndex!==null?("builtin:"+sourceIndex):(isKtpMainLecture?("ktpmain:"+ktpMainTopicId):id);
         $("saveLectureBtn").textContent=sourceIndex!==null?"Сохранить основную лекцию":(isKtpMainLecture?"Сохранить основную лекцию темы":"Сохранить изменения лекции");
-        $("deleteLectureBtn").disabled=false;status.textContent=sourceIndex!==null?"Основная лекция обновлена ✓":(isKtpMainLecture?"Основная лекция темы сохранена ✓":"Дополнительная лекция сохранена ✓");
+        $("deleteLectureBtn").disabled=false;
+        status.textContent=(sourceIndex!==null?"Основная лекция":(isKtpMainLecture?"Основная лекция темы":"Дополнительная лекция"))+
+          (listConfirmed?" сохранена ✓":" сохранена на сервере ✓. Список пока не обновился; повторное создание не требуется.");
       }).catch(e=>{
         status.textContent=(e&&e.message?e.message:"Ошибка сохранения")+". ID материала сохранён: повторное нажатие обновит эту же запись.";
       }).finally(()=>{saveButton.disabled=false;});
