@@ -97,8 +97,8 @@ function portalRequestParams_(e) {
       const rawKey = splitAt >= 0 ? part.slice(0, splitAt) : part;
       const rawValue = splitAt >= 0 ? part.slice(splitAt + 1) : "";
       try {
-        const key = decodeURIComponent(rawKey.replace(/\\+/g, " "));
-        const value = decodeURIComponent(rawValue.replace(/\\+/g, " "));
+        const key = decodeURIComponent(rawKey.split("+").join(" "));
+        const value = decodeURIComponent(rawValue.split("+").join(" "));
         if (key && params[key] === undefined) params[key] = value;
       } catch (ignore) {}
     });
