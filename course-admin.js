@@ -277,6 +277,27 @@
         }catch(error){result.textContent="Ошибка диагностики: "+(error&&error.message||error);}
         finally{button.disabled=false;button.textContent="Проверить ПЗ 3";}
       });
+      const removeDamaged=document.createElement("button");
+      removeDamaged.type="button";
+      removeDamaged.className="btn ghost";
+      removeDamaged.id="removeDamagedPz3";
+      removeDamaged.style.cssText="margin-top:10px;border-color:#b44;color:#b44";
+      removeDamaged.textContent="Удалить повреждённую ПЗ 3";
+      removeDamaged.addEventListener("click",async function(){
+        if(!confirm("Удалить только повреждённую лекцию «ПЗ 3 Выбор режимов резания для станков с ЧПУ» из МДК 07.01? Будут удалены её части и связанные вложения. Остальные лекции и разделы не затрагиваются. Операция необратима."))return;
+        this.disabled=true;this.textContent="Удаление…";
+        try{
+          const deleted=await window.API.deleteCustomContent("lec-1796666821565","07.01");
+          if(!deleted||!deleted.success)throw new Error(deleted&&deleted.error||"Сервер не подтвердил удаление.");
+          result.textContent="ПЗ 3 удалена. Записей удалено: "+(deleted.deletedCount||1)+". Связанных вложений: "+(deleted.deletedAttachments||0)+".";
+          if(typeof refreshContent==="function")await new Promise(resolve=>refreshContent(resolve));
+          this.textContent="ПЗ 3 удалена";
+        }catch(error){
+          result.textContent="Удаление не выполнено: "+(error&&error.message||error);
+          this.disabled=false;this.textContent="Удалить повреждённую ПЗ 3";
+        }
+      });
+      diagnostic.appendChild(removeDamaged);
     }
     const storageSel=document.getElementById("courseFileStorage"),lectureStorageSel=document.getElementById("lectureFileStorage");
     if((storageSel||lectureStorageSel)&&window.API.getTeacherCloudStorage){
