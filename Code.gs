@@ -394,19 +394,45 @@ function diagnoseCourseContent_(data) {
   if (String(user.role || "").toLowerCase() !== "admin") throw new Error("Только администратор может запускать диагностику материалов.");
   const contentId = String(data.contentId || "").trim();
   if (!contentId) throw new Error("Не указан contentId.");
+
+  // Search only the ID column first. Reading every CourseContent payload can
+  // pull many large JSON cells into Apps Script and exceed the iframe timeout.
   const sheet = content_(), lastRow = sheet.getLastRow();
   if (lastRow < 2) throw new Error("Лист CourseContent пуст.");
-  const rows = sheet.getRange(2, 1, lastRow - 1, 8).getValues();
-  const matches = rows.filter(function(row) { return String(row[0]) === contentId; });
-  if (matches.length !== 1) throw new Error("Ожидалась одна запись CourseContent, найдено: " + matches.length);
-  const row = matches[0];
+  const found = sheet.getRange(2, 1, lastRow - 1, 1)
+    .createTextFinder(contentId).matchEntireCell(true).findAll();
+  if (found.length !== 1) throw new Error("Ожидалась одна запись CourseContent, найдено: " + found.length);
+  const row = sheet.getRange(found[0].getRow(), 1, 1, 8).getValues()[0];
   let marker = {};
   try { marker = JSON.parse(String(row[5] || "{}")); } catch (e) { throw new Error("Не удалось прочитать маркер записи: " + String(e)); }
   if (!marker || marker.__portalChunked !== 1) return {success:true, contentId:contentId, chunked:false, title:String(row[4] || ""), payloadLength:String(row[5] || "").length};
+
+  // Locate matching chunk rows using the ID column, then read only those
+  // contiguous ranges instead of every chunk payload in the workbook.
   const chunksSheet = contentChunks_(), chunkLastRow = chunksSheet.getLastRow();
-  const chunks = chunkLastRow > 1 ? chunksSheet.getRange(2, 1, chunkLastRow - 1, 5).getValues().filter(function(chunk) {
-    return String(chunk[0]) === contentId && String(chunk[1]) === String(marker.version);
-  }) : [];
+  const chunkMatches = chunkLastRow > 1
+    ? chunksSheet.getRange(2, 1, chunkLastRow - 1, 1)
+        .createTextFinder(contentId).matchEntireCell(true).findAll()
+    : [];
+  const chunkRows = chunkMatches.map(function(cell) { return cell.getRow(); }).sort(function(a,b) { return a-b; });
+  const chunks = [];
+  let blockStart = null, blockEnd = null;
+  function flushChunkBlock_() {
+    if (blockStart === null) return;
+    const block = chunksSheet.getRange(blockStart, 1, blockEnd - blockStart + 1, 5).getValues();
+    block.forEach(function(chunk) {
+      if (String(chunk[0]) === contentId && String(chunk[1]) === String(marker.version)) chunks.push(chunk);
+    });
+    blockStart = null;
+    blockEnd = null;
+  }
+  chunkRows.forEach(function(rowNumber) {
+    if (blockStart === null) { blockStart = rowNumber; blockEnd = rowNumber; }
+    else if (rowNumber === blockEnd + 1) blockEnd = rowNumber;
+    else { flushChunkBlock_(); blockStart = rowNumber; blockEnd = rowNumber; }
+  });
+  flushChunkBlock_();
+
   chunks.sort(function(a,b) { return Number(a[2]) - Number(b[2]); });
   const indexes = chunks.map(function(chunk) { return Number(chunk[2]); });
   const lengths = chunks.map(function(chunk) { return String(chunk[3] || "").length; });
