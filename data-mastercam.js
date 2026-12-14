@@ -477,4 +477,13 @@ window.MDK_DATA = window.MDK_DATA || {};
       }
     ]
   };
+  
+  // Удаление лекционного наполнения Mastercam без затрагивания контрольных вопросов.
+  // Темы остаются контейнерами для сохранённых тестов и результатов.
+  (window.MDK_DATA["MCAM"].sections || []).forEach(function (section) {
+    (section.topics || []).forEach(function (item) {
+      item.lectures = [];
+    });
+  });
+
 })();
