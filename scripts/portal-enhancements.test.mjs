@@ -1968,7 +1968,7 @@ test("private course messages are authenticated and scoped to course participant
   const html = read("index.html"), api = read("api.js"), app = read("app.js"), server = read("Code.gs"), ui = read("messages.js"), sw = read("service-worker.js");
   assert.ok(html.includes('href="#/messages"'));
   assert.ok(html.includes("messages.js?v=7"));
-  assert.match(html, /messages\.css\?v=2/);
+  assert.match(html, /messages\.css\?v=3/);
   assert.match(app, /page === "messages".*renderMessagesPage/);
   for (const action of ["getMessageContacts", "getMessages", "sendMessage"]) assert.ok(api.includes(action+":"));
   for (const action of ["getmessagescontacts", "getmessages", "sendmessage"]) assert.ok(server.includes('case "'+action+'"'));
