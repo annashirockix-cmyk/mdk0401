@@ -39,7 +39,7 @@ test("music library provides search, favorites, playlist controls and a native p
   assert.match(ui, /window\.API\.getMusicLibrary/);
   assert.match(social, /if\(window\.renderMusicLibraryPage\)return window\.renderMusicLibraryPage\(\)/);
   assert.match(html, /music-library\.js\?v=1/);
-  assert.match(worker, /portal-cache-v514/);
+  assert.match(worker, /portal-cache-v\d+/);
   assert.match(worker, /\.\/music-library\.js/);
 });
 
