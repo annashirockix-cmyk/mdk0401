@@ -592,7 +592,7 @@ test("protected course video deletion reports the real failure without exposing 
  const helper = server.slice(start, end);
  assert.match(helper, /catch \(e\)/);
  assert.match(helper, /Не удалось переместить видеофайл в корзину/);
- assert.match(helper, /replace\(\/[A-Za-z0-9_-]\{20,\}\/g, "\\[скрыто\\]"\)/);
+ assert.ok(helper.includes(".replace(/[A-Za-z0-9_-]{20,}/g, \"[скрыто]\")"));
  assert.doesNotMatch(helper, /catch \(e\) \{\s*\}/);
  const deleteStart = server.indexOf("function deleteCustomContent_(data)");
  const deleteEnd = server.indexOf("\nfunction ", deleteStart + 10);
