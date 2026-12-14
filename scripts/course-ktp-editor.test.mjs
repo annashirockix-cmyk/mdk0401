@@ -165,3 +165,14 @@ test("Mastercam empty-course cleanup does not leak into the global user-chip ren
   const userChip = app.slice(start, end);
   assert.doesNotMatch(userChip, /\bcourse\b|\bmdkId\b|app\.innerHTML/);
 });
+
+test("Mastercam direct lecture routes are blocked while topic tests remain reachable", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const routeStart = app.indexOf('if (page === "topic" && parts.length >= 3)');
+  const routeEnd = app.indexOf('if (page === "english-media"', routeStart);
+  assert.ok(routeStart >= 0 && routeEnd > routeStart);
+  const route = app.slice(routeStart, routeEnd);
+  assert.match(route, /String\(parts\[1\]\) === "MCAM" && topicView !== "test"/);
+  assert.match(route, /location\.hash = "#\/feed"/);
+  assert.match(route, /window\.renderTopicPage\(parts\[1\], parts\[2\], topicView\)/);
+});
