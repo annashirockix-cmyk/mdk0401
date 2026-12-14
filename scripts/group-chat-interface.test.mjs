@@ -13,7 +13,7 @@ test("group chats have a dedicated route, navigation entry and loaded assets", (
   assert.match(app, /page === "group-chats"[\s\S]{0,150}renderGroupChatsPage/);
   assert.match(html, /href="#\/group-chats"/);
   assert.ok(html.includes("group-chats.js?v=14"));
-  assert.ok(html.includes("group-chats.css?v=6"));
+  assert.ok(html.includes("group-chats.css?v=7"));
 });
 
 test("group chat UI calls the server API methods for conversation lifecycle", () => {

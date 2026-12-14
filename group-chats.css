@@ -12,3 +12,27 @@
 .gc-list-search-label{display:block;margin:10px 0 5px;color:var(--muted);font-size:12px}.gc-list-search{width:100%;margin-bottom:8px}
 
 .gc-list-filter-label{display:block;margin:4px 0;color:var(--muted);font-size:12px}.gc-list-filter{width:100%;margin-bottom:8px}
+
+
+/* Keep group conversation controls aligned with the personal messenger. */
+.group-chat-page .messages-thread{padding:clamp(12px,2vw,18px);border-radius:16px}
+.group-chat-page .messages-stream{scroll-behavior:smooth;overscroll-behavior:contain;scrollbar-gutter:stable}
+.group-chat-page .messages-bubble{line-height:1.5;box-shadow:0 2px 8px rgba(15,23,42,.045)}
+.group-chat-page .messages-bubble.mine{border-bottom-right-radius:5px}
+.group-chat-page .messages-bubble:not(.mine){border-bottom-left-radius:5px}
+.group-chat-page .gc-reactions{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.group-chat-page .gc-reaction{min-height:30px;padding:4px 8px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);font:inherit;font-size:12px;cursor:pointer}
+.group-chat-page .gc-reaction[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft,var(--card-soft))}
+.group-chat-page .gc-reaction:focus-visible,
+.group-chat-page .gc-message-tools button:focus-visible,
+.group-chat-page .gc-reply:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.group-chat-page .gc-compose textarea{width:100%;min-height:58px;padding:12px 14px;border:1px solid var(--border);border-radius:13px;background:var(--surface);color:var(--text);font:inherit;line-height:1.45;box-sizing:border-box}
+.group-chat-page .gc-compose textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-color:var(--accent)}
+.group-chat-page .gc-compose button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:700px){
+ .group-chat-page .messages-thread{padding:10px}
+ .group-chat-page .messages-stream{padding:10px}
+ .group-chat-page .messages-bubble{max-width:96%}
+ .group-chat-page .gc-compose-tools>*{max-width:100%}
+}
+@media(prefers-reduced-motion:reduce){.group-chat-page .messages-stream{scroll-behavior:auto}}
