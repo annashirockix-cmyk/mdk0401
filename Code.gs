@@ -4643,9 +4643,34 @@ function deleteCustomContent_(data) {
     const targetType = String(target[3] || "");
     const topicId = String(target[2] || "");
     const rowsToDelete = [targetIndex];
+    const lectureIds = {};
 
-    // A lecture owns every file row explicitly linked to its ID in the same course and topic.
-    if (targetType === "lecture") {
+    // Deleting a custom topic also removes its child lectures and their explicitly linked
+    // attachments/KTP rows. Other material types (tests, exams, assignments and grades)
+    // are deliberately preserved.
+    if (targetType === "topic") {
+      for (let i = 1; i < values.length; i++) {
+        if (!sameCourseId_(values[i][1] || "", courseId)) continue;
+        if (String(values[i][2] || "") !== id) continue;
+        if (String(values[i][3] || "") === "lecture") {
+          lectureIds[String(values[i][0] || "")] = true;
+          rowsToDelete.push(i);
+        }
+      }
+      for (let i = 1; i < values.length; i++) {
+        if (rowsToDelete.indexOf(i) !== -1 || !sameCourseId_(values[i][1] || "", courseId)) continue;
+        const rowType = String(values[i][3] || "");
+        if (String(values[i][2] || "") !== id && rowType !== "lessonplan") continue;
+        let linked = {};
+        try { linked = JSON.parse(String(values[i][5] || "{}")); } catch (e) {}
+        const belongsToTopic = String(values[i][2] || "") === id;
+        const belongsToLecture = !!lectureIds[String(linked.lectureId || "")];
+        if ((rowType === "file" && belongsToLecture) ||
+            (rowType === "lessonplan" && (belongsToTopic || belongsToLecture))) rowsToDelete.push(i);
+      }
+    } else if (targetType === "lecture") {
+      lectureIds[id] = true;
+      // A lecture owns every file row explicitly linked to its ID in the same course and topic.
       for (let i = 1; i < values.length; i++) {
         if (i === targetIndex || String(values[i][3] || "") !== "file") continue;
         if (!sameCourseId_(values[i][1] || "", courseId) || String(values[i][2] || "") !== topicId) continue;
@@ -4688,17 +4713,18 @@ function deleteCustomContent_(data) {
       }
     });
 
-    // Remove unfinished resumable uploads belonging to this exact lecture.
-    if (targetType === "lecture") {
+    // Remove unfinished resumable uploads belonging to the deleted lecture(s).
+    if (targetType === "lecture" || targetType === "topic") {
       const props = PropertiesService.getScriptProperties();
       const allProps = props.getProperties();
       Object.keys(allProps).forEach(function(key) {
         if (key.indexOf("COURSE_VIDEO_UPLOAD_") !== 0) return;
         let session = {};
         try { session = JSON.parse(allProps[key] || "{}"); } catch (e) { return; }
+        const belongsToDeletedLecture = !!lectureIds[String(session.lectureId || "")];
+        const belongsToDeletedTopic = targetType === "topic" && String(session.topicId || "") === id;
         if (!sameCourseId_(session.courseId || "", courseId) ||
-            String(session.topicId || "") !== topicId ||
-            String(session.lectureId || "") !== id ||
+            !(belongsToDeletedLecture || belongsToDeletedTopic) ||
             (user.role !== "admin" && email_(session.ownerEmail || "") !== user.email)) return;
         if (session.folderId) {
           const folder = assertPortalPrivateFolder_(DriveApp.getFolderById(session.folderId), courseFileFolder_(),
@@ -4718,7 +4744,12 @@ function deleteCustomContent_(data) {
       }
     });
     rowsToDelete.sort(function(a, b) { return b - a; }).forEach(function(index) { sheet.deleteRow(index + 1); });
-    return { success: true, deletedCount: rowsToDelete.length, deletedAttachments: rowsToDelete.length - 1 };
+    return {
+      success: true,
+      deletedCount: rowsToDelete.length,
+      deletedLectures: Object.keys(lectureIds).length,
+      deletedAttachments: rowsToDelete.filter(function(index) { return String(values[index][3] || "") === "file"; }).length
+    };
   } finally {
     lock.releaseLock();
   }
