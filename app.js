@@ -2009,7 +2009,7 @@ window.router = function() {
     
     if (page === "topic" && parts.length >= 3) {
         var topicView = String(parts[3] || "lectures");
-        if (String(parts[1]) === "MCAM" && topicView !== "test") { location.hash = "#/feed"; return; }
+        if (String(parts[1]) === "MCAM" && topicView !== "test") { var customMcamTopic = (window.customContent && window.customContent.topics || []).some(function (item) { return String(item.mdkId || item.courseId) === "MCAM" && String(item.id) === String(parts[2]); }); var customMcamLecture = (window.customContent && window.customContent.lectures || []).some(function (item) { return String(item.mdkId || item.courseId) === "MCAM" && String(item.topicId) === String(parts[2]); }); if (!customMcamTopic && !customMcamLecture) { location.hash = "#/feed"; return; } }
         if (window.canAccessCourse && !window.canAccessCourse(parts[1])) { window.renderHomePage(); return; }
         window.renderTopicPage(parts[1], parts[2], topicView); return;
     }
