@@ -5,7 +5,7 @@
   function courseOptions(){var u=currentUser(),courses=String(u&&u.courses||"").split(",").map(function(x){return x.trim();}).filter(Boolean);if(u&&u.role==="admin")courses=["07.01","04.01","02.01","02.02","MCAM","MAT","MET","OT","PFI","EN","ENB","ENT","SPRUT_TP"];if(courses.indexOf("EN")>=0)courses.push("ENB","ENT");return Array.from(new Set(courses));}
   function labelCourse(id){var map={"07.01":"МДК 07.01","04.01":"МДК 04.01","02.01":"МДК 02.01","02.02":"МДК 02.02",MCAM:"Mastercam",MAT:"Материаловедение",MET:"Метрология",OT:"Охрана труда",PFI:"ПФИ",EN:"Английский",ENB:"Английский — базовый",ENT:"Английский — технический",SPRUT_TP:"СПРУТ-ТП"};return map[id]||id;}
   function dateLabel(value){var d=value?new Date(value):null;return d&&!isNaN(d.getTime())?d.toLocaleString("ru-RU",{dateStyle:"short",timeStyle:"short"}):"";}
-  function contactInitials(value){return String(value||"Участник").trim().split(/\\s+/).slice(0,2).map(function(part){return Array.from(part)[0]||"";}).join("").toLocaleUpperCase("ru-RU")||"У";}
+  function contactInitials(value){return String(value||"Участник").trim().split(/\s+/).slice(0,2).map(function(part){return Array.from(part)[0]||"";}).join("").toLocaleUpperCase("ru-RU")||"У";}
   window.renderMessagesPage=function(initialContact){
     var app=document.getElementById("app"),user=currentUser();if(!app)return;if(!user){location.hash="#/";return;}
     var courses=courseOptions();if(!courses.length){app.innerHTML='<section class="hero"><h1>✉️ Сообщения</h1></section>'+(window.renderSocialHubNav?window.renderSocialHubNav():"")+'<section class="module messages-empty">Для вашей учётной записи пока не назначены дисциплины.</section>';return;}
