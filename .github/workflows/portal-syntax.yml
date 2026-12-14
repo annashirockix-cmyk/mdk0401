@@ -87,6 +87,8 @@ jobs:
         run: node --check < Code.gs && node --test scripts/group-chat-backend.test.mjs scripts/group-chat-backend-runtime.test.mjs
       - name: Check group chat interface and API wiring
         run: node --check group-chats.js && node --check api.js && node --check app.js && node --test scripts/group-chat-interface.test.mjs
+      - name: Check shared VK and Telegram-style social navigation
+        run: node --check social-community.js && node --check group-chats.js && node --test scripts/social-hub-navigation.test.mjs
       - name: Check music library search, playlists and player
         run: node --check music-library.js && node --check social-community.js && node --check api.js && node --check < Code.gs && node --test scripts/music-library.test.mjs
       - name: Check Word-style lecture editor ribbon
