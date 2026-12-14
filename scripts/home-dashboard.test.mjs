@@ -83,5 +83,6 @@ test("teacher-added Mastercam lectures remain directly viewable", () => {
   const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.match(app, /customMcamTopic/);
   assert.match(app, /customMcamLecture/);
+  assert.match(app, /customMcamLecture[^;]*\{ location\.hash = "#\/feed"; return; \}/);
   assert.match(app, /String\(item\.mdkId \|\| item\.courseId\) === "MCAM"/);
 });
