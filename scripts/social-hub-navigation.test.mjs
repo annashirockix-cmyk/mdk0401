@@ -37,7 +37,20 @@ test("social feed and personal messages expose retry controls after load failure
  assert.match(messages, /role="alert"/);
  assert.ok(messages.includes('function setStatus(s){var node=$("messagesStatus");if(node)node.textContent=s||"";}'));
  assert.ok(group.includes('function status(t){var node=$("gcStatus");if(node)node.textContent=t||"";}'));
- assert.ok(html.includes("social-community.js?v=9"));
+ assert.ok(html.includes("social-community.js?v=10"));
  assert.ok(html.includes("messages.js?v=7"));
  assert.ok(read("social-design.css").includes(".sc-error"));
+});
+
+
+test("private profile cabinet is reachable from shared social navigation without inventing public presence", () => {
+  const app = read("app.js");
+  const styles = read("social-design.css");
+  assert.ok(social.includes('["profile","👤","Профиль"]'));
+  assert.match(app, /window\.renderSocialHubNav\) app\.appendChild/);
+  assert.match(app, /profile-social-hero/);
+  assert.match(app, /profile-social-card/);
+  assert.match(app, /#\/account/);
+  assert.match(styles, /\.profile-cover/);
+  assert.doesNotMatch(app, /data-online|onlineStatus|В сети/);
 });
