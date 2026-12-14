@@ -858,7 +858,7 @@
             status.textContent="Дополнительных лекций и пользовательских тем Mastercam не найдено. Встроенные лекции уже отключены, разделы скрыты из учебного содержания.";
             return;
           }
-          if(!confirm("Удалить все "+lectures.length+" дополнительных/изменённых лекций Mastercam и "+customTopics.length+" пользовательских тем/подтем? Связанные файлы и записи КТП лекций будут удалены. Тесты, экзамены, банк вопросов, оценки и результаты студентов останутся. МДК 07.01 и другие дисциплины не затрагиваются. Операция необратима.")){
+          if(!confirm("Удалить все "+lectures.length+" дополнительных/изменённых лекций Mastercam и "+customTopics.length+" пользовательских тем/подтем? Связанные файлы и записи КТП также будут удалены. Тесты, экзамены, банк вопросов, оценки и результаты студентов останутся. МДК 07.01 и другие дисциплины не затрагиваются. Операция необратима.")){
             status.textContent="Удаление отменено.";
             return;
           }
@@ -881,13 +881,11 @@
                 }
               }
               if(lastError)throw lastError;
-              if(item.kind==="lecture"){
-                const linked=(window.customContent.lessonPlans||[]).filter(p=>String(p.mdkId)==="MCAM"&&String(p.lectureId||"")===item.id);
-                for(const plan of linked){
-                  const pr=await window.API.deleteCustomContent(plan.id,"MCAM");
-                  if(!pr||!pr.success)throw new Error("Не удалена связанная запись КТП "+plan.id);
-                  plansDeleted++;
-                }
+              const linked=(window.customContent.lessonPlans||[]).filter(p=>String(p.mdkId)==="MCAM"&&(String(p.lectureId||"")===item.id||String(p.topicId||"")===item.id||String(p.sourceTopicId||"")===item.id));
+              for(const plan of linked){
+                const pr=await window.API.deleteCustomContent(plan.id,"MCAM");
+                if(!pr||!pr.success)throw new Error("Не удалена связанная запись КТП "+plan.id);
+                plansDeleted++;
               }
               done++;
             }catch(error){errors.push(item.title+": "+String(error&&error.message||error));}
