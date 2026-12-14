@@ -59,3 +59,21 @@ test("every dashboard shortcut resolves through an installed portal route", () =
     );
   });
 });
+
+const social = fs.readFileSync(new URL("../social-community.js", import.meta.url), "utf8");
+
+test("signed-in users land on the text social feed by default", () => {
+  assert.match(social, /if\(!route&&user\(\)\)\{if\(location\.hash!=="#\/feed"\)location\.hash="#\/feed";return;\}/);
+  assert.match(social, /if\(route==="feed"\)\{renderFeed\(\);return;\}/);
+});
+
+test("social feed accepts text only and has no media upload controls", () => {
+  const start = social.indexOf("async function renderFeed()");
+  const end = social.indexOf("async function renderMusic()", start);
+  assert.ok(start >= 0 && end > start, "text feed renderer must exist");
+  const feed = social.slice(start, end);
+  assert.doesNotMatch(feed, /type=["']file|<input[^>]+file|<img\b|<video\b|accept=/i);
+  assert.match(feed, /textarea/);
+  assert.match(feed, /createSocialPost\(body\)/);
+});
+
