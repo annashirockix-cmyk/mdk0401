@@ -2089,12 +2089,14 @@ test("legacy private-message migration audit is admin-only, read-only and aggreg
   assert.match(api, /auditLegacyMessages:function\(\)[\s\S]*fetchAPI\("auditLegacyMessages"/);
 });
 
-test("Mastercam course landing hides the emptied lecture structure while preserving assessments", () => {
+test("Mastercam course landing shows saved additional lectures while preserving assessments", () => {
   const app = read("app.js");
   const admin = read("course-admin.js");
   const data = read("data-mastercam.js");
-  assert.match(app, /course && course\.sections && String\(mdkId\) !== "MCAM"/);
-  assert.match(app, /if \(course && course\.sections && String\(mdkId\) !== "MCAM"\)/);
+  assert.match(app, /String\(mdkId\) === "MCAM"/);
+  assert.match(app, /Дополнительные темы и лекции Mastercam/);
+  assert.match(app, /mcamLectureRows/);
+  assert.match(app, /if \(!topic && customTopicLectures\.length\)/);
   assert.match(data, /item\.lectures = \[\]/);
   assert.match(admin, /customTopics=\(window\.customContent\.topics\|\|\[\]\)\.filter\(x=>String\(x\.mdkId\)==="MCAM"\)/);
   assert.match(admin, /customTopics\.map\(x=>\(\{id:String\(x\.id\),kind:"topic"/);
