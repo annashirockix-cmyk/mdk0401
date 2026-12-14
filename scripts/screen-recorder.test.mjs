@@ -52,4 +52,5 @@ test("screen studio releases capture devices when leaving the route and freezes 
   assert.match(recorder, /if\(timer\)\{clearInterval\(timer\);timer=null;\}/);
   assert.match(recorder, /startTimer\(\);status\("Запись продолжается\."\)/);
   assert.match(recorder, /if\(!preview\|\|!app\.contains\(preview\)\)return/);
+  assert.match(recorder, /if\(!\$\("screenCourse"\)\|\|!app\.contains\(\$\("screenCourse"\)\)\)return/);
 });
