@@ -12,7 +12,7 @@ const css = read("group-chats.css");
 test("group chats have a dedicated route, navigation entry and loaded assets", () => {
   assert.match(app, /page === "group-chats"[\s\S]{0,150}renderGroupChatsPage/);
   assert.match(html, /href="#\/group-chats"/);
-  assert.ok(html.includes("group-chats.js?v=12"));
+  assert.ok(html.includes("group-chats.js?v=13"));
   assert.ok(html.includes("group-chats.css?v=6"));
 });
 
@@ -96,4 +96,12 @@ test("group chat list can show only conversations with unread messages", () => {
   assert.match(page, /mode==="unread"&&!\(Number\(c\.unreadCount\)>0\)/);
   assert.match(page, /\$\("gcListFilter"\)\.addEventListener\("change",renderList\)/);
   assert.match(css, /\.gc-list-filter/);
+});
+
+test("group chat list and history expose accessible retry actions after load failures", () => {
+  assert.match(page, /data-retry-chat-list/);
+  assert.match(page, /data-retry-chat-thread/);
+  assert.match(page, /role="alert"/);
+  assert.match(page, /Повторить загрузку/);
+  assert.match(css, /\.sc-error/);
 });
