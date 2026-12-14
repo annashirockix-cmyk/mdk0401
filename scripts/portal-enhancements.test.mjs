@@ -2042,7 +2042,7 @@ test("group chats support private voice-message recording and validated audio at
   assert.match(chat, /getUserMedia\(\{audio:true\}\)/);
   assert.match(chat, /60000/);
   assert.match(chat, /data-audio-attachment/);
-  assert.ok(html.includes("group-chats.js?v=10"));
+  assert.ok(html.includes("group-chats.js?v=11"));
 });
 
 
@@ -2101,3 +2101,14 @@ test("Mastercam course landing hides the emptied lecture structure while preserv
   assert.match(admin, /Тесты, экзамены, банк вопросов, оценки и результаты студентов останутся/);
 });
 
+
+
+test("social sections render immediately on direct page load, including the feed route", () => {
+  const social = read("social-community.js");
+  const html = read("index.html");
+  assert.match(social, /function renderCurrentSocialRoute\(\)/);
+  assert.match(social, /window\.addEventListener\("hashchange",renderCurrentSocialRoute\)/);
+  assert.match(social, /else renderCurrentSocialRoute\(\);/);
+  assert.ok(html.includes("social-community.js?v=6"));
+  for (const route of ["feed", "music", "moments", "my-texts"]) assert.ok(social.includes('route==="' + route + '"'));
+});
