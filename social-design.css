@@ -81,3 +81,20 @@
  .sc-skeleton:after{animation:none}
  .sc-hub-nav a,.sc-card,.sc-reaction,.messages-contact{transition:none!important}
 }
+
+/* Recoverable network failures: keep the next action visible and keyboard accessible. */
+.sc-error{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:12px;
+  padding:16px;
+  border:1px solid color-mix(in srgb,var(--danger,#c94d5b) 35%,var(--border));
+  border-radius:var(--social-radius-md);
+  background:color-mix(in srgb,var(--danger,#c94d5b) 7%,var(--card));
+  color:var(--text);
+}
+.sc-error button{flex:0 0 auto;min-height:38px}
+.sc-error button:focus-visible{outline:3px solid var(--social-accent);outline-offset:3px}
+@media(max-width:520px){.sc-error{align-items:stretch}.sc-error button{width:100%}}
