@@ -4318,23 +4318,34 @@ function uploadCourseFile_(data) {
     if (!lectureExists) throw new Error("Выбранная лекция не найдена в этой дисциплине и теме. Сначала сохраните лекцию.");
   }
   const raw = String(data.dataUrl || "");
-  const match = raw.match(/^data:(application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|application\/zip|application\/x-zip-compressed);base64,([A-Za-z0-9+/=]+)$/i);
-  if (!match) throw new Error("Поддерживаются PDF, DOC, DOCX и ZIP.");
+  const match = raw.match(/^data:(application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|application\/vnd\.ms-powerpoint|application\/vnd\.openxmlformats-officedocument\.presentationml\.presentation|application\/vnd\.oasis\.opendocument\.presentation|application\/zip|application\/x-zip-compressed|image\/jpeg|image\/png|image\/webp);base64,([A-Za-z0-9+/=]+)$/i);
+  if (!match) throw new Error("Поддерживаются PDF, DOC, DOCX, PPT, PPTX, ODP, ZIP и фото JPG, PNG, WEBP.");
   if (match[2].length > 4800000) throw new Error("Файл слишком большой. Максимальный размер — 3,5 МБ.");
   const bytes = Utilities.base64Decode(match[2]);
   if (!bytes.length || bytes.length > 3500000) throw new Error("Файл слишком большой. Максимальный размер — 3,5 МБ.");
   const rawMime = match[1].toLowerCase();
   const mime = rawMime === "application/x-zip-compressed" ? "application/zip" : rawMime;
-  const signature = String.fromCharCode.apply(null, bytes.slice(0, 8));
+  const signature = String.fromCharCode.apply(null, bytes.slice(0, 12));
   if (mime === "application/pdf" && signature.indexOf("%PDF-") !== 0) throw new Error("Содержимое файла не похоже на PDF.");
   if (mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" && signature.slice(0, 4) !== "PK\u0003\u0004") throw new Error("Содержимое файла не похоже на DOCX.");
   if (mime === "application/msword" && signature.slice(0, 4) !== "\u00D0\u00CF\u0011\u00E0") throw new Error("Содержимое файла не похоже на DOC.");
+  if (mime === "application/vnd.openxmlformats-officedocument.presentationml.presentation" && signature.slice(0, 2) !== "PK") throw new Error("Содержимое файла не похоже на PPTX.");
+  if (mime === "application/vnd.oasis.opendocument.presentation" && signature.slice(0, 2) !== "PK") throw new Error("Содержимое файла не похоже на ODP.");
+  if (mime === "application/vnd.ms-powerpoint" && signature.slice(0, 4) !== "\u00D0\u00CF\u0011\u00E0") throw new Error("Содержимое файла не похоже на PPT.");
   if (mime === "application/zip" && signature.slice(0, 2) !== "PK") throw new Error("Содержимое файла не похоже на ZIP-архив.");
+  if (mime === "image/jpeg" && !(bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255)) throw new Error("Содержимое файла не похоже на JPEG-фото.");
+  if (mime === "image/png" && signature.slice(0, 4) !== "\u0089PNG") throw new Error("Содержимое файла не похоже на PNG-фото.");
+  if (mime === "image/webp" && !(signature.slice(0, 4) === "RIFF" && signature.slice(8, 12) === "WEBP")) throw new Error("Содержимое файла не похоже на WEBP-фото.");
   const originalName = String(data.fileName || "material").replace(/[\\/]/g, "_").slice(0, 120);
-  const extension = mime === "application/pdf" ? ".pdf" : mime === "application/msword" ? ".doc" : mime === "application/zip" ? ".zip" : ".docx";
-  const namedExtension = (originalName.match(/\.(pdf|doc|docx|zip)$/i) || [])[0];
-  if (namedExtension && namedExtension.toLowerCase() !== extension) throw new Error("Расширение имени файла не соответствует его формату.");
-  const safeName = namedExtension ? originalName : originalName + extension;
+  const extensionsByMime = {
+    "application/pdf":["pdf"],"application/msword":["doc"],"application/vnd.openxmlformats-officedocument.wordprocessingml.document":["docx"],
+    "application/vnd.ms-powerpoint":["ppt"],"application/vnd.openxmlformats-officedocument.presentationml.presentation":["pptx"],
+    "application/vnd.oasis.opendocument.presentation":["odp"],"application/zip":["zip"],"image/jpeg":["jpg","jpeg"],"image/png":["png"],"image/webp":["webp"]
+  };
+  const allowedExtensions = extensionsByMime[mime] || [];
+  const namedExtension = (originalName.match(/\.([^.]+)$/i) || [])[1];
+  if (namedExtension && allowedExtensions.indexOf(namedExtension.toLowerCase()) < 0) throw new Error("Расширение имени файла не соответствует его формату.");
+  const safeName = namedExtension ? originalName : originalName + "." + (allowedExtensions[0] || "bin");
   const storageProvider = String(data.storageProvider || "portal").toLowerCase();
   let fileRef = "", cloudStored = false, file = null;
   if (storageProvider === "portal") {

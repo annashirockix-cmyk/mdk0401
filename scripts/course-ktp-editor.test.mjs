@@ -178,3 +178,12 @@ test("Mastercam direct lecture routes are blocked while topic tests remain reach
   assert.match(route, /location\.hash = "#\/feed"/);
   assert.match(route, /window\.renderTopicPage\(parts\[1\], parts\[2\], topicView\)/);
 });
+
+
+test("KTP excludes orphan topics and offers cleanup limited to obsolete lesson-plan rows", () => {
+  assert.match(editor, /orphanPlans=\["EN","ENB","ENT"\]/);
+  assert.match(editor, /\["EN","ENB","ENT"\]\.indexOf\(String\(courseId\)\)>=0\?\[\]:allCoursePlans\.filter/);
+  assert.match(editor, /cleanupOrphanKtpBtn/);
+  assert.match(editor, /API\.deleteCustomContent\(plan\.id,courseId\)/);
+  assert.match(editor, /Лекции и другие материалы останутся без изменений/);
+});

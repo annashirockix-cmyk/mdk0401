@@ -580,7 +580,7 @@ test("obsolete Mastercam topics mc-t11 and mc-t12 are removed without disturbing
  const html = read("index.html");
  const sw = read("service-worker.js");
  assert.ok(html.includes("data-mastercam.js?v=3"));
- assert.ok(sw.includes("portal-cache-v523"));
+ assert.ok(sw.includes("portal-cache-v524"));
 });
 
 
@@ -599,4 +599,20 @@ test("protected course video deletion reports the real failure without exposing 
  const remove = server.slice(deleteStart, deleteEnd);
  assert.match(remove, /Причина: " \+ reason/);
  assert.match(remove, /Запись материала сохранена; удаление лекции остановлено/);
+});
+
+
+test("lecture editor accepts direct photo and presentation uploads alongside chunked video", () => {
+  const editor = read("course-admin.js");
+  const server = read("Code.gs");
+  assert.match(editor, /\.pptx/);
+  assert.match(editor, /\.jpg/);
+  assert.match(editor, /image\/webp/);
+  assert.match(editor, /startCourseVideoUpload/);
+  assert.match(editor, /до 150 МБ/);
+  assert.match(server, /application\/vnd\.openxmlformats-officedocument\.presentationml\.presentation/);
+  assert.match(server, /image\/jpeg/);
+  assert.match(server, /image\/png/);
+  assert.match(server, /image\/webp/);
+  assert.match(server, /Содержимое файла не похоже на PPTX/);
 });
