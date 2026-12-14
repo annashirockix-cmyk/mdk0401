@@ -627,5 +627,5 @@ test("KTP orphan cleanup previews exact rows before deleting only orphan plan re
  assert.ok(render.includes("Показать список записей"));
  assert.ok(render.includes('id="cleanupOrphanKtpBtn"'));
  assert.ok(render.includes("window.API.deleteCustomContent(plan.id,courseId)"));
- assert.ok(render.includes("Лекции, файлы, тесты и остальные материалы не затрагиваются"));
+ assert.ok(render.includes("лекции, файлы, тесты и остальные материалы не затрагиваются"));
 });
