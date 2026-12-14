@@ -38,8 +38,15 @@ test("music library provides search, favorites, playlist controls and a native p
   assert.match(ui, /window\.API\.deleteMusicPlaylist/);
   assert.match(ui, /window\.API\.getMusicLibrary/);
   assert.match(social, /if\(window\.renderMusicLibraryPage\)return window\.renderMusicLibraryPage\(\)/);
-  assert.match(html, /music-library\.js\?v=1/);
+  assert.match(html, /music-library\.js\?v=2/);
   assert.match(worker, /portal-cache-v\d+/);
   assert.match(worker, /\.\/music-library\.js/);
 });
 
+
+
+test("music library keeps the shared social navigation visible above search and playlists", () => {
+  assert.match(ui, /window\.renderSocialHubNav\?window\.renderSocialHubNav\(\):''/);
+  assert.match(ui, /Музыкальная библиотека/);
+  assert.match(html, /music-library\.js\?v=2/);
+});
