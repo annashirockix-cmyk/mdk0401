@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createRequire } from "node:module";
-const fs = require("node:fs");
 const portalShell = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
-if (!/workbooks\\.js(?:\\?v=\\d+)?/.test(portalShell)) {
+if (!/workbooks\.js(?:\?v=\d+)?/.test(portalShell)) {
   console.log("Workbook print audit skipped: workbook UI is intentionally disconnected from the portal shell.");
   process.exit(0);
 }
