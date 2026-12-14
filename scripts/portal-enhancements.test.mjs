@@ -2042,7 +2042,7 @@ test("group chats support private voice-message recording and validated audio at
   assert.match(chat, /getUserMedia\(\{audio:true\}\)/);
   assert.match(chat, /60000/);
   assert.match(chat, /data-audio-attachment/);
-  assert.ok(html.includes("group-chats.js?v=13"));
+  assert.ok(html.includes("group-chats.js?v=14"));
 });
 
 
