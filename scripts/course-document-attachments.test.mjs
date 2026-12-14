@@ -27,11 +27,11 @@ test("course documents are uploaded only by an editor and stored in a private Dr
   assert.match(source, /%PDF-/);
   assert.match(source, /PK/);
   assert.match(source, /allowedExtensions\.indexOf\(namedExtension\.toLowerCase\(\)\) < 0/);
-  assert.match(source, /application\/vnd\\.openxmlformats-officedocument\\.presentationml\\.presentation/);
-  assert.match(source, /application\/vnd\\.ms-powerpoint/);
-  assert.match(source, /image\\/jpeg/);
-  assert.match(source, /image\\/png/);
-  assert.match(source, /image\\/webp/);
+  assert.match(source, /application\/vnd\.openxmlformats-officedocument\.presentationml\.presentation/);
+  assert.match(source, /application\/vnd\.ms-powerpoint/);
+  assert.match(source, /image\/jpeg/);
+  assert.match(source, /image\/png/);
+  assert.match(source, /image\/webp/);
 });
 
 test("document retrieval is bound to the exact course-content record, access switch and cloud provider", () => {
