@@ -33,29 +33,7 @@
       }
     });
 
-    var oldAction = hero.querySelector("#activeCourseWorkbook");
-    if (oldAction) oldAction.remove();
-
-    var courseId = String((window.state && window.state.activeCourseId) || "");
-    if (courseId && window.MDK_DATA && window.MDK_DATA[courseId] && typeof window.openWorkbook === "function") {
-      var action = document.createElement("div");
-      action.id = "activeCourseWorkbook";
-      action.style.cssText = "margin-top:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap";
-      var button = document.createElement("button");
-      button.type = "button";
-      button.className = "btn ghost";
-      button.textContent = "📘 Рабочая тетрадь по выбранному предмету";
-      button.style.cssText = "padding:9px 14px;font-size:13px";
-      button.addEventListener("click", function () {
-        window.openWorkbook(courseId);
-      });
-      var hint = document.createElement("span");
-      hint.textContent = "PDF или HTML";
-      hint.style.cssText = "font-size:12px;opacity:.75";
-      action.appendChild(button);
-      action.appendChild(hint);
-      hero.appendChild(action);
-    }
+  
   }
 
   var original = window.renderHomePage;
