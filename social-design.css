@@ -16,9 +16,9 @@
 .sc-hub-nav{border-color:var(--border);border-radius:var(--social-radius-md);box-shadow:0 3px 14px rgba(20,16,34,.045)}
 .sc-hub-nav a{min-height:40px;border-radius:11px;transition:background .16s ease,color .16s ease,transform .16s ease}
 .sc-hub-nav a:hover{transform:translateY(-1px)}
-.sc-hub-nav a[aria-current=page]{background:var(--social-accent);color:#fff}
-.sc-card{border-radius:var(--social-radius-lg);padding:18px;box-shadow:var(--social-shadow);transition:border-color .18s ease,box-shadow .18s ease}
-.sc-card:hover{border-color:color-mix(in srgb,var(--social-accent) 32%,var(--border))}
+#app .sc-hub-nav a[aria-current=page]{background:var(--social-accent);color:#fff}
+#app .sc-wrap .sc-card{border-radius:var(--social-radius-lg);padding:18px;box-shadow:var(--social-shadow);transition:border-color .18s ease,box-shadow .18s ease}
+#app .sc-wrap .sc-card:hover{border-color:color-mix(in srgb,var(--social-accent) 32%,var(--border))}
 .sc-wrap .btn.primary,
 .sc-wrap button[type=submit]{background:var(--social-accent);color:#fff}
 .sc-wrap .btn:disabled,
@@ -37,7 +37,7 @@
 .sc-post-actions{padding-top:12px;border-top:1px solid var(--border)}
 .sc-reaction{border-radius:999px!important;transition:transform .16s ease,background .16s ease,border-color .16s ease}
 .sc-reaction:hover{transform:translateY(-1px)}
-.sc-reaction[aria-pressed=true]{background:var(--social-accent-soft)!important;border-color:var(--social-accent)!important}
+#app .sc-wrap .sc-reaction[aria-pressed=true]{background:var(--social-accent-soft)!important;border-color:var(--social-accent)!important}
 .sc-compose input,.sc-compose textarea{border-radius:12px}
 .sc-empty{border:1px dashed var(--border);border-radius:var(--social-radius-md);background:var(--card-soft);line-height:1.55}
 .sc-loading{display:grid;gap:10px}
