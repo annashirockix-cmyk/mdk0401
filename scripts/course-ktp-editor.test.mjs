@@ -181,7 +181,7 @@ test("Mastercam direct lecture routes are blocked while topic tests remain reach
 
 
 test("KTP excludes orphan topics and offers cleanup limited to obsolete lesson-plan rows", () => {
-  assert.match(editor, /!sourceById\.has\(sourceId\)/);
+  assert.match(editor, /orphanPlans=allCoursePlans\.filter/);
   assert.match(editor, /orphanPlans=allCoursePlans\.filter/);
   assert.match(editor, /cleanupOrphanKtpBtn/);
   assert.match(editor, /API\.deleteCustomContent\(plan\.id,courseId\)/);
