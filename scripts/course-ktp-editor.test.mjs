@@ -173,6 +173,6 @@ test("Mastercam direct lecture routes are blocked while topic tests remain reach
   assert.ok(routeStart >= 0 && routeEnd > routeStart);
   const route = app.slice(routeStart, routeEnd);
   assert.match(route, /String\(parts\[1\]\) === "MCAM" && topicView !== "test"/);
-  assert.match(route, /window\.renderHomePage\(\)/);
+  assert.match(route, /location\.hash = "#\/feed"/);
   assert.match(route, /window\.renderTopicPage\(parts\[1\], parts\[2\], topicView\)/);
 });
