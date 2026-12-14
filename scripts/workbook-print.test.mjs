@@ -48,8 +48,8 @@ test("generated workbooks print SPRUT-TP self-study labels", () => {
  assert.match(workbooks, /\.lv-flow\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
  assert.match(workbooks, /overflow-wrap:break-word;word-break:normal/);
  assert.match(workbooks, /\.lecture-visual-atlas\{margin:18px 0/);
- assert.match(html, /workbooks\.js\?v=[0-9]+/);
- assert.match(html, /workbook-editorial\.js\?v=9/);
+ assert.doesNotMatch(html, /workbooks\.js\?v=[0-9]+/);
+ assert.doesNotMatch(html, /workbook-editorial\.js\?v=9/);
  assert.match(html, /style\.css\?v=[0-9]+/);
  assert.match(sw, /portal-cache-v[0-9]+/);
  const editorialProfiles = read("workbook-editorial.js");

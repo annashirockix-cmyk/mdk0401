@@ -193,9 +193,8 @@ test("SPRUT-TP topic assessments and reference tables are specific to each topic
 
 test("workbook figures are selected by relevant topics and all referenced files exist", () => {
   const workbook = read("workbooks.js");
-  const html = read("index.html");
-  assert.match(html, /workbooks\.js\?v=[0-9]+/);
-  assert.match(html, /workbook-editorial\.js\?v=9/);
+  // Workbook renderer is intentionally disconnected from the portal UI.
+  assert.doesNotMatch(read("index.html"), /(?:workbooks|workbook-editorial)\.js\?v=/);
   assert.match(workbook, /editorial&&Array\.isArray\(editorial\.images\)/);
   assert.match(workbook, /function diagram\(/);
   for (const courseBranch of [/String\(courseId\)==="MET"/, /String\(courseId\)==="OT"/, /String\(courseId\)==="04\.01"/, /\["02\.01","02\.02","MCAM"\]/]) assert.match(workbook, courseBranch);
@@ -425,13 +424,16 @@ test("lecture atlas uses topic-matched photos and diagrams instead of generic re
   }
   const atlasImageSources = Object.values(sandbox.window.MDK_DATA).flatMap(course => course.sections || []).flatMap(section => section.topics || []).flatMap(topic => topic.lectures || []).flatMap(lecture => [...String(lecture.content || "").matchAll(/<section class="lecture-visual-atlas">([\s\S]*?)<\/section>/g)].flatMap(block => [...block[1].matchAll(/<img[^>]+src="([^"]+)"/g)].map(match => match[1])));
   assert.equal(new Set(atlasImageSources).size, atlasImageSources.length, "the same photo must not be repeated across lecture visual supplements");
-  for (const id of ["07.01", "04.01", "02.01", "02.02", "MCAM", "SPRUT_TP", "MAT", "MET", "OT"]) {
+  for (const id of ["07.01", "04.01", "02.01", "02.02", "SPRUT_TP", "MAT", "MET", "OT"]) {
     const course = sandbox.window.MDK_DATA[id];
     assert.ok(course && course.sections.length, "course missing: " + id);
     const lectures = course.sections.flatMap(section => section.topics || []).flatMap(topic => topic.lectures || []);
     assert.ok(lectures.length > 0, "no lectures in " + id);
     assert.ok(lectures.some(lecture => lecture.content && lecture.content.includes("lecture-visual-atlas")), "visual atlas missing in " + id);
   }
+  const mastercam = sandbox.window.MDK_DATA.MCAM;
+  assert.ok(mastercam, "Mastercam course data must remain available");
+  assert.equal(mastercam.sections.flatMap(section => section.topics || []).flatMap(topic => topic.lectures || []).length, 0, "Mastercam built-in lectures must remain cleared");
 });
 
 
@@ -719,13 +721,16 @@ test("lecture atlas uses topic-matched photos and diagrams instead of generic re
   }
   const atlasImageSources = Object.values(sandbox.window.MDK_DATA).flatMap(course => course.sections || []).flatMap(section => section.topics || []).flatMap(topic => topic.lectures || []).flatMap(lecture => [...String(lecture.content || "").matchAll(/<section class="lecture-visual-atlas">([\s\S]*?)<\/section>/g)].flatMap(block => [...block[1].matchAll(/<img[^>]+src="([^"]+)"/g)].map(match => match[1])));
   assert.equal(new Set(atlasImageSources).size, atlasImageSources.length, "the same photo must not be repeated across lecture visual supplements");
-  for (const id of ["07.01", "04.01", "02.01", "02.02", "MCAM", "SPRUT_TP", "MAT", "MET", "OT"]) {
+  for (const id of ["07.01", "04.01", "02.01", "02.02", "SPRUT_TP", "MAT", "MET", "OT"]) {
     const course = sandbox.window.MDK_DATA[id];
     assert.ok(course && course.sections.length, "course missing: " + id);
     const lectures = course.sections.flatMap(section => section.topics || []).flatMap(topic => topic.lectures || []);
     assert.ok(lectures.length > 0, "no lectures in " + id);
     assert.ok(lectures.some(lecture => lecture.content && lecture.content.includes("lecture-visual-atlas")), "visual atlas missing in " + id);
   }
+  const mastercam = sandbox.window.MDK_DATA.MCAM;
+  assert.ok(mastercam, "Mastercam course data must remain available");
+  assert.equal(mastercam.sections.flatMap(section => section.topics || []).flatMap(topic => topic.lectures || []).length, 0, "Mastercam built-in lectures must remain cleared");
 });
 
 test("SPRUT-TP theory and practical assignments are expanded with topic-specific material", () => {
@@ -1180,7 +1185,7 @@ test("workbooks include differentiated supplemental professional learning blocks
     assert.ok(workbooks.includes('id==="' + course + '"'), "missing supplemental track: " + course);
   }
   assert.match(workbooks, /supplementalHtml\+checkHtml/);
-  assert.match(html, /workbooks\.js\?v=[0-9]+/);
+  assert.doesNotMatch(html, /workbooks\.js\?v=/);
   assert.match(sw, /portal-cache-v[0-9]+/);
 });
 
@@ -1217,7 +1222,7 @@ test("workbook editorial coverage generates subject-specific cases for every pop
   assert.match(workbooks, /Состав и структура/);
   assert.match(workbooks, /basicProfiles/);
   assert.match(workbooks, /technicalProfiles/);
-  assert.match(html, /workbooks\.js\?v=[0-9]+/);
+  assert.doesNotMatch(html, /workbooks\.js\?v=/);
   assert.match(sw, /portal-cache-v[0-9]+/);
 });
 
@@ -1245,7 +1250,7 @@ test("workbooks use curated photo, table and chart packs instead of generic meme
   assert.doesNotMatch(workbooks, /meme-cat\.jpg/);
   assert.match(css, /\.wb-visual-table/);
   assert.match(css, /\.wb-visual-chart/);
-  assert.match(html, /workbooks\.js\?v=[0-9]+/);
+  assert.doesNotMatch(html, /workbooks\.js\?v=/);
   assert.match(html, /style\.css\?v=[0-9]+/);
   assert.match(sw, /portal-cache-v[0-9]+/);
 });
@@ -1269,7 +1274,7 @@ test("MDK 07.01 includes topic-matched, attributed real photos for lathe and mil
   assert.match(workbooks, /Glenn McKechnie · CC BY-SA 3\.0/);
   assert.match(workbooks, /Shixart1985 · CC BY 2\.0/);
   assert.match(workbooks, /cncWorkbookPhotos\[String\(topic\.id\)\]/);
-  assert.match(html, /workbooks\.js\?v=[0-9]+/);
+  assert.doesNotMatch(html, /workbooks\.js\?v=/);
   assert.match(sw, /portal-cache-v[0-9]+/);
 });
 
@@ -2081,3 +2086,16 @@ test("legacy private-message migration audit is admin-only, read-only and aggreg
   assert.doesNotMatch(server.slice(server.indexOf("function auditLegacyMessages_"), server.indexOf("function getMessageContacts_")), /appendRow|setValue|deleteRow|createNotification_/);
   assert.match(api, /auditLegacyMessages:function\(\)[\s\S]*fetchAPI\("auditLegacyMessages"/);
 });
+
+test("Mastercam course landing hides the emptied lecture structure while preserving assessments", () => {
+  const app = read("app.js");
+  const admin = read("course-admin.js");
+  const data = read("data-mastercam.js");
+  assert.match(app, /course && course\.sections && String\(mdkId\) !== "MCAM"/);
+  assert.match(app, /Лекционные разделы и темы Mastercam удалены/);
+  assert.match(data, /item\.lectures = \[\]/);
+  assert.match(admin, /customTopics=\(window\.customContent\.topics\|\|\[\]\)\.filter\(x=>String\(x\.mdkId\)==="MCAM"\)/);
+  assert.match(admin, /customTopics\.map\(x=>\(\{id:String\(x\.id\),kind:"topic"/);
+  assert.match(admin, /Тесты, экзамены, банк вопросов, оценки и результаты студентов останутся/);
+});
+

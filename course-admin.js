@@ -219,7 +219,7 @@
       '<label>Правильный ответ</label><select id="qCorrect" class="self-input"><option value="0">А</option><option value="1">Б</option><option value="2">В</option><option value="3">Г</option></select>'+
       '<button class="btn ghost" id="addQuestionBtn" style="margin-top:10px">Добавить вопрос в тест</button> <button class="btn ghost" id="cancelQuestionEditBtn" type="button">Отмена изменения вопроса</button></div>'+
       '<button class="btn" id="saveTestBtn">Создать тест</button> <button class="btn ghost" id="resetTestBtn" type="button">Новый тест</button> <button class="btn ghost" id="deleteTestBtn" type="button" disabled>Удалить выбранный тест</button> <button class="btn ghost" id="previewTestBtn" type="button">Просмотреть задания и ответы</button> <span id="testStatus" aria-live="polite"></span><div id="testPreview" style="margin-top:12px"></div></div>'+
-      '<div class="module" id="selectiveCleanupPanel"><h3>Выборочная очистка материалов</h3><p style="color:var(--muted)">Отметьте лишние дополнительные лекции, добавленные разделы/подтемы или изменения названий встроенных тем. Встроенные темы курса, тесты, экзамены, карточки и результаты студентов здесь не удаляются.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn ghost" id="cleanupRefreshBtn" type="button">Обновить список</button><button class="btn ghost" id="removeMastercamLecturesBtn" type="button" style="border-color:#b44;color:#e77">Удалить все лекции Mastercam</button><button class="btn ghost" id="cleanupSelectAllBtn" type="button">Выбрать всё в списке</button><button class="btn ghost" id="cleanupClearBtn" type="button">Снять выбор</button><button class="btn" id="cleanupDeleteBtn" type="button">Удалить отмеченное</button></div><div id="cleanupStatus" aria-live="polite"></div><div id="cleanupItems">Загрузка списка…</div></div>'+
+      '<div class="module" id="selectiveCleanupPanel"><h3>Выборочная очистка материалов</h3><p style="color:var(--muted)">Отметьте лишние дополнительные лекции, добавленные разделы/подтемы или изменения названий встроенных тем. Встроенные темы курса, тесты, экзамены, карточки и результаты студентов здесь не удаляются.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn ghost" id="cleanupRefreshBtn" type="button">Обновить список</button><button class="btn ghost" id="removeMastercamLecturesBtn" type="button" style="border-color:#b44;color:#e77">Очистить темы и лекции Mastercam</button><button class="btn ghost" id="cleanupSelectAllBtn" type="button">Выбрать всё в списке</button><button class="btn ghost" id="cleanupClearBtn" type="button">Снять выбор</button><button class="btn" id="cleanupDeleteBtn" type="button">Удалить отмеченное</button></div><div id="cleanupStatus" aria-live="polite"></div><div id="cleanupItems">Загрузка списка…</div></div>'+
       '<div class="module" id="visualExamBankEditor"><h3>4. Редактор основных экзаменов</h3><p style="color:var(--muted)">Редактируйте вопросы через форму, без ручного JSON. При сохранении сервер проверяет структуру и создаёт резервную копию предыдущего банка.</p><label>Банк вопросов</label><select id="examBankId" class="self-input"><option value="exam_primary">Основной экзамен · exam_primary</option><option value="exam_extra">Дополнительный экзамен · exam_extra</option><option value="mdk_extra">Дополнительный банк · mdk_extra</option></select><div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn ghost" id="loadExamBankBtn" type="button">Загрузить текущий банк</button><button class="btn" id="saveExamBankBtn" type="button">Сохранить банк с резервной копией</button><button class="btn ghost" id="addExamQuestionBtn" type="button">+ Новое задание</button></div><div id="examBankStatus" aria-live="polite"></div><section class="module" style="padding:12px;margin:10px 0" id="examFilesPanel"><h4>Файлы к экзамену</h4><p style="font-size:12px;color:var(--muted)">Прикрепите методические материалы и документы к выбранному экзаменационному банку. PDF, DOC, DOCX — до 3,5 МБ каждый.</p><label>Выбрать документ<input id="examFileInput" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label> <button class="btn ghost" id="uploadExamFileBtn" type="button">Загрузить файл</button><span id="examFileStatus" aria-live="polite"></span><div id="examFilesList" style="display:grid;gap:6px;margin-top:10px"></div></section><div id="examBankQuestionList" style="display:grid;gap:8px;margin:12px 0"></div><div class="module" id="examQuestionForm" style="padding:14px;margin-top:12px"><h4 id="examQuestionFormTitle">Новое задание</h4><label>Формулировка вопроса</label><textarea id="examQuestionText" class="self-input" rows="3" maxlength="5000" placeholder="Введите формулировку задания"></textarea><label style="display:block;margin-top:10px">Тип задания</label><select id="examQuestionType" class="self-input"><option value="mc">Один правильный ответ</option><option value="multi">Несколько правильных ответов</option><option value="true_false">Верно / неверно</option><option value="numeric">Числовой ответ</option><option value="short_text">Краткий текстовый ответ</option><option value="order">Последовательность</option><option value="matching">Соответствие</option></select><label id="examQuestionOptionsLabel" style="display:block;margin-top:10px">Варианты ответа — каждый с новой строки</label><textarea id="examQuestionOptions" class="self-input" rows="4" placeholder="Вариант А&#10;Вариант Б&#10;Вариант В&#10;Вариант Г"></textarea><label id="examQuestionCorrectLabel" style="display:block;margin-top:10px">Номер правильного варианта (с 1)</label><input id="examQuestionCorrect" class="self-input" type="text" placeholder="Например: 2"><label id="examQuestionExtraLabel" style="display:block;margin-top:10px">Дополнительные данные</label><textarea id="examQuestionExtra" class="self-input" rows="4" placeholder="Для последовательности — по одному элементу на строку; для соответствия — левая часть | правая часть"></textarea><label id="examQuestionToleranceLabel" style="display:block;margin-top:10px">Допустимая погрешность</label><input id="examQuestionTolerance" class="self-input" type="number" min="0" step="any" value="0.01"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="saveExamQuestionBtn" type="button">Добавить задание</button><button class="btn ghost" id="cancelExamQuestionBtn" type="button">Очистить форму</button><button class="btn ghost" id="previewExamQuestionBtn" type="button">Предпросмотр для студента</button></div><div id="examQuestionPreview" style="margin-top:12px"></div></div></div>'+
       '<div class="module"><h3>5. Сохранённые материалы темы</h3><p style="color:var(--muted)">Список обновляется после сохранения. Выберите тему выше, чтобы увидеть её лекции и тесты.</p><div id="savedMaterials">Загрузка материалов…</div></div>';
     // Keep the course structure and KTP as separate work panels.
@@ -852,19 +852,19 @@
         try{
           if(window.loadGlobalCustomContent)await new Promise(resolve=>window.loadGlobalCustomContent(resolve));
           const lectures=(window.customContent.lectures||[]).filter(x=>String(x.mdkId)==="MCAM");
-          const topicOverrides=(window.customContent.topics||[]).filter(x=>String(x.mdkId)==="MCAM"&&!!x.sourceTopicId);
-          const total=lectures.length+topicOverrides.length;
+          const customTopics=(window.customContent.topics||[]).filter(x=>String(x.mdkId)==="MCAM");
+          const total=lectures.length+customTopics.length;
           if(!total){
-            status.textContent="Дополнительных лекций и переименований Mastercam не найдено. Встроенные лекции уже отключены.";
+            status.textContent="Дополнительных лекций и пользовательских тем Mastercam не найдено. Встроенные лекции уже отключены, разделы скрыты из учебного содержания.";
             return;
           }
-          if(!confirm("Удалить все "+lectures.length+" дополнительных/изменённых лекций Mastercam и "+topicOverrides.length+" дублирующих переименований тем? Связанные файлы и записи КТП лекций будут удалены. Тесты, экзамены, банк вопросов, оценки и результаты студентов останутся. МДК 07.01 и другие дисциплины не затрагиваются. Операция необратима.")){
+          if(!confirm("Удалить все "+lectures.length+" дополнительных/изменённых лекций Mastercam и "+customTopics.length+" пользовательских тем/подтем? Связанные файлы и записи КТП также будут удалены. Тесты, экзамены, банк вопросов, оценки и результаты студентов останутся. МДК 07.01 и другие дисциплины не затрагиваются. Операция необратима.")){
             status.textContent="Удаление отменено.";
             return;
           }
           let done=0,plansDeleted=0,errors=[];
           const targets=lectures.map(x=>({id:String(x.id),kind:"lecture",title:x.title||x.id}))
-            .concat(topicOverrides.map(x=>({id:String(x.id),kind:"topic",title:x.title||x.id})));
+            .concat(customTopics.map(x=>({id:String(x.id),kind:"topic",title:x.title||x.id})));
           for(let i=0;i<targets.length;i++){
             const item=targets[i];
             try{
@@ -881,13 +881,11 @@
                 }
               }
               if(lastError)throw lastError;
-              if(item.kind==="lecture"){
-                const linked=(window.customContent.lessonPlans||[]).filter(p=>String(p.mdkId)==="MCAM"&&String(p.lectureId||"")===item.id);
-                for(const plan of linked){
-                  const pr=await window.API.deleteCustomContent(plan.id,"MCAM");
-                  if(!pr||!pr.success)throw new Error("Не удалена связанная запись КТП "+plan.id);
-                  plansDeleted++;
-                }
+              const linked=(window.customContent.lessonPlans||[]).filter(p=>String(p.mdkId)==="MCAM"&&(String(p.lectureId||"")===item.id||String(p.topicId||"")===item.id||String(p.sourceTopicId||"")===item.id));
+              for(const plan of linked){
+                const pr=await window.API.deleteCustomContent(plan.id,"MCAM");
+                if(!pr||!pr.success)throw new Error("Не удалена связанная запись КТП "+plan.id);
+                plansDeleted++;
               }
               done++;
             }catch(error){errors.push(item.title+": "+String(error&&error.message||error));}

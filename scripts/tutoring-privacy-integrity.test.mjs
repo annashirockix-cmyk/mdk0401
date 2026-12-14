@@ -23,7 +23,7 @@ test("tutoring links are private per teacher and removed from the shared drawer 
   assert.ok(!app.includes("menuTutoring"));
   assert.ok(!/editorTutoringPanel|renderTutoringPage|tutorUrl|saveTutorLink/.test(controls));
   assert.ok(!html.includes('href="#/tutoring"'));
-  assert.ok(html.includes("tutoring.js?v=4"));
+  assert.ok(!html.includes("tutoring.js?v=4"), "the standalone tutoring page is intentionally not loaded from the shared portal shell");
   assert.match(worker, /portal-cache-v\d+/);
   assert.ok(worker.includes("./tutoring.js"));
   for (const phrase of ["tutoringHomeCard", "Кому показывать ссылку", "Только выбранной группе", "Только одному студенту", 'rel="noopener noreferrer"']) {
