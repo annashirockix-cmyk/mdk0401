@@ -4,7 +4,7 @@
   function number(value){var n=Number(value);return Number.isFinite(n)?n:NaN;}
   function round(value,digits){var p=Math.pow(10,digits||2);return Math.round(value*p)/p;}
   window.calculateMachining = function(input){
-    var mode=String(input.mode||"turn"),vc=number(input.vc),diameter=number(input.diameter),feed=number(input.feed),teeth=number(input.teeth||1),length=number(input.length),allowance=number(input.allowance||0),passes=number(input.passes||1),quantity=number(input.quantity||1),depth=number(input.depth||0),width=number(input.width||0);
+    var mode=String(input.mode||"turn"),vc=number(input.vc),diameter=number(input.diameter),feed=number(input.feed),teeth=number(input.teeth==null||input.teeth===""?1:input.teeth),length=number(input.length),allowance=number(input.allowance==null||input.allowance===""?0:input.allowance),passes=number(input.passes==null||input.passes===""?1:input.passes),quantity=number(input.quantity==null||input.quantity===""?1:input.quantity),depth=number(input.depth==null||input.depth===""?0:input.depth),width=number(input.width==null||input.width===""?0:input.width);
     var errors=[];
     if(["turn","mill","drill"].indexOf(mode)<0)errors.push("Выберите поддерживаемую операцию.");
     if(!(vc>0&&vc<=1000))errors.push("Скорость резания Vc должна быть больше 0 и не более 1000 м/мин.");
