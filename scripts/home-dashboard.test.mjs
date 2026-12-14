@@ -77,3 +77,11 @@ test("social feed accepts text only and has no media upload controls", () => {
   assert.match(feed, /createSocialPost\(body\)/);
 });
 
+
+
+test("teacher-added Mastercam lectures remain directly viewable", () => {
+  const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(app, /customMcamTopic/);
+  assert.match(app, /customMcamLecture/);
+  assert.match(app, /String\(item\.mdkId \|\| item\.courseId\) === "MCAM"/);
+});
