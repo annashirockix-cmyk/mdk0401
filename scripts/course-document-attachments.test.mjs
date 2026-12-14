@@ -26,7 +26,7 @@ test("course documents are uploaded only by an editor and stored in a private Dr
   assert.ok(source.includes("application/zip"));
   assert.match(source, /%PDF-/);
   assert.match(source, /PK/);
-  assert.match(source, /namedExtension\.toLowerCase\(\) !== extension/);
+  assert.match(source, /allowedExtensions\.indexOf\(namedExtension\.toLowerCase\(\)\) < 0/);\n  assert.match(source, /application\\/vnd\\.openxmlformats-officedocument\\.presentationml\\.presentation/);\n  assert.match(source, /application\\/vnd\\.ms-powerpoint/);\n  assert.match(source, /image\\/jpeg/);\n  assert.match(source, /image\\/png/);\n  assert.match(source, /image\\/webp/);
 });
 
 test("document retrieval is bound to the exact course-content record, access switch and cloud provider", () => {
