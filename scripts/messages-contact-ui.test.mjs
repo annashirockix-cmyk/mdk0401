@@ -10,7 +10,7 @@ test("personal message contacts render initials and accessible identity", () => 
   assert.match(messages, /function contactInitials\(value\)/);
   assert.match(messages, /class="messages-contact-avatar"/);
   assert.match(messages, /aria-label=/);
-  assert.match(messages, /esc\\(c\\.name\\)/);
+  assert.match(messages, /esc\(c\.name\)/);
   assert.match(messages, /Непрочитанных сообщений/);
 });
 
