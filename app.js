@@ -80,6 +80,7 @@ window.updateMenuVisibility = function() {
     var museumLink=document.querySelector('.drawer-item[href="#/museum"]'); if(museumLink) museumLink.style.display=(window.state.student||isTeacher)?"flex":"none";
     var editorLink=document.getElementById('menuCourseEditor'); if(editorLink)editorLink.style.display=isTeacher?'flex':'none';
     var flashcardEditorLink=document.getElementById('menuFlashcardEditor'); if(flashcardEditorLink)flashcardEditorLink.style.display=isTeacher?'flex':'none';
+    var screenStudioLink=document.getElementById("menuScreenStudio"); if(screenStudioLink)screenStudioLink.style.display=isTeacher?"flex":"none";
     var activeEnglish=['EN','ENB','ENT'].indexOf(String(window.state.activeCourseId||""))>=0;
     var hasEnglishAccess=activeEnglish||!!(window.canAccessCourse&&['EN','ENB','ENT'].some(function(id){return window.canAccessCourse(id);}));
     var englishLinks=document.querySelectorAll('.english-drawer-item');
@@ -2040,6 +2041,7 @@ window.router = function() {
     if (page === "materials-lab" && window.renderMaterialsLab) { window.renderMaterialsLab(); return; }
     if (page === "machining-lab" && window.renderMachiningLab) { window.renderMachiningLab(); return; }
     if (page === "normalization-lab" && window.renderNormalizationLab) { window.renderNormalizationLab(); return; }
+    if (page === "screen-studio" && window.renderScreenStudioPage) { window.renderScreenStudioPage(); return; }
     if (page === "metrology-trainer" && window.renderMetrologyLabPlus) { window.renderMetrologyLabPlus(); return; }
     if (page === "certificate") { window.renderCertificatePage(); return; }
     if (page === "profile") { window.renderProfilePage(hash); return; }

@@ -64,7 +64,7 @@ test("laboratory hub and router expose a separate normalization lab route", () =
   assert.match(hub, /#\/normalization-lab/);
   assert.match(app, /page === "normalization-lab" && window\.renderNormalizationLab/);
   assert.match(html, /normalization-lab\.js\?v=1/);
-  assert.match(worker, /portal-cache-v514/);
+  assert.match(worker, /portal-cache-v\d+/);
   assert.match(worker, /\.\/normalization-lab\.js/);
 });
 

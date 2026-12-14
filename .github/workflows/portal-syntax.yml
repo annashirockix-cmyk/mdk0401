@@ -97,6 +97,8 @@ jobs:
         run: node --check webinars.js && node --test scripts/webinars.test.mjs
       - name: Check machining and normalization laboratories
         run: node --check machining-simulator.js && node --check normalization-lab.js && node --check app.js && node --check laboratory.js && node --test scripts/laboratory-calculations.test.mjs
+      - name: Check screen recording and protected lecture upload
+        run: node --check screen-recorder.js && node --check app.js && node --check < Code.gs && node --test scripts/screen-recorder.test.mjs
       - name: Check teacher cloud storage connections
         run: node --check teacher-storage.js && node --test scripts/teacher-cloud-storage.test.mjs
       - name: Check protected course document attachments
