@@ -570,3 +570,15 @@ test("admin bulk lecture cleanup panels are absent from the course editor", () =
  assert.equal(editor.includes('id="bulkDeleteMastercamPanel"'),false);
  assert.equal(editor.includes('id="bulkDeleteOtherDisciplinesPanel"'),false);
 });
+
+test("obsolete Mastercam topics mc-t11 and mc-t12 are removed without disturbing adjacent course topics", () => {
+ const data = read("data-mastercam.js");
+ assert.ok(!data.includes('"mc-t11"'));
+ assert.ok(!data.includes('"mc-t12"'));
+ assert.ok(data.includes('"mc-t13"'));
+ assert.ok(data.includes('"mc-t21"'));
+ const html = read("index.html");
+ const sw = read("service-worker.js");
+ assert.ok(html.includes("data-mastercam.js?v=2"));
+ assert.ok(sw.includes("portal-cache-v520"));
+});
