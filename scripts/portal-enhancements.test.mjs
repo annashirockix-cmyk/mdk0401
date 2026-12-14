@@ -2111,6 +2111,6 @@ test("social sections render immediately on direct page load, including the feed
   assert.match(social, /function renderCurrentSocialRoute\(\)/);
   assert.match(social, /window\.addEventListener\("hashchange",renderCurrentSocialRoute\)/);
   assert.match(social, /else renderCurrentSocialRoute\(\);/);
-  assert.ok(html.includes("social-community.js?v=6"));
+  assert.ok(html.includes("social-community.js?v=7"));
   for (const route of ["feed", "music", "moments", "my-texts"]) assert.ok(social.includes('route==="' + route + '"'));
 });
