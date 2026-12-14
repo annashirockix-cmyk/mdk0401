@@ -37,5 +37,5 @@ test("search and refresh controls remain responsive on narrow screens", () => {
 });
 
 test("personal messages share the social hub navigation", () => {
-  assert.match(messages, /window\.renderSocialHubNav\?window\.renderSocialHubNav\(\)/);
+  assert.match(source, /window\.renderSocialHubNav\?window\.renderSocialHubNav\(\)/);
 });
