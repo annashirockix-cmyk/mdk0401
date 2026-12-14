@@ -2005,7 +2005,7 @@ test("Apps Script API uses a CORS-independent iframe bridge for all requests", (
   assert.match(transport, /addField\("portalBridge", "1"\)/);
   assert.match(transport, /addField\(transport\.field, transport\.value\)/);
   assert.match(api, /field: "payload", value: json/);
-  assert.match(transport, /isBridgeFrameSource\(event\.source, iframe\.contentWindow\)/);
+  assert.match(transport, /isTrustedBridgeOrigin\(event\.origin\)/);
   assert.match(transport, /message\.channel !== "mdk-portal-api"/);
   assert.doesNotMatch(transport, /\bfetch\s*\(/);
   assert.match(server, /function doPost\(e\)[\s\S]*?portalBridge/);
