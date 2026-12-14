@@ -12,7 +12,7 @@ const css = read("group-chats.css");
 test("group chats have a dedicated route, navigation entry and loaded assets", () => {
   assert.match(app, /page === "group-chats"[\s\S]{0,150}renderGroupChatsPage/);
   assert.match(html, /href="#\/group-chats"/);
-  assert.ok(html.includes("group-chats.js?v=11"));
+  assert.ok(html.includes("group-chats.js?v=12"));
   assert.ok(html.includes("group-chats.css?v=6"));
 });
 
