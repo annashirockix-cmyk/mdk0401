@@ -600,3 +600,19 @@ test("protected course video deletion reports the real failure without exposing 
  assert.match(remove, /Причина: " \+ reason/);
  assert.match(remove, /Запись материала сохранена; удаление лекции остановлено/);
 });
+
+
+test("lecture editor accepts direct photo and presentation uploads alongside chunked video", () => {
+  const editor = read("course-admin.js");
+  const server = read("Code.gs");
+  assert.match(editor, /\.pptx/);
+  assert.match(editor, /\.jpg/);
+  assert.match(editor, /image\/webp/);
+  assert.match(editor, /startCourseVideoUpload/);
+  assert.match(editor, /до 150 МБ/);
+  assert.match(server, /application\/vnd\.openxmlformats-officedocument\.presentationml\.presentation/);
+  assert.match(server, /image\/jpeg/);
+  assert.match(server, /image\/png/);
+  assert.match(server, /image\/webp/);
+  assert.match(server, /Содержимое файла не похоже на PPTX/);
+});
