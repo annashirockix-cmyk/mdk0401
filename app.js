@@ -2009,7 +2009,7 @@ window.router = function() {
     
     if (page === "topic" && parts.length >= 3) {
         var topicView = String(parts[3] || "lectures");
-        if (String(parts[1]) === "MCAM" && topicView !== "test") { window.renderHomePage(); if (window.showToast) window.showToast("Лекционные темы Mastercam удалены из учебного содержания.", "info"); return; }
+        if (String(parts[1]) === "MCAM" && topicView !== "test") { location.hash = "#/feed"; return; }
         if (window.canAccessCourse && !window.canAccessCourse(parts[1])) { window.renderHomePage(); return; }
         window.renderTopicPage(parts[1], parts[2], topicView); return;
     }
