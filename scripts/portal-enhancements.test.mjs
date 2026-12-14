@@ -2130,3 +2130,15 @@ test("social feed cards expose scoped responsive styling without adding unsuppor
   assert.ok(sw.includes("portal-cache-v528"));
   assert.doesNotMatch(social, /data-repost|data-post-media/);
 });
+
+
+test("notification center has scoped unread, status and keyboard-focus styling", () => {
+  const styles = read("social-design.css");
+  const app = read("app.js");
+  const html = read("index.html");
+  assert.match(styles, /#notificationPopover \.notification-item\.is-unread/);
+  assert.match(styles, /#notificationSyncStatus\[data-state=error\]/);
+  assert.match(styles, /#notificationPopover .*:focus-visible/);
+  assert.match(app, /window\.refreshNotificationCenter=function/);
+  assert.ok(html.includes('id="notificationPopover"'));
+});
