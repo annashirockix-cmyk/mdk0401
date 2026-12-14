@@ -1,7 +1,7 @@
 "use strict";
 (function(){
   function esc(value){return String(value==null?"":value).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
-  function staff(){var s=window.state||{},u=s.staff||null,role=String(u&&u.role||"").toLowerCase();return !!u&&(role==="teacher"||role==="admin"||!!s.admin);}
+  function staff(){var s=window.state||{},u=s.staff||null,role=String(u&&u.role||"").toLowerCase();return !!u&&(role==="teacher"||role==="admin"||role.indexOf("админ")>=0||role.indexOf("преподав")>=0||!!s.admin);}
   function formatTime(seconds){var s=Math.max(0,Math.floor(seconds||0));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");}
   window.renderScreenStudioPage=async function(){
     if(!staff()){location.hash="#/";return;}
