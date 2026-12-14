@@ -25,3 +25,17 @@ test("group chat list and message thread are integrated into the same social nav
   assert.match(group, /Создать групповой чат/);
 });
 
+
+test("social feed and personal messages expose retry controls after load failures", () => {
+ const feed = read("social-community.js");
+ const messages = read("messages.js");
+ const html = read("index.html");
+ assert.match(feed, /data-retry-feed/);
+ assert.match(feed, /role="alert"/);
+ assert.match(messages, /data-retry-contacts/);
+ assert.match(messages, /data-retry-thread/);
+ assert.match(messages, /role="alert"/);
+ assert.ok(html.includes("social-community.js?v=8"));
+ assert.ok(html.includes("messages.js?v=6"));
+ assert.ok(read("social-design.css").includes(".sc-error"));
+});
