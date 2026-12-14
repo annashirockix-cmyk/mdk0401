@@ -11,34 +11,28 @@ test("Apps Script bridge posts directly to the portal top-level window", () => {
   assert.ok(!gas.includes("window.parent.postMessage("));
 });
 
-test("client accepts the request iframe and nested HtmlService frames only", () => {
-  const start = api.indexOf("function isBridgeFrameSource(source, frameWindow) {");
-  const end = api.indexOf("\n}\n\nfunction fetchAPI", start);
-  assert.ok(start >= 0 && end > start, "nested-frame source validator must exist");
+test("client accepts the actual portal window used by Apps Script window.top.postMessage", () => {
+  const start = api.indexOf("function isPortalBridgeSource(source) {");
+  const end = api.indexOf("\n}", start);
+  assert.ok(start >= 0 && end > start, "portal-window source validator must exist");
   const source = api.slice(start, end + 2);
-  const sandbox = {};
-  vm.runInNewContext(source + ";this.check=isBridgeFrameSource;", sandbox);
+  const portalWindow = {};
+  const sandbox = { window: portalWindow };
+  vm.runInNewContext(source + ";this.check=isPortalBridgeSource;", sandbox);
 
-  const unrelated = { frames: [] };
-  const nested = { frames: [] };
-  const wrapper = { frames: [nested] };
-  const requestFrame = { frames: [wrapper] };
-
-  assert.equal(sandbox.check(requestFrame, requestFrame), true);
-  assert.equal(sandbox.check(wrapper, requestFrame), true);
-  assert.equal(sandbox.check(nested, requestFrame), true);
-  assert.equal(sandbox.check(unrelated, requestFrame), false);
-  assert.equal(sandbox.check(null, requestFrame), false);
+  assert.equal(sandbox.check(portalWindow), true);
+  assert.equal(sandbox.check({}), false);
+  assert.equal(sandbox.check(null), false);
+  assert.equal(sandbox.check(undefined), false);
 });
 
 test("every accepted bridge message is still bound to the exact request nonce", () => {
-  assert.ok(api.includes("isBridgeFrameSource(event.source, iframe.contentWindow)"));
+  assert.ok(api.includes("isPortalBridgeSource(event.source)"));
   assert.ok(api.includes('message.channel !== "mdk-portal-api"'));
   assert.ok(api.includes("if (message.nonce !== nonce) {"));
   assert.ok(api.includes("bridgeDiagnostics.nonceRejected++"));
   assert.ok(api.includes('addField("portalNonce", nonce)'));
 });
-
 
 test("iframe timeout reports bridge message, source and nonce diagnostics", () => {
   assert.ok(api.includes("bridgeDiagnostics = {messages: 0, sourceRejected: 0, nonceRejected: 0, lastOrigin: \"\"}"));
