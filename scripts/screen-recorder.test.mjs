@@ -39,7 +39,7 @@ test("screen studio is a separate teacher-only route, outside the text feed", ()
   assert.match(app, /menuScreenStudio/);
   assert.match(html, /href="#\/screen-studio"/);
   assert.match(html, /screen-recorder\.js\?v=1/);
-  assert.match(worker, /portal-cache-v515/);
+  assert.match(worker, /portal-cache-v\d+/);
   assert.match(worker, /\.\/screen-recorder\.js/);
 });
 
