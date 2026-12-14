@@ -138,6 +138,9 @@ window.renderUserChip = function() {
         if (avEl) avEl.textContent = "👤";
     }
     var xpEl = document.getElementById("xpCount"); if (xpEl) xpEl.textContent = `🌟 ${window.state.xp} XP`;
+    if (course && String(mdkId) === "MCAM") {
+        app.innerHTML += '<p class="module" style="padding:18px;margin-top:18px;">Лекционные разделы и темы Mastercam удалены из учебного содержания. Контрольные материалы и результаты обучения сохранены.</p>';
+    }
     window.applyGlobalEffects();
     window.updateMenuVisibility();
     if (window.refreshNotificationCenter) window.refreshNotificationCenter();
@@ -1699,7 +1702,7 @@ window.renderHomePage = function() {
 
     app.innerHTML = `<section class="hero" style="text-align: left; padding: 40px;"><span class="brand-badge" style="margin-bottom: 10px; display: inline-block;">${course ? course.shortName : "Портал"}</span><h1 style="font-size: 2.2rem; margin-bottom: 10px;">${title}</h1><p style="font-size: 1.1rem; color: var(--text-soft);">${module}</p>${paletteHtml}</section>`;
     
-    if (course && course.sections) {
+    if (course && course.sections && String(mdkId) !== "MCAM") {
         var contentHtml = '<div class="steps-title" style="font-size:20px; font-weight:bold; margin:20px 0 10px;">Учебный план</div>';
         var escapePlan = window.escapeHtml || function(value){return String(value==null?"":value).replace(/[&<>"']/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];});};
         var linkedTopicIds = {};
