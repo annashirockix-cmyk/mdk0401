@@ -9,3 +9,31 @@
 .messages-contact:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .messages-contact[aria-current="true"] .messages-contact-avatar{background:var(--accent);color:#fff}
 @media(max-width:700px){.messages-contact{min-height:62px;padding:9px}.messages-contact-avatar{width:36px;height:36px;flex-basis:36px}}
+
+
+/* Conversation polish: clearer hierarchy, calmer bubbles and a more usable composer. */
+.messages-thread,
+.messages-sidebar{border-radius:16px}
+.messages-thread{padding:clamp(12px,2vw,18px)}
+.messages-stream{scroll-behavior:smooth;overscroll-behavior:contain;scrollbar-gutter:stable}
+.messages-bubble{position:relative;line-height:1.5;box-shadow:0 2px 8px rgba(15,23,42,.045);transition:border-color .16s ease,transform .16s ease}
+.messages-bubble.mine{border-bottom-right-radius:5px}
+.messages-bubble:not(.mine){border-bottom-left-radius:5px}
+.messages-bubble:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.messages-meta{display:flex;justify-content:flex-end;align-items:center;gap:5px;line-height:1.35;opacity:.88}
+.messages-compose{gap:10px}
+.messages-compose textarea{min-height:54px;max-height:180px;padding:12px 14px;border:1px solid var(--border);border-radius:13px;background:var(--surface);color:var(--text);font:inherit;line-height:1.45;box-sizing:border-box}
+.messages-compose textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-color:var(--accent)}
+.messages-compose button[type="submit"]{min-height:46px;padding-inline:18px;white-space:nowrap}
+.messages-compose button:disabled{opacity:.55;cursor:not-allowed}
+.messages-empty{border:1px dashed var(--border);border-radius:14px;background:var(--surface);line-height:1.5}
+.messages-thread-heading{padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:10px}
+@media(max-width:700px){
+ .messages-thread{padding:10px}
+ .messages-stream{padding:10px;min-height:240px}
+ .messages-bubble{max-width:min(94%,620px);padding:10px 12px}
+ .messages-compose{gap:8px}
+ .messages-compose textarea{width:100%;min-height:64px}
+ .messages-compose button[type="submit"]{width:100%;min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){.messages-stream{scroll-behavior:auto}.messages-bubble{transition:none}}
