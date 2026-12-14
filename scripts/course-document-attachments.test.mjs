@@ -109,11 +109,11 @@ test("deleting a lecture cascades to every linked attachment and unfinished vide
   assert.match(source, /coursevideo:/);
   assert.match(source, /cloudfile:/);
   assert.match(source, /COURSE_VIDEO_UPLOAD_/);
-  assert.match(source, /session\.lectureId \|\| ""\) !== id/);
+  assert.match(source, /belongsToDeletedLecture/);
   assert.match(source, /trashCourseVideoFolder_\(folder\)/);
   assert.ok(source.indexOf("trashCourseVideoFolder_(folder)") < source.indexOf("sheet.deleteRow"),
     "stored video data must be removed before its sheet record");
-  assert.match(source, /deletedAttachments: rowsToDelete\.length - 1/);
+  assert.match(source, /deletedAttachments: rowsToDelete\.filter/);
 });
 
 test("student lecture video uses authenticated chunk retrieval and a local object URL", () => {
