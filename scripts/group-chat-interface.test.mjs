@@ -79,3 +79,12 @@ test("group chat interface supports searching and clearing search results", () =
   assert.match(page, /id="gcSearchClear"/);
   assert.match(css, /\.gc-search-bar/);
 });
+
+
+test("group chat list can be filtered by conversation title, course, type and latest message preview", () => {
+  assert.match(page, /id="gcListSearch"/);
+  assert.match(page, /Поиск по чатам и каналам/);
+  assert.match(page, /toLocaleLowerCase\("ru-RU"\)/);
+  assert.match(page, /c\.lastMessagePreview/);
+  assert.match(page, /По вашему запросу чаты не найдены/);
+});
