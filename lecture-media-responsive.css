@@ -1,0 +1,57 @@
+/* Responsive media inside lesson sheets. Keep pasted embeds within the reading column. */
+#app .lec-content,
+#app .lecture-rich-editor {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+#app .lec-content iframe,
+#app .lec-content video,
+#app .lecture-rich-editor iframe,
+#app .lecture-rich-editor video {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  aspect-ratio: 16 / 9;
+  height: auto !important;
+  min-height: clamp(190px, 30vw, 260px);
+  max-height:  min(68vw, 560px);
+  margin: 14px auto;
+  border: 0;
+  border-radius: 12px;
+  background: #000;
+  box-sizing: border-box;
+}
+#app .lec-content img,
+#app .lecture-rich-editor img {
+  max-width: 100% !important;
+  height: auto;
+  object-fit: contain;
+}
+#app .lec-content table,
+#app .lecture-rich-editor table {
+  max-width: 100%;
+  border-collapse: collapse;
+}
+#app .lec-content pre,
+#app .lecture-rich-editor pre {
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#app .lec-content *,
+#app .lecture-rich-editor * {
+  box-sizing: border-box;
+}
+@media (max-width: 600px) {
+  #app .lec-content iframe,
+  #app .lec-content video,
+  #app .lecture-rich-editor iframe,
+  #app .lecture-rich-editor video {
+    min-height: 190px;
+    max-height: 56.25vw;
+    border-radius: 9px;
+  }
+}
