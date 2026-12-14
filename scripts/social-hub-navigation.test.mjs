@@ -7,18 +7,18 @@ const social = read("social-community.js");
 const group = read("group-chats.js");
 
 test("social pages share a VK and Telegram-style top navigation with active route state", () => {
-  assert.match(social, /window\.renderSocialHubNav=renderSocialHubNav/);
+  assert.match(social, /window\\.renderSocialHubNav=renderSocialHubNav/);
   assert.match(social, /aria-label="Навигация по социальной части"/);
   for (const route of ["feed", "group-chats", "messages", "music", "moments", "my-texts"]) {
     assert.ok(social.includes('["' + route + '"'), "missing social destination " + route);
   }
   assert.match(social, /aria-current="page"/);
   assert.match(social, /overflow-x:auto/);
-  assert.match(social, /renderSocialHubNav\(\)/);
+  assert.match(social, /renderSocialHubNav\\(\\)/);
 });
 
 test("group chat list and message thread are integrated into the same social navigation", () => {
-  assert.match(group, /window\.renderSocialHubNav\?window\.renderSocialHubNav\(\)/);
+  assert.match(group, /window\\.renderSocialHubNav\\?window\\.renderSocialHubNav\\(\\)/);
   assert.match(group, /messages-sidebar/);
   assert.match(group, /messages-thread/);
   assert.match(group, /Создать канал/);
@@ -36,6 +36,6 @@ test("social feed and personal messages expose retry controls after load failure
  assert.match(messages, /data-retry-thread/);
  assert.match(messages, /role="alert"/);
  assert.ok(html.includes("social-community.js?v=8"));
- assert.ok(html.includes("messages.js?v=6"));
+ assert.ok(html.includes("messages.js?v=7"));
  assert.ok(read("social-design.css").includes(".sc-error"));
 });
