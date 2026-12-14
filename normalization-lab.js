@@ -3,7 +3,7 @@
   function num(v){var n=Number(v);return Number.isFinite(n)?n:NaN;}
   function r(v,d){var p=Math.pow(10,d||2);return Math.round(v*p)/p;}
   window.calculateNormalization=function(input){
-    var steps=Array.isArray(input.steps)?input.steps:[],prep=num(input.prep||0),batch=num(input.batch||1),servicePct=num(input.servicePct||0),restPct=num(input.restPct||0),coefficient=num(input.coefficient||1),main=0,aux=0,errors=[];
+    var steps=Array.isArray(input.steps)?input.steps:[],prep=num(input.prep==null||input.prep===""?0:input.prep),batch=num(input.batch==null||input.batch===""?1:input.batch),servicePct=num(input.servicePct==null||input.servicePct===""?0:input.servicePct),restPct=num(input.restPct==null||input.restPct===""?0:input.restPct),coefficient=num(input.coefficient==null||input.coefficient===""?1:input.coefficient),main=0,aux=0,errors=[];
     if(!steps.length)errors.push("Добавьте хотя бы один элемент операции.");
     steps.forEach(function(step,i){var m=num(step.main||0),a=num(step.aux||0);if(!(m>=0&&a>=0))errors.push("В строке "+(i+1)+" время должно быть неотрицательным.");main+=m;aux+=a;});
     if(!(prep>=0))errors.push("Подготовительно-заключительное время не может быть отрицательным.");
