@@ -35,3 +35,7 @@ test("search and refresh controls remain responsive on narrow screens", () => {
   assert.match(styles, /\.messages-search/);
   assert.match(styles, /@media\(max-width:700px\)/);
 });
+
+test("personal messages share the social hub navigation", () => {
+  assert.match(messages, /window\.renderSocialHubNav\?window\.renderSocialHubNav\(\)/);
+});
