@@ -90,6 +90,7 @@ test("teacher-added Mastercam lectures remain directly viewable", () => {
 
 test("saved Mastercam lectures are listed on the course page and can open without a built-in topic", () => {
   const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(app, /Дополнительные темы и лекции Mastercam/);
   assert.match(app, /mcamLectureRows/);
   assert.match(app, /href="#\/topic\/MCAM\//);
