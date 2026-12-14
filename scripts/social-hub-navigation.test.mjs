@@ -35,6 +35,8 @@ test("social feed and personal messages expose retry controls after load failure
  assert.match(messages, /data-retry-contacts/);
  assert.match(messages, /data-retry-thread/);
  assert.match(messages, /role="alert"/);
+ assert.match(messages, /function setStatus\\(s\\)\\{var node=\\$\\("messagesStatus"\\);if\\(node\\)node\\.textContent/);
+ assert.match(group, /function status\\(t\\)\\{var node=\\$\\("gcStatus"\\);if\\(node\\)node\\.textContent/);
  assert.ok(html.includes("social-community.js?v=8"));
  assert.ok(html.includes("messages.js?v=7"));
  assert.ok(read("social-design.css").includes(".sc-error"));
