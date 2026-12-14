@@ -587,7 +587,7 @@ test("obsolete Mastercam topics mc-t11 and mc-t12 are removed without disturbing
 test("protected course video deletion reports the real failure without exposing Drive IDs", () => {
  const server = read("Code.gs");
  const start = server.indexOf("function trashCourseVideoFolder_(folder)");
- const end = server.indexOf("\\nfunction ", start);
+ const end = server.indexOf("\nfunction ", start);
  assert.ok(start >= 0 && end > start);
  const helper = server.slice(start, end);
  assert.match(helper, /catch \(e\)/);
@@ -595,7 +595,7 @@ test("protected course video deletion reports the real failure without exposing 
  assert.match(helper, /replace\(\/[A-Za-z0-9_-]\{20,\}\/g, "\\[скрыто\\]"\)/);
  assert.doesNotMatch(helper, /catch \(e\) \{\s*\}/);
  const deleteStart = server.indexOf("function deleteCustomContent_(data)");
- const deleteEnd = server.indexOf("\\n/* ---------- Administrator", deleteStart);
+ const deleteEnd = server.indexOf("\nfunction ", deleteStart + 10);
  const remove = server.slice(deleteStart, deleteEnd);
  assert.match(remove, /Причина: " \+ reason/);
  assert.match(remove, /Запись материала сохранена; удаление лекции остановлено/);
