@@ -2042,7 +2042,7 @@ test("group chats support private voice-message recording and validated audio at
   assert.match(chat, /getUserMedia\(\{audio:true\}\)/);
   assert.match(chat, /60000/);
   assert.match(chat, /data-audio-attachment/);
-  assert.ok(html.includes("group-chats.js?v=10"));
+  assert.ok(html.includes("group-chats.js?v=11"));
 });
 
 
@@ -2089,15 +2089,28 @@ test("legacy private-message migration audit is admin-only, read-only and aggreg
   assert.match(api, /auditLegacyMessages:function\(\)[\s\S]*fetchAPI\("auditLegacyMessages"/);
 });
 
-test("Mastercam course landing hides the emptied lecture structure while preserving assessments", () => {
+test("Mastercam course landing shows saved additional lectures while preserving assessments", () => {
   const app = read("app.js");
   const admin = read("course-admin.js");
   const data = read("data-mastercam.js");
-  assert.match(app, /course && course\.sections && String\(mdkId\) !== "MCAM"/);
-  assert.match(app, /if \(course && course\.sections && String\(mdkId\) !== "MCAM"\)/);
+  assert.match(app, /String\(mdkId\) === "MCAM"/);
+  assert.match(app, /Дополнительные темы и лекции Mastercam/);
+  assert.match(app, /mcamLectureRows/);
+  assert.match(app, /if \(!topic && customTopicLectures\.length\)/);
   assert.match(data, /item\.lectures = \[\]/);
   assert.match(admin, /customTopics=\(window\.customContent\.topics\|\|\[\]\)\.filter\(x=>String\(x\.mdkId\)==="MCAM"\)/);
   assert.match(admin, /customTopics\.map\(x=>\(\{id:String\(x\.id\),kind:"topic"/);
   assert.match(admin, /Тесты, экзамены, банк вопросов, оценки и результаты студентов останутся/);
 });
 
+
+
+test("social sections render immediately on direct page load, including the feed route", () => {
+  const social = read("social-community.js");
+  const html = read("index.html");
+  assert.match(social, /function renderCurrentSocialRoute\(\)/);
+  assert.match(social, /window\.addEventListener\("hashchange",renderCurrentSocialRoute\)/);
+  assert.match(social, /else renderCurrentSocialRoute\(\);/);
+  assert.ok(html.includes("social-community.js?v=6"));
+  for (const route of ["feed", "music", "moments", "my-texts"]) assert.ok(social.includes('route==="' + route + '"'));
+});
