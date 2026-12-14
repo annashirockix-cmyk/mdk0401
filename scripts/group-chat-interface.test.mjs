@@ -94,6 +94,6 @@ test("group chat list can show only conversations with unread messages", () => {
   assert.match(page, /id="gcListFilter"/);
   assert.match(page, /value="unread">С непрочитанными/);
   assert.match(page, /mode==="unread"&&!(Number(c\.unreadCount)>0)/);
-  assert.match(page, /gcListFilter").addEventListener\("change",renderList\)/);
+  assert.match(page, /\$\("gcListFilter"\)\.addEventListener\("change",renderList\)/);
   assert.match(css, /\.gc-list-filter/);
 });
