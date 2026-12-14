@@ -156,3 +156,12 @@ test("legacy study plans are hidden for every non-exception discipline in studen
   assert.match(studentBranch, /subtopics: children\.map/);
   assert.match(editorBranch, /for\(let attempt=0;attempt<4&&!saved;attempt\+\+\)/);
 });
+
+test("Mastercam empty-course cleanup does not leak into the global user-chip renderer", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const start = app.indexOf("window.renderUserChip = function");
+  const end = app.indexOf("/* Global notification center */", start);
+  assert.ok(start >= 0 && end > start);
+  const userChip = app.slice(start, end);
+  assert.doesNotMatch(userChip, /\bcourse\b|\bmdkId\b|app\.innerHTML/);
+});

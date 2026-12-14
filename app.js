@@ -138,9 +138,6 @@ window.renderUserChip = function() {
         if (avEl) avEl.textContent = "👤";
     }
     var xpEl = document.getElementById("xpCount"); if (xpEl) xpEl.textContent = `🌟 ${window.state.xp} XP`;
-    if (course && String(mdkId) === "MCAM") {
-        app.innerHTML += '<p class="module" style="padding:18px;margin-top:18px;">Лекционные разделы и темы Mastercam удалены из учебного содержания. Контрольные материалы и результаты обучения сохранены.</p>';
-    }
     window.applyGlobalEffects();
     window.updateMenuVisibility();
     if (window.refreshNotificationCenter) window.refreshNotificationCenter();

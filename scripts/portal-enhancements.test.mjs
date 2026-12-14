@@ -2092,7 +2092,7 @@ test("Mastercam course landing hides the emptied lecture structure while preserv
   const admin = read("course-admin.js");
   const data = read("data-mastercam.js");
   assert.match(app, /course && course\.sections && String\(mdkId\) !== "MCAM"/);
-  assert.match(app, /Лекционные разделы и темы Mastercam удалены/);
+  assert.match(app, /if \(course && course\.sections && String\(mdkId\) !== "MCAM"\)/);
   assert.match(data, /item\.lectures = \[\]/);
   assert.match(admin, /customTopics=\(window\.customContent\.topics\|\|\[\]\)\.filter\(x=>String\(x\.mdkId\)==="MCAM"\)/);
   assert.match(admin, /customTopics\.map\(x=>\(\{id:String\(x\.id\),kind:"topic"/);
