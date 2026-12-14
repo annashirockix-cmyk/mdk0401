@@ -98,3 +98,140 @@
 .sc-error button{flex:0 0 auto;min-height:38px}
 .sc-error button:focus-visible{outline:3px solid var(--social-accent);outline-offset:3px}
 @media(max-width:520px){.sc-error{align-items:stretch}.sc-error button{width:100%}}
+
+
+/* Feed cards: clearer reading order without changing the text-only API. */
+#app .sc-wrap .sc-post-card{
+  padding:clamp(16px,2.4vw,22px);
+  border-radius:20px;
+  background:var(--card);
+  box-shadow:0 5px 20px rgba(20,16,34,.055);
+}
+#app .sc-wrap .sc-post-card .sc-author-row{
+  padding-bottom:13px;
+  border-bottom:1px solid var(--border);
+}
+#app .sc-wrap .sc-post-card .sc-author-avatar{
+  width:46px;
+  height:46px;
+  flex-basis:46px;
+  border:1px solid color-mix(in srgb,var(--social-accent) 18%,var(--border));
+  border-radius:16px;
+}
+#app .sc-wrap .sc-post-card .sc-post-body{
+  margin:16px 0;
+  color:var(--text);
+  font-size:15px;
+  line-height:1.7;
+  overflow-wrap:anywhere;
+}
+#app .sc-wrap .sc-post-card .sc-post-actions{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:12px 0 2px;
+  border-top:1px solid var(--border);
+}
+#app .sc-wrap .sc-post-card .sc-reaction{
+  min-height:36px;
+  padding:6px 12px;
+  border:1px solid var(--border);
+  background:var(--card-soft);
+}
+#app .sc-wrap .sc-post-card .sc-reaction:focus-visible,
+#app .sc-wrap .sc-post-card [data-delete-post]:focus-visible,
+#app .sc-wrap .sc-post-card .sc-compose button:focus-visible{
+  outline:3px solid var(--social-accent);
+  outline-offset:2px;
+}
+#app .sc-wrap .sc-post-card .sc-comments{
+  margin-top:14px;
+  padding:13px 0 0;
+  border-top:0;
+  background:var(--card-soft);
+  border-radius:14px;
+}
+#app .sc-wrap .sc-post-card .sc-comment{
+  padding:10px 13px;
+  border-bottom:1px solid var(--border);
+}
+#app .sc-wrap .sc-post-card .sc-comment:last-of-type{border-bottom:0}
+#app .sc-wrap .sc-post-card .sc-comment b{font-size:13px}
+#app .sc-wrap .sc-post-card .sc-comment .sc-post-body{
+  margin:5px 0;
+  font-size:14px;
+  line-height:1.55;
+}
+#app .sc-wrap .sc-post-card .sc-compose{
+  padding:12px;
+  margin:0;
+  align-items:center;
+}
+#app .sc-wrap .sc-post-card .sc-compose input{
+  min-height:40px;
+  border-radius:12px;
+}
+#app .sc-wrap .sc-post-card .sc-compose button{min-height:40px}
+@media(max-width:520px){
+  #app .sc-wrap .sc-post-card{padding:14px;border-radius:16px}
+  #app .sc-wrap .sc-post-card .sc-post-actions{gap:6px}
+  #app .sc-wrap .sc-post-card .sc-reaction{padding:6px 9px}
+}
+
+
+/* Notification center: readable states and controls across themes and screens. */
+#notificationPopover{
+  border-radius:18px;
+  box-shadow:0 16px 46px rgba(18,16,30,.18);
+}
+#notificationPopover .notification-popover-head{
+  padding:13px 15px;
+  background:var(--card);
+}
+#notificationPopover .notification-popover-head>b{font-size:15px}
+#notificationPopover .notification-filters select{
+  min-height:38px;
+  color:var(--text);
+}
+#notificationPopover .notification-filters button,
+#notificationPopover .notification-popover-head button{
+  min-height:36px;
+}
+#notificationPopover .notification-filters :focus-visible,
+#notificationPopover .notification-popover-head button:focus-visible,
+#notificationPopover .notification-item-actions button:focus-visible,
+#notificationPopover .notification-pref-row input:focus-visible{
+  outline:3px solid var(--social-accent);
+  outline-offset:2px;
+}
+#notificationPopover .notification-item{
+  padding:13px;
+  border-radius:13px;
+  transition:border-color .16s ease,background .16s ease;
+}
+#notificationPopover .notification-item.is-unread{
+  border-left:4px solid var(--social-accent);
+  background:var(--card);
+}
+#notificationPopover .notification-item.is-read{opacity:.82}
+#notificationPopover .notification-item-title{line-height:1.4}
+#notificationPopover .notification-course-label{
+  display:inline-flex;
+  margin-top:5px;
+  padding:3px 8px;
+  border-radius:999px;
+  background:var(--social-accent-soft);
+  color:var(--text);
+  font-size:11px;
+}
+#notificationPopover .notification-item p{line-height:1.55}
+#notificationPopover .notification-item-actions .btn{min-height:34px}
+#notificationPopover #notificationSyncStatus[data-state=error]{color:var(--danger,#c94d5b)}
+#notificationPopover #notificationSyncStatus[data-state=ok]{color:var(--success,#27845a)}
+@media(max-width:620px){
+  #notificationPopover{border-radius:16px}
+  #notificationPopover .notification-item{padding:11px}
+}
+@media(prefers-reduced-motion:reduce){
+  #notificationPopover .notification-item{transition:none}
+}

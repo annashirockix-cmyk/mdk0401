@@ -2111,6 +2111,34 @@ test("social sections render immediately on direct page load, including the feed
   assert.match(social, /function renderCurrentSocialRoute\(\)/);
   assert.match(social, /window\.addEventListener\("hashchange",renderCurrentSocialRoute\)/);
   assert.match(social, /else renderCurrentSocialRoute\(\);/);
-  assert.ok(html.includes("social-community.js?v=8"));
+  assert.ok(html.includes("social-community.js?v=9"));
   for (const route of ["feed", "music", "moments", "my-texts"]) assert.ok(social.includes('route==="' + route + '"'));
+});
+
+
+test("social feed cards expose scoped responsive styling without adding unsupported media or repost controls", () => {
+  const social = read("social-community.js");
+  const styles = read("social-design.css");
+  const html = read("index.html");
+  const sw = read("service-worker.js");
+  assert.match(social, /class="sc-card sc-post-card" data-post=/);
+  assert.match(social, /class="sc-actions sc-post-actions"/);
+  assert.match(styles, /\.sc-post-card/);
+  assert.match(styles, /\.sc-post-actions/);
+  assert.match(styles, /@media\(max-width:520px\)/);
+  assert.ok(html.includes("social-community.js?v=9"));
+  assert.ok(sw.includes("portal-cache-v528"));
+  assert.doesNotMatch(social, /data-repost|data-post-media/);
+});
+
+
+test("notification center has scoped unread, status and keyboard-focus styling", () => {
+  const styles = read("social-design.css");
+  const app = read("app.js");
+  const html = read("index.html");
+  assert.match(styles, /#notificationPopover \.notification-item\.is-unread/);
+  assert.match(styles, /#notificationSyncStatus\[data-state=error\]/);
+  assert.match(styles, /#notificationPopover .*:focus-visible/);
+  assert.match(app, /window\.refreshNotificationCenter=function/);
+  assert.ok(html.includes('id="notificationPopover"'));
 });
