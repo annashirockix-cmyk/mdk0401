@@ -20,17 +20,18 @@ function clearStoredSessionToken() {
 // HtmlService can wrap its response in a nested sandbox frame. Accept only the
 // request iframe itself or one of its descendants; the per-request nonce below
 // still binds every accepted message to this exact request.
-function isBridgeFrameSource(source, frameWindow) {
-  if (!source || !frameWindow) return false;
-  if (source === frameWindow) return true;
+function isTrustedBridgeOrigin(origin) {
+  // Apps Script may deliver HtmlService through a nested googleusercontent.com
+  // frame. The response nonce binds the message to this exact request.
+  if (typeof origin !== "string" || origin.indexOf("https://") !== 0) return false;
   try {
-    var frames = frameWindow.frames;
-    for (var i = 0; i < frames.length; i++) {
-      var child = frames[i];
-      if (source === child || isBridgeFrameSource(source, child)) return true;
-    }
-  } catch (e) {}
-  return false;
+    var hostname = new URL(origin).hostname.toLowerCase();
+    return hostname === "script.google.com" ||
+      hostname === "googleusercontent.com" ||
+      hostname.endsWith(".googleusercontent.com");
+  } catch (e) {
+    return false;
+  }
 }
 
 function encodeBase64Bytes(buffer) {
@@ -123,7 +124,7 @@ function fetchAPI(action, params, method, timeoutMs) {
         if (!message || message.channel !== "mdk-portal-api") return;
         bridgeDiagnostics.messages++;
         bridgeDiagnostics.lastOrigin = String(event.origin || "");
-        if (!isBridgeFrameSource(event.source, iframe.contentWindow)) {
+        if (!isTrustedBridgeOrigin(event.origin)) {
           bridgeDiagnostics.sourceRejected++;
           return;
         }
@@ -197,7 +198,7 @@ window.API = {
  saveResult:function(data){data=Object.assign({},data||{});if(!data.courseId&&window.state)data.courseId=window.state.activeCourseId||"";return fetchAPI("saveResult",data,"POST");},
  saveTeacherResult:function(data){return fetchAPI("saveTeacherResult",data||{},"POST");},
  saveManualGrade:function(data){return fetchAPI("saveManualGrade",data||{},"POST");},
- getCustomContent:function(){return fetchAPI("getCustomContent",{},"GET");},
+ getCustomContent:function(){return fetchAPI("getCustomContent",{},"GET",120000);},
  diagnoseCourseContent:function(contentId){return fetchAPI("diagnoseCourseContent",{contentId:contentId},"POST");},
  importEnglishTeacherMaterials:function(materials){return fetchAPI("importEnglishTeacherMaterials",{materials:materials||[]},"POST",120000);},
  getCustomContentAccess:function(courseId,id){return fetchAPI("getCustomContentAccess",{courseId:courseId,id:id},"GET");},
@@ -269,7 +270,7 @@ window.API = {
  joinWebinar:function(id){return fetchAPI("joinWebinar",{webinarId:id},"POST");},
  webinarAttendance:function(id,event){return fetchAPI("webinarAttendance",{webinarId:id,event:event},"POST");},
  saveCustomContent:function(data){return fetchAPI("saveCustomContent",data||{},"POST",120000);},
- deleteCustomContent:function(id,courseId){return fetchAPI("deleteCustomContent",{id:id,courseId:courseId||""},"POST");},
+ deleteCustomContent:function(id,courseId){return fetchAPI("deleteCustomContent",{id:id,courseId:courseId||""},"POST",120000);},
  setTeacherCourses:function(email,courses){return fetchAPI("setTeacherCourses",{email:email,courses:courses},"POST");},
 setUserRole:function(email,role){return fetchAPI("setUserRole",{email:email,role:role},"POST");},
  adminCreateUser:function(data){return fetchAPI("adminCreateUser",data||{},"POST");},
