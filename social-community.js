@@ -73,7 +73,7 @@
   stop.onclick=finish;$("momAgain").onclick=()=>{cleanupResult();status.textContent="Можно записать новый ролик.";};
   window.addEventListener("hashchange",function cleanup(){if(!/^#\/?moments(?:\/|$)/.test(location.hash)){stopCamera();if(timer)clearInterval(timer);if(recorder&&recorder.state!=="inactive")recorder.stop();window.removeEventListener("hashchange",cleanup);if(resultUrl)URL.revokeObjectURL(resultUrl);}});
  }
- function renderCurrentSocialRoute(){const route=(location.hash||"").replace(/^#\/?/,"").split(/[/?]/)[0];if(!route&&user()){if(location.hash!=="#/feed")location.hash="#/feed";return true;}if(route==="feed"){renderFeed();return true;}if(route==="moments"){renderMoments();return true;}if(route==="music"){renderMusic();return true;}if(route==="my-texts"){renderMyTexts();return true;}return false;}
+ function renderCurrentSocialRoute(){const route=(location.hash||"").replace(/^#\/?/,"").split(/[/?]/)[0];if(!route&&user()){if(location.hash!=="#/feed")location.hash="#/feed";return;}if(route==="feed"){renderFeed();return true;}if(route==="moments"){renderMoments();return true;}if(route==="music"){renderMusic();return true;}if(route==="my-texts"){renderMyTexts();return true;}return false;}
  const previousRouter=window.router;
  if(previousRouter)window.router=function(){if(renderCurrentSocialRoute())return;return previousRouter.apply(this,arguments);};
  window.renderMomentsPage=renderMoments;window.renderCommunityFeedPage=renderFeed;window.renderMusicPage=renderMusic;window.renderMyTextsPage=renderMyTexts;
