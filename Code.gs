@@ -64,8 +64,9 @@ const HEADERS = {
   SocialPosts: ["PostId", "AuthorEmail", "AuthorName", "Role", "Audience", "Body", "CreatedAt", "UpdatedAt", "Hidden", "Pinned"],
   SocialComments: ["CommentId", "PostId", "AuthorEmail", "AuthorName", "Body", "CreatedAt", "Hidden"],
   SocialReactions: ["PostId", "Email", "Reaction", "CreatedAt", "UpdatedAt"],
-  MusicTracks: ["TrackId", "Title", "Artist", "Genre", "SourceName", "SourceUrl", "AddedBy", "AddedAt", "Active"],
+  MusicTracks: ["TrackId", "Title", "Artist", "Genre", "SourceName", "SourceUrl", "AddedBy", "AddedAt", "Active", "AudioUrl"],
   MusicFavorites: ["Email", "TrackId", "CreatedAt"],
+  MusicPlaylists: ["PlaylistId", "OwnerEmail", "Title", "TrackIdsJson", "CreatedAt", "UpdatedAt"],
   SocialWorks: ["WorkId", "OwnerEmail", "Title", "WorkType", "Body", "Status", "CreatedAt", "UpdatedAt", "PublishedAt"],
   TeacherCloudBackups: ["BackupId", "OwnerEmail", "Provider", "FileRef", "FileName", "CreatedAt", "ItemCount", "CourseCount", "FormatVersion"]
 };
@@ -142,6 +143,9 @@ function handleRequest_(e, bridge) {
       case "getmusiclibrary": result = getMusicLibrary_(data); break;
       case "addmusictrack": result = addMusicTrack_(data); break;
       case "togglemusicfavorite": result = toggleMusicFavorite_(data); break;
+      case "createmusicplaylist": result = createMusicPlaylist_(data); break;
+      case "updatemusicplaylist": result = updateMusicPlaylist_(data); break;
+      case "deletemusicplaylist": result = deleteMusicPlaylist_(data); break;
       case "getmyworks": result = getMyWorks_(data); break;
       case "savemywork": result = saveMyWork_(data); break;
       case "deletemywork": result = deleteMyWork_(data); break;
@@ -4986,6 +4990,7 @@ function socialComments_(){return ensureSheet_("SocialComments");}
 function socialReactions_(){return ensureSheet_("SocialReactions");}
 function musicTracks_(){return ensureSheet_("MusicTracks");}
 function musicFavorites_(){return ensureSheet_("MusicFavorites");}
+function musicPlaylists_(){return ensureSheet_("MusicPlaylists");}
 function socialPostRow_(id){
   const sh=socialPosts_(),values=sh.getDataRange().getValues(),map=headerMap_(sh);
   for(let i=1;i<values.length;i++)if(String(values[i][map.PostId]||"")===String(id||""))return {sheet:sh,row:i+1,data:values[i],map:map};
@@ -5059,17 +5064,31 @@ function getMusicLibrary_(data){
   const user=auth_(data),sh=musicTracks_(),values=sh.getDataRange().getValues(),map=headerMap_(sh),fv=musicFavorites_().getDataRange().getValues(),fm=headerMap_(musicFavorites_()),favorites={};
   for(let i=1;i<fv.length;i++)if(email_(fv[i][fm.Email])===user.email)favorites[String(fv[i][fm.TrackId])]=true;
   const tracks=[];
-  for(let i=1;i<values.length;i++){const row=values[i];if(String(row[map.Active]||"")!=="true")continue;tracks.push({id:String(row[map.TrackId]||""),title:String(row[map.Title]||""),artist:String(row[map.Artist]||""),genre:String(row[map.Genre]||""),sourceName:String(row[map.SourceName]||""),sourceUrl:String(row[map.SourceUrl]||""),isFavorite:!!favorites[String(row[map.TrackId]||"")]});}
+  for(let i=1;i<values.length;i++){
+    const row=values[i];
+    if(String(row[map.Active]||"")!=="true")continue;
+    tracks.push({id:String(row[map.TrackId]||""),title:String(row[map.Title]||""),artist:String(row[map.Artist]||""),genre:String(row[map.Genre]||""),sourceName:String(row[map.SourceName]||""),sourceUrl:String(row[map.SourceUrl]||""),audioUrl:String(row[map.AudioUrl]||""),isFavorite:!!favorites[String(row[map.TrackId]||"")]});
+  }
   tracks.sort((a,b)=>a.title.localeCompare(b.title,"ru"));
-  return {success:true,tracks:tracks,canAdd:user.role==="admin"||user.role==="teacher"};
+  const psh=musicPlaylists_(),pv=psh.getDataRange().getValues(),pm=headerMap_(psh),playlists=[];
+  for(let i=1;i<pv.length;i++){
+    const row=pv[i];
+    if(email_(row[pm.OwnerEmail])!==user.email)continue;
+    let ids=[];try{ids=JSON.parse(String(row[pm.TrackIdsJson]||"[]"));}catch(e){ids=[];}
+    if(!Array.isArray(ids))ids=[];
+    playlists.push({id:String(row[pm.PlaylistId]||""),title:String(row[pm.Title]||""),trackIds:ids.map(String),createdAt:String(row[pm.CreatedAt]||""),updatedAt:String(row[pm.UpdatedAt]||"")});
+  }
+  playlists.sort((a,b)=>a.title.localeCompare(b.title,"ru"));
+  return {success:true,tracks:tracks,playlists:playlists,canAdd:user.role==="admin"||user.role==="teacher"};
 }
 function addMusicTrack_(data){
   const user=auth_(data);if(user.role!=="admin"&&user.role!=="teacher")throw new Error("Добавлять композиции могут преподаватели и администратор.");
-  const title=String(data.title||"").trim(),artist=String(data.artist||"").trim(),url=String(data.sourceUrl||"").trim();
+  const title=String(data.title||"").trim(),artist=String(data.artist||"").trim(),url=String(data.sourceUrl||"").trim(),audioUrl=String(data.audioUrl||"").trim();
   if(!title||!artist||!/^https:\/\/[a-z0-9.-]+(?::\d+)?(?:\/[^\s]*)?$/i.test(url))throw new Error("Укажите название, исполнителя и безопасную ссылку HTTPS.");
   if(title.length>120||artist.length>100)throw new Error("Название или имя исполнителя слишком длинное.");
+  if(audioUrl&&(!/^https:\/\/[a-z0-9.-]+(?::\d+)?(?:\/[^\s]*)?$/i.test(audioUrl)||!/\.(mp3|ogg|wav|m4a|aac|flac)(?:[?#].*)?$/i.test(audioUrl)))throw new Error("Прямая аудиоссылка должна вести по HTTPS на MP3, OGG, WAV, M4A, AAC или FLAC.");
   const sourceName=String(data.sourceName||"Внешний музыкальный сервис").trim().slice(0,60),genre=String(data.genre||"").trim().slice(0,50);
-  const id=Utilities.getUuid();musicTracks_().appendRow([id,title,artist,genre,sourceName,url,user.email,new Date().toISOString(),true]);
+  const id=Utilities.getUuid();musicTracks_().appendRow([id,title,artist,genre,sourceName,url,user.email,new Date().toISOString(),true,audioUrl]);
   return {success:true,id:id};
 }
 function toggleMusicFavorite_(data){
@@ -5078,6 +5097,63 @@ function toggleMusicFavorite_(data){
   const sh=musicFavorites_(),values=sh.getDataRange().getValues(),map=headerMap_(sh);
   for(let i=1;i<values.length;i++)if(email_(values[i][map.Email])===user.email&&String(values[i][map.TrackId])===id){sh.deleteRow(i+1);return {success:true,favorite:false};}
   sh.appendRow([user.email,id,new Date().toISOString()]);return {success:true,favorite:true};
+}
+function validateMusicPlaylistTrackIds_(raw){
+  if(!Array.isArray(raw))throw new Error("Список композиций плейлиста указан неверно.");
+  if(raw.length>100)throw new Error("В одном плейлисте может быть не более 100 композиций.");
+  const ids=[],seen={};
+  raw.forEach(function(value){
+    const id=String(value||"").trim();
+    if(!id||seen[id])return;
+    seen[id]=true;ids.push(id);
+  });
+  const sh=musicTracks_(),values=sh.getDataRange().getValues(),map=headerMap_(sh),active={};
+  for(let i=1;i<values.length;i++)if(String(values[i][map.Active]||"")==="true")active[String(values[i][map.TrackId]||"")]=true;
+  ids.forEach(function(id){if(!active[id])throw new Error("В плейлисте есть недоступная композиция. Обновите список.");});
+  return ids;
+}
+function musicPlaylistRow_(id,ownerEmail){
+  const sh=musicPlaylists_(),values=sh.getDataRange().getValues(),map=headerMap_(sh);
+  for(let i=1;i<values.length;i++){
+    if(String(values[i][map.PlaylistId]||"")===String(id||"")&&email_(values[i][map.OwnerEmail])===email_(ownerEmail)){
+      return {sheet:sh,row:i+1,data:values[i],map:map};
+    }
+  }
+  return null;
+}
+function createMusicPlaylist_(data){
+  const user=auth_(data),title=String(data.title||"").trim();
+  if(!title)throw new Error("Укажите название плейлиста.");
+  if(title.length>80)throw new Error("Название плейлиста не должно превышать 80 символов.");
+  const lock=LockService.getScriptLock();lock.waitLock(10000);
+  try{
+    const id=Utilities.getUuid(),now=new Date().toISOString();
+    musicPlaylists_().appendRow([id,user.email,title,"[]",now,now]);
+    return {success:true,playlist:{id:id,title:title,trackIds:[],createdAt:now,updatedAt:now}};
+  }finally{lock.releaseLock();}
+}
+function updateMusicPlaylist_(data){
+  const user=auth_(data),id=String(data.playlistId||""),title=String(data.title||"").trim();
+  if(!id)throw new Error("Не выбран плейлист.");
+  if(!title||title.length>80)throw new Error("Название плейлиста должно содержать от 1 до 80 символов.");
+  const ids=validateMusicPlaylistTrackIds_(data.trackIds||[]),lock=LockService.getScriptLock();lock.waitLock(10000);
+  try{
+    const item=musicPlaylistRow_(id,user.email);
+    if(!item)throw new Error("Плейлист не найден или недоступен.");
+    item.sheet.getRange(item.row,item.map.Title+1).setValue(title);
+    item.sheet.getRange(item.row,item.map.TrackIdsJson+1).setValue(JSON.stringify(ids));
+    item.sheet.getRange(item.row,item.map.UpdatedAt+1).setValue(new Date().toISOString());
+    return {success:true,playlist:{id:id,title:title,trackIds:ids}};
+  }finally{lock.releaseLock();}
+}
+function deleteMusicPlaylist_(data){
+  const user=auth_(data),id=String(data.playlistId||""),lock=LockService.getScriptLock();lock.waitLock(10000);
+  try{
+    const item=musicPlaylistRow_(id,user.email);
+    if(!item)throw new Error("Плейлист не найден или недоступен.");
+    item.sheet.deleteRow(item.row);
+    return {success:true};
+  }finally{lock.releaseLock();}
 }
 function readPortalSetting_(key){
   const sh=settings_(),values=sh.getDataRange().getValues(),map=headerMap_(sh);
