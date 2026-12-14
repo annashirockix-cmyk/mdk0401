@@ -881,15 +881,18 @@ window.renderTopicPage = function(courseId, topicId, activeTab) {
         });
     }
     if (!topic && window.customContent.topics) {
-        var ct = window.customContent.topics.find(t => t.id === topicId);
+        var ct = window.customContent.topics.find(function(t) { return String(t.id) === String(topicId) || String(t.sourceTopicId || "") === String(topicId); });
         if (ct) {
-            topic = { id: ct.id, code: ct.title.split(' ')[0], title: ct.title.split(' ').slice(1).join(' '), lectures: [{ code: "Лекция", title: ct.title, content: ct.content }], practicals: [], selfWork: [], test: [] };
+            topic = { id: topicId, code: ct.code || "", title: ct.title || "Тема курса", lectures: [], practicals: [], selfWork: [], test: [] };
         }
     }
     var customTopicTests = (window.customContent.tests || []).filter(function (t) { return String(t.mdkId || t.courseId) === String(courseId) && String(t.topicId) === String(topicId); });
     var customTopicLectures = (window.customContent.lectures || []).filter(function (lecture) {
         return String(lecture.mdkId || lecture.courseId) === String(courseId) && String(lecture.topicId) === String(topicId);
     });
+    if (!topic && customTopicLectures.length) {
+        topic = { id: topicId, code: "", title: "Дополнительные материалы Mastercam", lectures: [], practicals: [], selfWork: [], test: [] };
+    }
     function safeCustomLectureHtml(html) {
         var box = document.createElement("div");
         box.innerHTML = String(html || "");
@@ -2009,7 +2012,7 @@ window.router = function() {
     
     if (page === "topic" && parts.length >= 3) {
         var topicView = String(parts[3] || "lectures");
-        if (String(parts[1]) === "MCAM" && topicView !== "test") { var customMcamTopic = (window.customContent && window.customContent.topics || []).some(function (item) { return String(item.mdkId || item.courseId) === "MCAM" && String(item.id) === String(parts[2]); }); var customMcamLecture = (window.customContent && window.customContent.lectures || []).some(function (item) { return String(item.mdkId || item.courseId) === "MCAM" && String(item.topicId) === String(parts[2]); }); if (!customMcamTopic && !customMcamLecture) { location.hash = "#/feed"; return; } }
+        if (String(parts[1]) === "MCAM" && topicView !== "test") { var customMcamTopic = (window.customContent && window.customContent.topics || []).some(function (item) { return String(item.mdkId || item.courseId) === "MCAM" && (String(item.id) === String(parts[2]) || String(item.sourceTopicId || "") === String(parts[2])); }); var customMcamLecture = (window.customContent && window.customContent.lectures || []).some(function (item) { return String(item.mdkId || item.courseId) === "MCAM" && String(item.topicId) === String(parts[2]) && item.isBuiltInOverride !== true; }); if (!customMcamTopic && !customMcamLecture) { location.hash = "#/feed"; return; } }
         if (window.canAccessCourse && !window.canAccessCourse(parts[1])) { window.renderHomePage(); return; }
         window.renderTopicPage(parts[1], parts[2], topicView); return;
     }
