@@ -10,3 +10,5 @@
 .gc-voice-player{display:block;width:min(100%,360px);margin-top:8px}.gc-voice-label{font-size:13px;font-weight:600}.gc-compose-tools{align-items:center}.gc-compose-tools #gcRecordVoice{white-space:nowrap}.gc-pending-file{max-width:100%;}
 
 .gc-list-search-label{display:block;margin:10px 0 5px;color:var(--muted);font-size:12px}.gc-list-search{width:100%;margin-bottom:8px}
+
+.gc-list-filter-label{display:block;margin:4px 0;color:var(--muted);font-size:12px}.gc-list-filter{width:100%;margin-bottom:8px}
