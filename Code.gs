@@ -108,7 +108,7 @@ function doPost(e) {
   const body = String(postData.contents || "");
   const bodyFieldNames = body
     ? body.split("&").slice(0, 12).map(function (part) {
-        return decodeURIComponent(String(part).split("=")[0].replace(/\\+/g, " "));
+        return decodeURIComponent(String(part).split("=")[0].replace(/\+/g, " "));
       })
     : [];
   console.log("[Portal POST envelope] parameterKeys=" + Object.keys(params).sort().join(",") +
