@@ -38,8 +38,18 @@ test("screen studio is a separate teacher-only route, outside the text feed", ()
   assert.match(app, /page === "screen-studio" && window\.renderScreenStudioPage/);
   assert.match(app, /menuScreenStudio/);
   assert.match(html, /href="#\/screen-studio"/);
-  assert.match(html, /screen-recorder\.js\?v=1/);
+  assert.match(html, /screen-recorder\.js\?v=2/);
   assert.match(worker, /portal-cache-v\d+/);
   assert.match(worker, /\.\/screen-recorder\.js/);
 });
 
+
+
+test("screen studio releases capture devices when leaving the route and freezes elapsed time during pause", () => {
+  assert.match(recorder, /function cleanupStudio\(\)/);
+  assert.match(recorder, /activeRecorder\.onstop=null/);
+  assert.match(recorder, /window\.addEventListener\("hashchange",studioRouteCleanup\)/);
+  assert.match(recorder, /if\(timer\)\{clearInterval\(timer\);timer=null;\}/);
+  assert.match(recorder, /startTimer\(\);status\("Запись продолжается\."\)/);
+  assert.match(recorder, /if\(!preview\|\|!app\.contains\(preview\)\)return/);
+});
