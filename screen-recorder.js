@@ -109,11 +109,11 @@
     }
     $("screenStart").onclick=startRecording;$("screenPause").onclick=pause;$("screenResume").onclick=resume;$("screenStop").onclick=finishRecording;$("screenDownload").onclick=download;$("screenUpload").onclick=upload;
     $("screenCourse").onchange=populateTopics;$("screenTopic").onchange=populateLectures;$("screenLecture").onchange=updateUploadButton;
-    if(window.loadGlobalCustomContent){try{await window.loadGlobalCustomContent();}catch(e){}}
-    populateCourses();
     window._screenStudioCleanup=cleanupStudio;
     var studioRouteCleanup=function(){var current=String(location.hash||"").replace("#","").split("/").filter(Boolean)[0]||"";if(current!=="screen-studio"){cleanupStudio();window.removeEventListener("hashchange",studioRouteCleanup);if(window._screenStudioCleanup===cleanupStudio)window._screenStudioCleanup=null;}};
     window.addEventListener("hashchange",studioRouteCleanup);
     window.addEventListener("pagehide",cleanupStudio,{once:true});
+    if(window.loadGlobalCustomContent){try{await window.loadGlobalCustomContent();}catch(e){}}
+    populateCourses();
   };
 })();
