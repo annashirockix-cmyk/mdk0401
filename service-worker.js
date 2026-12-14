@@ -137,6 +137,7 @@ const STATIC_ASSETS = [
   './simulators.js',
   './materials-simulator.js',
   './machining-simulator.js',
+  './normalization-lab.js',
   './schedule.js',
   './shop.js',
   './admin.js',
