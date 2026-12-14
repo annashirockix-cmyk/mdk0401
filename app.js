@@ -1717,6 +1717,10 @@ window.renderHomePage = function() {
             var id = String(row.sourceTopicId || row.id || "");
             if (id && mcamTopicIds.indexOf(id) < 0) mcamTopicIds.push(id);
         });
+        // These built-in topics were retired. Keep their saved lecture records intact,
+        // but do not expose the legacy topic links in the additional-materials list.
+        var retiredMcamTopicIds = { "mc-t11": true, "mc-t12": true };
+        mcamTopicIds = mcamTopicIds.filter(function(id) { return !retiredMcamTopicIds[id]; });
         function findMcamSourceTopic(items, id) {
             var found = null;
             (items || []).some(function(item) {

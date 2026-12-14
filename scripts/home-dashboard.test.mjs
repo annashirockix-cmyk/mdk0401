@@ -96,5 +96,7 @@ test("saved Mastercam lectures are listed on the course page and can open withou
   assert.match(app, /href="#\/topic\/MCAM\//);
   assert.match(app, /if \(!topic && customTopicLectures\.length\)/);
   assert.match(app, /String\(t\.id\) === String\(topicId\) \|\| String\(t\.sourceTopicId \|\| ""\) === String\(topicId\)/);
-  assert.match(html, /app\.js\?v=94/);
+  assert.match(app, /retiredMcamTopicIds = \{ "mc-t11": true, "mc-t12": true \}/);
+  assert.match(app, /mcamTopicIds = mcamTopicIds\.filter\(function\(id\) \{ return !retiredMcamTopicIds\[id\]; \}\)/);
+  assert.match(html, /app\.js\?v=95/);
 });
