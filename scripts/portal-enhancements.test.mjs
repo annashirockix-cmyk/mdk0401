@@ -2111,7 +2111,7 @@ test("social sections render immediately on direct page load, including the feed
   assert.match(social, /function renderCurrentSocialRoute\(\)/);
   assert.match(social, /window\.addEventListener\("hashchange",renderCurrentSocialRoute\)/);
   assert.match(social, /else renderCurrentSocialRoute\(\);/);
-  assert.ok(html.includes("social-community.js?v=9"));
+  assert.ok(html.includes("social-community.js?v=10"));
   for (const route of ["feed", "music", "moments", "my-texts"]) assert.ok(social.includes('route==="' + route + '"'));
 });
 
@@ -2126,8 +2126,8 @@ test("social feed cards expose scoped responsive styling without adding unsuppor
   assert.match(styles, /\.sc-post-card/);
   assert.match(styles, /\.sc-post-actions/);
   assert.match(styles, /@media\(max-width:520px\)/);
-  assert.ok(html.includes("social-community.js?v=9"));
-  assert.ok(sw.includes("portal-cache-v531"));
+  assert.ok(html.includes("social-community.js?v=10"));
+  assert.ok(sw.includes("portal-cache-v532"));
   assert.doesNotMatch(social, /data-repost|data-post-media/);
 });
 

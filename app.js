@@ -773,14 +773,16 @@ window.renderProfilePage = function(route) {
     if (!window.state.student && !window.state.staff) { location.hash = "#/"; return; }
     document.getElementById("crumbs").textContent = "Личный кабинет";
     app.appendChild(el('<a class="backlink" href="#/" style="color:var(--accent);">← На главную</a>'));
+    if (window.renderSocialHubNav) app.appendChild(el(window.renderSocialHubNav()));
     var isTeacher = !!window.state.staff;
 
     if (isTeacher) {
-        app.innerHTML += `<section class="hero" style="text-align:center; padding:40px;"><div style="font-size:60px; margin-bottom:10px;">👨‍🏫</div><h2>${window.escapeHtml(window.state.staff.name)}</h2><p>Личный кабинет преподавателя</p></section>
+        app.innerHTML += `<section class="hero profile-social-hero" style="text-align:center; padding:40px;"><div class="profile-cover" aria-hidden="true"></div><div class="profile-avatar" aria-hidden="true">👨‍🏫</div><h2>${window.escapeHtml(window.state.staff.name)}</h2><p>Личный кабинет преподавателя</p></section>
         <div class="module" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(200px,1fr)); gap:15px;">
             <a href="#/journal" class="btn" style="padding:20px; background:var(--accent); color:#fff;">📒 Журнал</a>
             <a href="#/reports" class="btn" style="padding:20px; background:var(--gold); color:#000;">📊 Отчеты</a>
             <a href="#/admin" class="btn" style="padding:20px; background:var(--ok); color:#000;">⚙️ Админка</a>
+            <a href="#/account" class="btn ghost" style="padding:20px;">🔑 Настройки аккаунта</a>
         </div>`;
         return;
     }
@@ -788,12 +790,12 @@ window.renderProfilePage = function(route) {
     if (window.state.student) {
         var lvl = window.getLevel(window.state.xp); 
         var avHtml = window.state.avatar ? `<img src="${window.state.avatar}" style="width:100%; height:100%; object-fit:cover;">` : "👨‍🎓";
-        app.innerHTML += `<section class="module" style="text-align:center; padding:40px;">
-            <div style="width:120px; height:120px; margin:0 auto 20px; border-radius:50%; border:4px solid var(--accent); overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:60px;">${avHtml}</div>
+        app.innerHTML += `<section class="module profile-social-card" style="text-align:center; padding:40px;">
+            <div class="profile-cover" aria-hidden="true"></div><div class="profile-avatar" style="width:120px; height:120px; margin:0 auto 20px; border-radius:50%; border:4px solid var(--accent); overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:60px;">${avHtml}</div>
             <h2 style="margin-bottom:10px;">${window.escapeHtml(window.state.nickname || window.state.student.name)}</h2>
             <p style="color:var(--muted); margin-bottom:15px;">Группа: ${window.escapeHtml(window.state.student.group)}</p>
             <div style="display:flex; justify-content:center; gap:15px; margin-bottom:20px;"><div style="background:var(--card-soft); padding:10px 20px; border-radius:20px;"><b style="color:var(--gold);">${window.state.xp} XP</b> · Ур. ${lvl}</div></div>
-            <div style="display:flex; gap:10px; justify-content:center;"><a href="#/grades" class="btn" style="background:var(--ok); color:#fff;">📊 Мои оценки</a><a href="#/shop" class="btn">🛒 Магазин XP</a></div>
+            <div style="display:flex; gap:10px; justify-content:center;"><a href="#/grades" class="btn" style="background:var(--ok); color:#fff;">📊 Мои оценки</a><a href="#/shop" class="btn">🛒 Магазин XP</a><a href="#/account" class="btn ghost">🔑 Настройки аккаунта</a></div>
         </section>`;
     }
 };

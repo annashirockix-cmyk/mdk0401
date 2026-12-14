@@ -37,8 +37,8 @@ test("conversation bubbles and composer have responsive accessible styling", () 
 
 test("updated chat styles are versioned and cached", () => {
   assert.match(index, /group-chats\.css\?v=7/);
-  assert.match(index, /service-worker\.js\?v=515/);
-  assert.match(serviceWorker, /portal-cache-v531/);
+  assert.match(index, /service-worker\.js\?v=516/);
+  assert.match(serviceWorker, /portal-cache-v532/);
   assert.match(serviceWorker, /\.\/messages\.css/);
   assert.match(serviceWorker, /\.\/group-chats\.css/);
 });
