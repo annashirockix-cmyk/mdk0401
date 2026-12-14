@@ -1,0 +1,27 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const read = (name) => fs.readFileSync(new URL("../" + name, import.meta.url), "utf8");
+const social = read("social-community.js");
+const group = read("group-chats.js");
+
+test("social pages share a VK and Telegram-style top navigation with active route state", () => {
+  assert.match(social, /window\.renderSocialHubNav=renderSocialHubNav/);
+  assert.match(social, /aria-label="Навигация по социальной части"/);
+  for (const route of ["feed", "group-chats", "messages", "music", "moments", "my-texts"]) {
+    assert.ok(social.includes('["' + route + '"'), "missing social destination " + route);
+  }
+  assert.match(social, /aria-current="page"/);
+  assert.match(social, /overflow-x:auto/);
+  assert.match(social, /renderSocialHubNav\(\)/);
+});
+
+test("group chat list and message thread are integrated into the same social navigation", () => {
+  assert.match(group, /window\.renderSocialHubNav\?window\.renderSocialHubNav\(\)/);
+  assert.match(group, /messages-sidebar/);
+  assert.match(group, /messages-thread/);
+  assert.match(group, /Создать канал/);
+  assert.match(group, /Создать групповой чат/);
+});
+
