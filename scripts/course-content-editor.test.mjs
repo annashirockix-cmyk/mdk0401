@@ -579,6 +579,6 @@ test("obsolete Mastercam topics mc-t11 and mc-t12 are removed without disturbing
  assert.ok(data.includes('"mc-t21"'));
  const html = read("index.html");
  const sw = read("service-worker.js");
- assert.ok(html.includes("data-mastercam.js?v=2"));
- assert.ok(sw.includes("portal-cache-v521"));
+ assert.ok(html.includes("data-mastercam.js?v=3"));
+ assert.ok(sw.includes("portal-cache-v522"));
 });
