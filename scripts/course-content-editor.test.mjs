@@ -616,3 +616,16 @@ test("lecture editor accepts direct photo and presentation uploads alongside chu
   assert.match(server, /image\/webp/);
   assert.match(server, /Содержимое файла не похоже на PPTX/);
 });
+
+
+test("KTP orphan cleanup previews exact rows before deleting only orphan plan records", () => {
+ const editor=read("course-admin.js");
+ const start=editor.indexOf("function renderCoursePlanSection()");
+ const end=editor.indexOf("function bindKtpSave",start);
+ const render=editor.slice(start,end);
+ assert.ok(render.includes("orphanPlans.map(function(plan)"));
+ assert.ok(render.includes("Показать список записей"));
+ assert.ok(render.includes('id="cleanupOrphanKtpBtn"'));
+ assert.ok(render.includes("window.API.deleteCustomContent(plan.id,courseId)"));
+ assert.ok(render.includes("Лекции, файлы, тесты и остальные материалы не затрагиваются"));
+});
