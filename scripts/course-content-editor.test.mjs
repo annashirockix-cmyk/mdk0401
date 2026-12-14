@@ -580,7 +580,7 @@ test("obsolete Mastercam topics mc-t11 and mc-t12 are removed without disturbing
  const html = read("index.html");
  const sw = read("service-worker.js");
  assert.ok(html.includes("data-mastercam.js?v=3"));
- assert.ok(sw.includes("portal-cache-v530"));
+ assert.ok(sw.includes("portal-cache-v531"));
 });
 
 
@@ -615,4 +615,17 @@ test("lecture editor accepts direct photo and presentation uploads alongside chu
   assert.match(server, /image\/png/);
   assert.match(server, /image\/webp/);
   assert.match(server, /Содержимое файла не похоже на PPTX/);
+});
+
+
+test("KTP orphan cleanup previews exact rows before deleting only orphan plan records", () => {
+ const editor=read("course-admin.js");
+ const start=editor.indexOf("function renderCoursePlanSection()");
+ const end=editor.indexOf("function bindKtpSave",start);
+ const render=editor.slice(start,end);
+ assert.ok(render.includes("orphanPlans.map(function(plan)"));
+ assert.ok(render.includes("Показать список записей"));
+ assert.ok(render.includes('id="cleanupOrphanKtpBtn"'));
+ assert.ok(render.includes("window.API.deleteCustomContent(plan.id,courseId)"));
+ assert.ok(render.includes("лекции, файлы, тесты и остальные материалы не затрагиваются"));
 });
