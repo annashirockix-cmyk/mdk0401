@@ -1703,7 +1703,44 @@ window.renderHomePage = function() {
 
     app.innerHTML = `<section class="hero" style="text-align: left; padding: 40px;"><span class="brand-badge" style="margin-bottom: 10px; display: inline-block;">${course ? course.shortName : "Портал"}</span><h1 style="font-size: 2.2rem; margin-bottom: 10px;">${title}</h1><p style="font-size: 1.1rem; color: var(--text-soft);">${module}</p>${paletteHtml}</section>`;
     
-    if (course && course.sections && String(mdkId) !== "MCAM") {
+    if (course && course.sections && String(mdkId) === "MCAM") {
+        var mcamLectureRows = (window.customContent.lectures || []).filter(function(row) {
+            return String(row.mdkId || row.courseId || "") === "MCAM" && row.isBuiltInOverride !== true && row.teacherOnly !== true;
+        });
+        var mcamTopicRows = (window.customContent.topics || []).filter(function(row) {
+            return String(row.mdkId || row.courseId || "") === "MCAM";
+        });
+        var mcamTopicIds = [];
+        mcamLectureRows.forEach(function(row) { if (row.topicId && mcamTopicIds.indexOf(String(row.topicId)) < 0) mcamTopicIds.push(String(row.topicId)); });
+        mcamTopicRows.forEach(function(row) {
+            var id = String(row.sourceTopicId || row.id || "");
+            if (id && mcamTopicIds.indexOf(id) < 0) mcamTopicIds.push(id);
+        });
+        function findMcamSourceTopic(items, id) {
+            var found = null;
+            (items || []).some(function(item) {
+                if (String(item.id) === String(id)) { found = item; return true; }
+                return findMcamSourceTopic(item.subtopics, id) ? (found = findMcamSourceTopic(item.subtopics, id), true) : false;
+            });
+            return found;
+        }
+        var mcamListHtml = '<section class="module" style="padding:20px;margin:20px 0;"><h3 style="margin-top:0;">Дополнительные темы и лекции Mastercam</h3>';
+        if (!mcamTopicIds.length) {
+            mcamListHtml += '<p style="color:var(--muted);margin:0;">Сохранённые дополнительные лекции появятся здесь после загрузки учебных материалов.</p>';
+        } else {
+            mcamTopicIds.forEach(function(id) {
+                var source = findMcamSourceTopic(course.sections, id);
+                var custom = mcamTopicRows.find(function(row) { return String(row.id) === id || String(row.sourceTopicId || "") === id; });
+                var title = String(custom && custom.title || source && source.title || "Тема Mastercam");
+                var code = String(custom && custom.code || source && source.code || "");
+                var count = mcamLectureRows.filter(function(row) { return String(row.topicId) === id; }).length;
+                var label = (code ? code + " " : "") + title;
+                mcamListHtml += '<a href="#/topic/MCAM/' + encodeURIComponent(id) + '" class="topic" style="display:flex;justify-content:space-between;gap:12px;align-items:center;margin:9px 0;padding:13px 15px;border:1px solid var(--border);border-radius:10px;background:var(--card-soft);text-decoration:none;color:var(--text);"><span><b>' + escapePlan(label) + '</b><small style="display:block;color:var(--muted);margin-top:4px;">' + count + ' дополнительных лекций</small></span><span>Открыть →</span></a>';
+            });
+        }
+        mcamListHtml += '</section>';
+        app.innerHTML += mcamListHtml;
+    } else if (course && course.sections) {
         var contentHtml = '<div class="steps-title" style="font-size:20px; font-weight:bold; margin:20px 0 10px;">Учебный план</div>';
         var escapePlan = window.escapeHtml || function(value){return String(value==null?"":value).replace(/[&<>"']/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];});};
         var linkedTopicIds = {};
