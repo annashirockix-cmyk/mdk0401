@@ -1,5 +1,5 @@
 // sw.js / service-worker.js
-const CACHE_NAME = 'portal-cache-v517'; // Контекстные подсказки редактора учебного курса.
+const CACHE_NAME = 'portal-cache-v518'; // Контекстные подсказки редактора учебного курса.
 
 const STATIC_ASSETS = [
   './',
@@ -344,7 +344,13 @@ self.addEventListener('fetch', (event) => {
         (networkResponse.status === 200 || networkResponse.type === 'opaque');
       if (cacheablePortalAsset || cacheableWorkbookPhoto) {
         const responseToCache = networkResponse.clone();
-        event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, responseToCache)));
+        // Cache storage can reject opaque/redirected or transient responses.
+        // Do not turn a successful network response into an unhandled rejection.
+        event.waitUntil(
+          caches.open(CACHE_NAME)
+            .then((cache) => cache.put(request, responseToCache))
+            .catch(() => undefined)
+        );
       }
       return networkResponse;
     }).catch(() => {
