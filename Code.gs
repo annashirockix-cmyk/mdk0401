@@ -4115,7 +4115,15 @@ function assertPortalPrivateFolder_(folder, parentFolder, descriptionPrefix) {
 function trashCourseVideoFolder_(folder) {
   if (!folder || folder.isTrashed()) return;
   const files = folder.getFiles();
-  while (files.hasNext()) { try { files.next().setTrashed(true); } catch (e) {} }
+  while (files.hasNext()) {
+    const file = files.next();
+    try { file.setTrashed(true); }
+    catch (e) {
+      const reason = String(e && e.message || e || "неизвестная ошибка")
+        .replace(/[A-Za-z0-9_-]{20,}/g, "[скрыто]").slice(0, 160);
+      throw new Error("Не удалось переместить видеофайл в корзину: " + reason);
+    }
+  }
   folder.setTrashed(true);
 }
 function withCourseVideoLock_(callback) {
@@ -4678,7 +4686,10 @@ function deleteCustomContent_(data) {
             "Учебное видео. Дисциплина: " + normalizeCourseId_(courseId) + ". Тема: " + String(row[2] || "") + ".");
           trashCourseVideoFolder_(folder);
         } catch (videoDeleteError) {
-          throw new Error("Не удалось удалить видео из защищённого хранилища. Запись материала сохранена; удаление лекции остановлено.");
+          const reason = String(videoDeleteError && videoDeleteError.message || videoDeleteError || "неизвестная ошибка")
+            .replace(/[A-Za-z0-9_-]{20,}/g, "[скрыто]").slice(0, 180);
+          throw new Error("Не удалось удалить видео из защищённого хранилища. Причина: " + reason +
+            ". Запись материала сохранена; удаление лекции остановлено.");
         }
       } else if (cloudMatch) {
         try { teacherCloudDeleteFile_(cloudMatch[1], email_(values[i][6] || ""), cloudMatch[2]); }
