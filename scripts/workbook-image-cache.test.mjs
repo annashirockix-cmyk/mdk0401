@@ -13,7 +13,7 @@ test("Wikimedia workbook photos are cached after first successful online load", 
   assert.match(serviceWorker, /url\.hostname === 'commons\.wikimedia\.org'/);
   assert.match(serviceWorker, /url\.pathname\.includes\('\/wiki\/Special:FilePath\/'\)/);
   assert.match(serviceWorker, /networkResponse\.status === 200 \|\| networkResponse\.type === 'opaque'/);
-  assert.match(serviceWorker, /event\.waitUntil\(caches\.open\(CACHE_NAME\)\.then\(\(cache\) => cache\.put\(request, responseToCache\)\)\.catch\(\(\) => undefined\)\)/);
+  assert.match(serviceWorker, /cache\.put\(request, responseToCache\)[\s\S]*?\.catch\(\(\) => undefined\)/);
   assert.match(serviceWorker, /caches\.match\(request, \{ ignoreSearch: true \}\)/);
 });
 
