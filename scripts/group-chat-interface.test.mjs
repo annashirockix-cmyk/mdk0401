@@ -88,3 +88,6 @@ test("group chat list can be filtered by conversation title, course, type and la
   assert.match(page, /c\.lastMessagePreview/);
   assert.match(page, /По вашему запросу чаты не найдены/);
 });
+
+
+test("group chat list can show only conversations with unread messages", () => {\n  assert.match(page, /id="gcListFilter"/);\n  assert.match(page, /value="unread">С непрочитанными/);\n  assert.match(page, /mode==="unread"&&!(Number(c\.unreadCount)>0)/);\n  assert.match(page, /gcListFilter").addEventListener\("change",renderList\)/);\n  assert.match(css, /\.gc-list-filter/);\n});\n
