@@ -2012,7 +2012,9 @@ test("Apps Script API uses a CORS-independent iframe bridge for all requests", (
   assert.match(server, /function portalBridgeHtml_\(value, nonce\)/);
   assert.match(server, /HtmlService\.createHtmlOutput\(html\)/);
   assert.match(server, /setXFrameOptionsMode\(HtmlService\.XFrameOptionsMode\.ALLOWALL\)/);
-  assert.match(server, /e\.parameter\.payload/);
+  assert.match(server, /function portalRequestParams_\(e\)[\s\S]*?const supplied = e && e\.parameter/);
+  assert.match(server, /raw\.split\("&"\)/);
+  assert.match(server, /params\[key\] === undefined/);
   assert.match(server, /window\.top\.postMessage/);
 });
 

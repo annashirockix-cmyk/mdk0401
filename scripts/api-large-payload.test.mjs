@@ -13,7 +13,9 @@ test("only large saveCustomContent payloads use gzip transport", () => {
 });
 
 test("Apps Script decodes compressed payloads before dispatch and excludes transport metadata", () => {
-  assert.match(gas, /e\.parameter\.payloadGzip/);
+  assert.match(gas, /function portalRequestParams_\(e\)/);
+  assert.ok(gas.includes('contentType.indexOf("application/x-www-form-urlencoded")'));
+  assert.match(gas, /requestParams\.payloadGzip/);
   assert.match(gas, /Utilities\.base64Decode/);
   assert.match(gas, /Utilities\.ungzip/);
   assert.match(gas, /getDataAsString\("UTF-8"\)/);
