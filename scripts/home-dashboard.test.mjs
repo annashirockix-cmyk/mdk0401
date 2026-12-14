@@ -86,3 +86,14 @@ test("teacher-added Mastercam lectures remain directly viewable", () => {
   assert.match(app, /customMcamLecture[^;]*\{ location\.hash = "#\/feed"; return; \}/);
   assert.match(app, /String\(item\.mdkId \|\| item\.courseId\) === "MCAM"/);
 });
+
+
+test("saved Mastercam lectures are listed on the course page and can open without a built-in topic", () => {
+  const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(app, /Дополнительные темы и лекции Mastercam/);
+  assert.match(app, /mcamLectureRows/);
+  assert.match(app, /href="#\/topic\/MCAM\//);
+  assert.match(app, /if \(!topic && customTopicLectures\.length\)/);
+  assert.match(app, /String\(t\.id\) === String\(topicId\) \|\| String\(t\.sourceTopicId \|\| ""\) === String\(topicId\)/);
+  assert.match(app, /app\.js\?v=94/);
+});
