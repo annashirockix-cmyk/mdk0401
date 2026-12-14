@@ -17,20 +17,11 @@ function clearStoredSessionToken() {
   try { localStorage.removeItem("mdk.session"); } catch(e) {}
   try { sessionStorage.removeItem("mdk.session"); } catch(e) {}
 }
-// HtmlService can wrap its response in a nested sandbox frame. Accept only the
-// request iframe itself or one of its descendants; the per-request nonce below
-// still binds every accepted message to this exact request.
-function isBridgeFrameSource(source, frameWindow) {
-  if (!source || !frameWindow) return false;
-  if (source === frameWindow) return true;
-  try {
-    var frames = frameWindow.frames;
-    for (var i = 0; i < frames.length; i++) {
-      var child = frames[i];
-      if (source === child || isBridgeFrameSource(source, child)) return true;
-    }
-  } catch (e) {}
-  return false;
+// Apps Script bridge HTML calls window.top.postMessage(), so the sender
+// observed by the portal is the portal window itself, not the hidden request
+// iframe. Validate that exact sender; the per-request nonce binds the response.
+function isPortalBridgeSource(source) {
+  return !!source && source === window;
 }
 
 function encodeBase64Bytes(buffer) {
@@ -123,7 +114,7 @@ function fetchAPI(action, params, method, timeoutMs) {
         if (!message || message.channel !== "mdk-portal-api") return;
         bridgeDiagnostics.messages++;
         bridgeDiagnostics.lastOrigin = String(event.origin || "");
-        if (!isBridgeFrameSource(event.source, iframe.contentWindow)) {
+        if (!isPortalBridgeSource(event.source)) {
           bridgeDiagnostics.sourceRejected++;
           return;
         }
