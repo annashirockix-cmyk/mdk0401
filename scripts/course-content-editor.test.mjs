@@ -570,3 +570,18 @@ test("admin bulk lecture cleanup panels are absent from the course editor", () =
  assert.equal(editor.includes('id="bulkDeleteMastercamPanel"'),false);
  assert.equal(editor.includes('id="bulkDeleteOtherDisciplinesPanel"'),false);
 });
+
+test("deleting a custom topic cascades only to its child lectures, linked files and KTP rows", () => {
+ const server = read("Code.gs");
+ const start = server.indexOf("function deleteCustomContent_(data)");
+ const end = server.indexOf("\n/* ---------- Administrator", start);
+ assert.ok(start >= 0 && end > start);
+ const remove = server.slice(start, end);
+ assert.ok(remove.includes('if (targetType === "topic")'));
+ assert.ok(remove.includes('lectureIds[String(values[i][0] || "")] = true'));
+ assert.ok(remove.includes('rowType === "file" && belongsToLecture'));
+ assert.ok(remove.includes('rowType === "lessonplan" && (belongsToTopic || belongsToLecture)'));
+ assert.ok(remove.includes('targetType === "topic" && String(session.topicId || "") === id'));
+ assert.ok(remove.includes('deletedLectures: Object.keys(lectureIds).length'));
+ assert.ok(remove.includes('Other material types (tests, exams, assignments and grades)'));
+});
