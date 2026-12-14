@@ -114,6 +114,7 @@
     window.addEventListener("hashchange",studioRouteCleanup);
     window.addEventListener("pagehide",cleanupStudio,{once:true});
     if(window.loadGlobalCustomContent){try{await window.loadGlobalCustomContent();}catch(e){}}
+    if(!$("screenCourse")||!app.contains($("screenCourse")))return;
     populateCourses();
   };
 })();
