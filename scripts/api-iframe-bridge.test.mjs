@@ -11,28 +11,24 @@ test("Apps Script bridge posts directly to the portal top-level window", () => {
   assert.ok(!gas.includes("window.parent.postMessage("));
 });
 
-test("client accepts the request iframe and nested HtmlService frames only", () => {
-  const start = api.indexOf("function isBridgeFrameSource(source, frameWindow) {");
-  const end = api.indexOf("\n}\n\nfunction fetchAPI", start);
-  assert.ok(start >= 0 && end > start, "nested-frame source validator must exist");
+test("client accepts trusted Google HtmlService origins and rejects unrelated origins", () => {
+  const start = api.indexOf("function isTrustedBridgeOrigin(origin) {");
+  const end = api.indexOf("\n}\n", start);
+  assert.ok(start >= 0 && end > start, "trusted-origin validator must exist");
   const source = api.slice(start, end + 2);
-  const sandbox = {};
-  vm.runInNewContext(source + ";this.check=isBridgeFrameSource;", sandbox);
+  const sandbox = { URL };
+  vm.runInNewContext(source + ";this.check=isTrustedBridgeOrigin;", sandbox);
 
-  const unrelated = { frames: [] };
-  const nested = { frames: [] };
-  const wrapper = { frames: [nested] };
-  const requestFrame = { frames: [wrapper] };
-
-  assert.equal(sandbox.check(requestFrame, requestFrame), true);
-  assert.equal(sandbox.check(wrapper, requestFrame), true);
-  assert.equal(sandbox.check(nested, requestFrame), true);
-  assert.equal(sandbox.check(unrelated, requestFrame), false);
-  assert.equal(sandbox.check(null, requestFrame), false);
+  assert.equal(sandbox.check("https://script.google.com"), true);
+  assert.equal(sandbox.check("https://googleusercontent.com"), true);
+  assert.equal(sandbox.check("https://n-abc.googleusercontent.com"), true);
+  assert.equal(sandbox.check("https://evil.example"), false);
+  assert.equal(sandbox.check("http://script.google.com"), false);
+  assert.equal(sandbox.check(""), false);
 });
 
 test("every accepted bridge message is still bound to the exact request nonce", () => {
-  assert.ok(api.includes("isBridgeFrameSource(event.source, iframe.contentWindow)"));
+  assert.ok(api.includes("isTrustedBridgeOrigin(event.origin)"));
   assert.ok(api.includes('message.channel !== "mdk-portal-api"'));
   assert.ok(api.includes("if (message.nonce !== nonce) {"));
   assert.ok(api.includes("bridgeDiagnostics.nonceRejected++"));
