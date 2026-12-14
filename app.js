@@ -2007,7 +2007,12 @@ window.router = function() {
     if (parts.length === 0 || parts[0] === "") { window.renderHomePage(); return; }
     var page = parts[0];
     
-    if (page === "topic" && parts.length >= 3) { if(window.canAccessCourse&&!window.canAccessCourse(parts[1])){window.renderHomePage();return;} window.renderTopicPage(parts[1], parts[2], parts[3] || "lectures"); return; }
+    if (page === "topic" && parts.length >= 3) {
+        var topicView = String(parts[3] || "lectures");
+        if (String(parts[1]) === "MCAM" && topicView !== "test") { window.renderHomePage(); if (window.showToast) window.showToast("Лекционные темы Mastercam удалены из учебного содержания.", "info"); return; }
+        if (window.canAccessCourse && !window.canAccessCourse(parts[1])) { window.renderHomePage(); return; }
+        window.renderTopicPage(parts[1], parts[2], topicView); return;
+    }
     if (page === "english-media" && window.renderEnglishMediaPage) { if(window.canAccessCourse&&!window.canAccessCourse(window.state.activeCourseId||"EN")){window.renderHomePage();return;} window.renderEnglishMediaPage(parts[1] || ""); return; }
     if (page === "english-cards" && window.renderEnglishCardsPage) { if(window.canAccessCourse&&!window.canAccessCourse("EN")){window.renderHomePage();return;} window.renderEnglishCardsPage(parts[1] || ""); return; }
     if (page === "english-tests" && window.renderEnglishTestsPage) { var hasEnglishAccess = !window.canAccessCourse || ["EN","ENB","ENT"].some(function(id){return window.canAccessCourse(id);}); if(!hasEnglishAccess){window.renderHomePage();return;} window.renderEnglishTestsPage(parts[1] || ""); return; }
