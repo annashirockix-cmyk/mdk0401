@@ -103,5 +103,5 @@ test("group chat list and history expose accessible retry actions after load fai
   assert.match(page, /data-retry-chat-thread/);
   assert.match(page, /role="alert"/);
   assert.match(page, /Повторить загрузку/);
-  assert.match(css, /\.sc-error/);
+  assert.match(read("social-design.css"), /\.sc-error/);
 });
