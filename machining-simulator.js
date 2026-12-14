@@ -40,7 +40,7 @@
     app.querySelectorAll("[data-mode]").forEach(function(b){b.onclick=function(){setMode(b.dataset.mode);};});
     app.addEventListener("input",function(event){if(event.target&&["cutVc","cutD","cutFeed","cutTeeth","cutLength","cutAllowance","cutPasses","cutQuantity","cutDepth","cutWidth","cutWorkMaterial","cutToolMaterial"].indexOf(event.target.id)>=0)calculate();});
     $("cutCalc").onclick=calculate;
-    $("cutSave").onclick=function(){if(!lastResult||!lastResult.success){$("cutSavedStatus").textContent="Сначала выполните корректный расчёт.";return;}var items=readHistory();items.unshift({createdAt:new Date().toLocaleString("ru-RU"),input:collect(),result:lastResult});localStorage.setItem(historyKey(),JSON.stringify(items.slice(0,20)));$("cutSavedStatus").textContent="Расчёт сохранён в этом браузере для текущей учётной записи.";renderHistory();};
+    $("cutSave").onclick=function(){if(!lastResult||!lastResult.success){$("cutSavedStatus").textContent="Сначала выполните корректный расчёт.";return;}try{var items=readHistory();items.unshift({createdAt:new Date().toLocaleString("ru-RU"),input:collect(),result:lastResult});localStorage.setItem(historyKey(),JSON.stringify(items.slice(0,20)));$("cutSavedStatus").textContent="Расчёт сохранён в этом браузере для текущей учётной записи.";renderHistory();}catch(e){$("cutSavedStatus").textContent="Не удалось сохранить расчёт в браузере: "+e.message;}};
     $("cutReport").onclick=function(){var text=reportText();if(!text){$("cutSavedStatus").textContent="Сначала выполните корректный расчёт.";return;}download(text,"machining-report.txt");};
     calculate();renderHistory();
   };
