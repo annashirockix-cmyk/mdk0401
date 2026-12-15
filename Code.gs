@@ -6691,11 +6691,7 @@ function teacherCloudDeleteFile_(providerKey, ownerEmail, encodedKey) {
 }
 
 
-/**
- * Read-only personal cloud browser. Lists only files in the portal's app folder.
- * No file contents or access tokens are returned to the browser.
- */
-/** Copy only the signed-in student's already-submitted assignment attachments to their own connected app folder. */
+/** Copy the signed-in student's submitted answer and attachments to their own connected app folder. */
 function copyAssignmentAttachmentsToPersonalCloud_(data) {
   const student = auth_(data);
   if (student.role !== "student") throw new Error("Личную копию работы может сохранять только обучающийся.");
@@ -6728,12 +6724,26 @@ function copyAssignmentAttachmentsToPersonalCloud_(data) {
   let submittedAttachments = [];
   try { submittedAttachments = JSON.parse(String(submission[sh.AttachmentsJSON] || "[]")); } catch (e) {}
   const submittedIds = new Set((Array.isArray(submittedAttachments) ? submittedAttachments : []).map(function(item) { return String(item && item.id || ""); }));
+  const answerText = String(submission[sh.Answer] || "");
+  if (!answerText.trim() && !attachmentIds.length) throw new Error("В отправленной работе нет текста или вложений для копирования.");
   if (attachmentIds.some(function(fileId) { return !submittedIds.has(fileId); })) {
     throw new Error("Можно копировать только файлы, приложенные к вашей последней отправленной работе.");
   }
 
-  const fileSheet = assignmentFiles_(), fileRows = fileSheet.getDataRange().getValues(), fh = headerMap_(fileSheet);
   const saved = [], failed = [];
+  if (answerText.trim()) {
+    try {
+      const title = String(assignment[ah.Title] || "Задание").replace(/[\\/:*?"<>|]/g, "_").slice(0, 60);
+      const answerName = "Ответ_" + title + ".txt";
+      const answerBlob = Utilities.newBlob("Задание: " + String(assignment[ah.Title] || "") + "\nТема: " + String(assignment[ah.Topic] || "") + "\nДата отправки: " + String(submission[sh.SubmittedAt] || "") + "\n\nОтвет обучающегося:\n" + answerText, "text/plain", answerName);
+      teacherCloudUploadFile_(provider.key, student.email, answerBlob.getBytes(), "text/plain", answerName);
+      saved.push({ id: "answer", fileName: answerName });
+    } catch (error) {
+      failed.push({ id: "answer", error: String(error && error.message ? error.message : error).slice(0, 240) });
+    }
+  }
+
+  const fileSheet = assignmentFiles_(), fileRows = fileSheet.getDataRange().getValues(), fh = headerMap_(fileSheet);
   attachmentIds.forEach(function(fileId) {
     try {
       const fileIndex = fileRows.slice(1).findIndex(function(row) { return String(row[fh.Id] || "") === fileId; });
