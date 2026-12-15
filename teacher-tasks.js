@@ -177,7 +177,7 @@ if(!staff)list.querySelectorAll(".taSubmit").forEach(form=>form.onsubmit=async e
   }
   m.textContent="Отправка ответа…";
   const submittedAttachmentIds=uploaded.slice();
-  const result=await window.API.submitAssignment(form.dataset.id,form.elements.answer.value,submittedAttachmentIds);
+  const result=await window.API.submitAssignment(form.dataset.id,form.elements.answer.value,uploaded.slice());
   if(!result||!result.success)throw Error(result&&result.error||"Ошибка отправки");
   uploaded.length=0;
   const cloudProvider=String(form.elements.cloudCopyProvider&&form.elements.cloudCopyProvider.value||"");
