@@ -190,7 +190,7 @@ if(!staff)list.querySelectorAll(".taSubmit").forEach(form=>form.onsubmit=async e
     m.textContent=failed?"Ответ отправлен преподавателю. Копии сохранены: "+saved+"; не удалось сохранить: "+failed+". Проверьте подключение облака; работа в портале сохранена.":"Ответ отправлен преподавателю; личных копий сохранено: "+saved+".";
    }catch(copyError){m.textContent="Ответ отправлен преподавателю, но личную копию сохранить не удалось: "+copyError.message;}
   }else m.textContent="Ответ и вложения отправлены.";
-  setTimeout(load,1800);
+  if(window.showToast)window.showToast(m.textContent,/не удалось сохранить|не удалось/.test(m.textContent)?"error":"success");load();
  }catch(error){
   if(uploaded.length&&window.API&&typeof window.API.discardAssignmentAttachments==="function"){
    try{
