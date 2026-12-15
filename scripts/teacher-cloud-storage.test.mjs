@@ -248,7 +248,7 @@ test("personal cloud file browser lists metadata only for the authenticated acco
  assert.match(page,/data-list=/);
  assert.match(page,/window\.API\.getPersonalCloudFiles\(provider\)/);
  assert.match(page,/esc\(file\.name\)/);
- assert.match(page,/Это только просмотр списка/);
+ assert.match(page,/Скачивание доступно/);
  const start=gs.indexOf("function getPersonalCloudFiles_(data)");
  const end=gs.indexOf("function getTeacherCloudStorage_(data)",start);
  const listFn=gs.slice(start,end);
