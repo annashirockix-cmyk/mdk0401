@@ -6697,8 +6697,8 @@ function copyAssignmentAttachmentsToPersonalCloud_(data) {
   if (student.role !== "student") throw new Error("Личную копию работы может сохранять только обучающийся.");
   const assignmentId = String(data.assignmentId || "").trim();
   const attachmentIds = Array.isArray(data.attachmentIds) ? data.attachmentIds.map(String).filter(Boolean) : [];
-  if (!assignmentId || !attachmentIds.length || attachmentIds.length > 5 || new Set(attachmentIds).size !== attachmentIds.length) {
-    throw new Error("Выберите от 1 до 5 вложений отправленной работы.");
+  if (!assignmentId || attachmentIds.length > 5 || new Set(attachmentIds).size !== attachmentIds.length) {
+    throw new Error("Можно скопировать не более 5 вложений за один раз.");
   }
   const provider = teacherCloudProvider_(data.provider);
   const props = PropertiesService.getScriptProperties();
