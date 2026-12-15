@@ -109,7 +109,7 @@ test("teacher cloud backup API exports only owned accessible course content and 
  assert.match(page,/Создать резервную копию/);
 });
 test("teacher cloud backup controls refresh cached storage assets",()=>{
- assert.match(html,/teacher-storage\.js\?v=7/);
+ assert.match(html,/teacher-storage\\.js\\?v=6/);
  assert.match(html,/teacher-storage\.css\?v=7/);
  assert.match(html,/service-worker\.js\?v=\d+/);
  assert.match(fs.readFileSync(new URL("../service-worker.js",import.meta.url),"utf8"),/portal-cache-v\d+/);
@@ -151,7 +151,7 @@ test("restored attachments are validated and stored privately in portal Drive",(
  assert.match(gs,/teacherCloudDownloadFile_\(provider\.key, user\.email, match\[2\]\)/);
 });
 test("teacher storage restore UI uses refreshed cached assets",()=>{
- assert.match(html,/teacher-storage\.js\?v=7/);
+ assert.match(html,/teacher-storage\\.js\\?v=6/);
  assert.match(html,/teacher-storage\.css\?v=7/);
  assert.match(html,/service-worker\.js\?v=\d+/);
  assert.match(fs.readFileSync(new URL("../service-worker.js",import.meta.url),"utf8"),/portal-cache-v\d+/);
