@@ -258,6 +258,7 @@ window.API = {
  getCourseVideoChunk:function(itemId,fileRef,index){return fetchAPI("getCourseVideoChunk",{itemId:itemId,fileRef:fileRef,index:index},"POST",60000);},
  getCourseFile:function(itemId,fileRef){return fetchAPI("getCourseFile",{itemId:itemId,fileRef:fileRef},"POST",60000);},
  getPersonalCloudFiles:function(provider){return fetchAPI("getPersonalCloudFiles",{provider:provider},"GET");},
+ downloadPersonalCloudFile:function(provider,fileId){return fetchAPI("downloadPersonalCloudFile",{provider:provider,fileId:fileId},"POST",60000);},
  getTeacherCloudStorage:function(){return fetchAPI("getTeacherCloudStorage",{},"GET");},
  backupTeacherMaterials:function(provider){return fetchAPI("backupTeacherMaterials",{provider:provider},"POST",120000);},
  previewTeacherRestore:function(backupId){return fetchAPI("previewTeacherRestore",{backupId:backupId},"POST",120000);},
