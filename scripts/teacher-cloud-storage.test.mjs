@@ -238,3 +238,20 @@ test("teacher cloud backup includes validated ZIP attachments and restores their
  assert.ok(gs.includes('application/zip" ? ".zip"'));
  assert.ok(gs.includes('pdf|doc|docx|zip'));
 });
+
+test("personal cloud file browser lists metadata only for the authenticated account",()=>{
+ assert.match(gs,/function getPersonalCloudFiles_\(data\)/);
+ assert.match(gs,/case "getpersonalcloudfiles": result = getPersonalCloudFiles_\(data\); break;/);
+ assert.match(gs,/teacherCloudFetch_\(key, user\.email/);
+ assert.match(gs,/files: items, truncated:/);
+ assert.match(api,/getPersonalCloudFiles:function\(provider\)/);
+ assert.match(page,/data-list=/);
+ assert.match(page,/window\.API\.getPersonalCloudFiles\(provider\)/);
+ assert.match(page,/esc\(file\.name\)/);
+ assert.match(page,/Это только просмотр списка/);
+ const start=gs.indexOf("function getPersonalCloudFiles_(data)");
+ const end=gs.indexOf("function getTeacherCloudStorage_(data)",start);
+ const listFn=gs.slice(start,end);
+ assert.doesNotMatch(listFn,/teacherCloudDeleteFile_|teacherCloudUploadFile_|DriveApp/);
+ for(const provider of ["google","yandex","onedrive","dropbox"]) assert.ok(listFn.includes('key === "'+provider+'"'));
+});
