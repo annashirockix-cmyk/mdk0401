@@ -259,7 +259,7 @@ test("personal cloud file browser lists metadata only for the authenticated acco
 test("Google personal cloud connection stays on drive.file and lists only the portal app folder",()=>{
  assert.match(gs,/scope: "openid email https:\/\/www\.googleapis\.com\/auth\/drive\.file"/);
  assert.match(gs,/const q = /);
- assert.match(gs,/\x27 in parents and trashed = false/);
+ assert.ok(gs.includes("' in parents and trashed = false"));
  assert.match(gs,/teacherCloudTokenKey_\(user\.email, "google"\) \+ "_FOLDER"/);
  assert.doesNotMatch(gs,/scope: "[^"]*https:\/\/www\.googleapis\.com\/auth\/drive(?:\s|")/);
 });
