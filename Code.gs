@@ -6711,8 +6711,10 @@ function copyAssignmentAttachmentsToPersonalCloud_(data) {
   const assignments = assignments_(), assignmentRows = assignments.getDataRange().getValues(), ah = headerMap_(assignments);
   const assignment = assignmentRows.slice(1).find(function(row) { return String(row[ah.Id] || "") === assignmentId; });
   if (!assignment) throw new Error("Задание не найдено.");
-  assignmentEligible_(student, assignment);
-  if (String(assignment[ah.Status] || "active") !== "active") throw new Error("Это задание больше не принимает ответы.");
+  const courseId = String(assignment[ah.CourseId] || ""), targetType = String(assignment[ah.TargetType] || ""), targetValue = String(assignment[ah.TargetValue] || "");
+  const eligible = (targetType === "individual" && email_(targetValue) === student.email) ||
+    (targetType === "group" && normalizeGroupName_(targetValue) === normalizeGroupName_(student.group));
+  if (!hasCourseAccess_(student, courseId) || !eligible) throw new Error("У вас нет доступа к этой отправленной работе.");
 
   const submissions = assignmentSubmissions_(), submissionRows = submissions.getDataRange().getValues(), sh = headerMap_(submissions);
   const submissionIndex = submissionRows.slice(1).findIndex(function(row) {
