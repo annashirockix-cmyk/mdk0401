@@ -15,7 +15,7 @@ window.renderTeacherStoragePage=function(){
  var backHref=isTeacher?"#/teacher-dashboard":"#/",backLabel=isTeacher?"Панель преподавателя":"В учебный портал";
  app.innerHTML='<section class="teacher-storage-page"><header class="teacher-storage-head"><div><a href="'+backHref+'">← '+backLabel+'</a><h1>☁️ Мои хранилища</h1><p>Личные облака вашей учётной записи. Доступ к ним есть только у вас.</p></div><button class="btn ghost" id="teacherStorageRefresh">↻ Обновить</button></header>'+
  '<div class="teacher-storage-notice"><b>Как это будет работать</b><p>'+(isTeacher?'Подключённый диск можно выбрать при загрузке документов к теме или лекции. Здесь также доступны резервные копии ваших авторских материалов. В копию входят авторские материалы и вложенные PDF, DOC, DOCX и ZIP (до 3,5 МБ каждый).':'Подключите своё облако для личного хранения. Преподаватель не получает доступ к вашим личным файлам. Работы к заданиям по-прежнему отправляются через форму соответствующего задания.')+'</p></div>'+
- '<div id="teacherStorageCards" class="teacher-storage-grid"><p>Загружаем подключённые хранилища…</p></div><p id="teacherStorageStatus" role="status" aria-live="polite"></p>'+
+ '<div id="teacherStorageCards" class="teacher-storage-grid"><p>Загружаем подключённые хранилища…</p></div><section id="teacherStorageFiles" class="teacher-storage-files" hidden aria-live="polite"></section><p id="teacherStorageStatus" role="status" aria-live="polite"></p>'+
  '<section class="teacher-storage-ios"><h2>🍎 iCloud Drive и приложение «Файлы» на iPhone/iPad</h2><p>На iPhone или iPad при прикреплении документа нажмите выбор файла → «Обзор» → «iCloud Drive». Чтобы сохранить скачанный из портала файл в iCloud, откройте меню iOS «Поделиться» → «Сохранить в Файлы».</p><p><b>Важно:</b> Apple не предоставляет сторонним сайтам обычное OAuth-подключение ко всему iCloud Drive. Поэтому портал использует системный файловый доступ iOS, а не запрашивает пароль Apple ID. Это выбор и сохранение файлов через приложение «Файлы», не постоянная фоновая синхронизация.</p></section>'+
  '<details class="teacher-storage-security"><summary>О безопасности и доступах</summary><p>Портал запрашивает доступ только к папке приложения там, где это поддерживает провайдер. Токены хранятся на сервере Apps Script отдельно для каждого пользователя и провайдера; они не передаются другим ученикам или преподавателям. Отключение удаляет связь портала с облаком, но не удаляет файлы из него.</p></details></section>';
  var status=document.getElementById("teacherStorageStatus"),cards=document.getElementById("teacherStorageCards");
@@ -27,7 +27,7 @@ window.renderTeacherStoragePage=function(){
    var providerBackups=(data.backups||[]).filter(function(b){return b.provider===p.id;});
    var backupInfo="";
    if(isTeacher)backupInfo=providerBackups.length?'<div class="teacher-storage-backup-info"><p>Резервные копии:</p>'+providerBackups.map(function(b){return '<div class="teacher-storage-backup-row"><span>'+esc(b.fileName)+' · '+esc(b.itemCount)+' материалов</span> <button class="btn ghost" data-restore="'+esc(b.id)+'">Проверить и восстановить</button></div>';}).join('')+'</div>':'<p class="teacher-storage-backup-info">Резервная копия ещё не создавалась</p>';
-   var action=connected?(isTeacher?'<button class="btn" data-backup="'+p.id+'">Создать резервную копию</button>':'')+'<button class="btn ghost" data-disconnect="'+p.id+'">Отключить</button>':configured?'<button class="btn" data-connect="'+p.id+'">Подключить</button>':'<button class="btn ghost" disabled>Ожидает настройки администратором</button>';
+   var action=connected?'<button class="btn ghost" data-list="'+p.id+'">Мои файлы</button>'+(isTeacher?'<button class="btn" data-backup="'+p.id+'">Создать резервную копию</button>':'')+'<button class="btn ghost" data-disconnect="'+p.id+'">Отключить</button>':configured?'<button class="btn" data-connect="'+p.id+'">Подключить</button>':'<button class="btn ghost" disabled>Ожидает настройки администратором</button>';
    var statusLabel=connected?"Подключено":configured?"Не подключено":"Не настроено";
    if(v.configurationMessage)backupInfo+='<p class="teacher-storage-config-error">'+esc(v.configurationMessage)+'</p>';
    return '<article class="teacher-storage-card"><div class="teacher-storage-card-top"><span class="teacher-storage-icon">'+p.icon+'</span><span class="teacher-storage-state '+(connected?'is-connected':'')+'">'+statusLabel+'</span></div><h2>'+p.name+'</h2><p>'+p.description+'</p>'+backupInfo+'<div class="teacher-storage-card-actions">'+action+'</div></article>';
@@ -36,6 +36,24 @@ window.renderTeacherStoragePage=function(){
    var provider=btn.getAttribute("data-connect"),popup=window.open("about:blank","portalCloudOAuth","width=620,height=760");
    btn.disabled=true;message("Подготавливаем безопасное подключение…");
    window.API.beginTeacherCloudOAuth(provider).then(function(r){if(!r||!r.success||!r.url)throw Error(r&&r.error||"Не удалось начать подключение");if(popup&&!popup.closed)popup.location.href=r.url;else window.location.href=r.url;message("Завершите вход в открывшемся окне. Затем обновите список хранилищ.");}).catch(function(e){if(popup&&!popup.closed)popup.close();message(e.message,true);btn.disabled=false;});
+  });});
+  cards.querySelectorAll("[data-list]").forEach(function(btn){btn.addEventListener("click",function(){
+   var provider=btn.getAttribute("data-list"),panel=document.getElementById("teacherStorageFiles");
+   btn.disabled=true;message("Загружаем список файлов из личного облака…");
+   window.API.getPersonalCloudFiles(provider).then(function(r){
+    if(!r||!r.success)throw Error(r&&r.error||"Не удалось получить список файлов");
+    var files=Array.isArray(r.files)?r.files:[];
+    panel.hidden=false;
+    panel.innerHTML='<h2>Файлы в '+esc((providers.find(function(p){return p.id===provider;})||{}).name||provider)+'</h2>'+
+      (files.length?'<ul class="teacher-storage-file-list">'+files.map(function(file){
+       var size=Number(file.size||0),sizeLabel=size?(size<1024?size+" Б":(size/1024).toFixed(1)+" КБ"):"Размер не указан";
+       var date=file.modifiedAt?new Date(file.modifiedAt).toLocaleString("ru-RU"):"";
+       return '<li><span class="teacher-storage-file-name">'+esc(file.name)+'</span><small>'+esc(sizeLabel)+(date?' · '+esc(date):'')+'</small></li>';
+      }).join("")+'</ul>':'<p>В папке портала пока нет файлов.</p>')+
+      (r.truncated?'<p class="teacher-storage-files-note">Показаны первые 100 файлов. Остальные пока не отображаются.</p>':'')+
+      '<p class="teacher-storage-files-note">Это только просмотр списка. Скачивание, загрузка и удаление будут добавлены после проверки безопасных операций.</p>';
+    message("Список файлов загружен.");
+   }).catch(function(e){message(e.message,true);}).finally(function(){btn.disabled=false;});
   });});
   cards.querySelectorAll("[data-backup]").forEach(function(btn){btn.addEventListener("click",function(){
    var provider=btn.getAttribute("data-backup");btn.disabled=true;message("Создаём резервную копию авторских материалов… Не закрывайте страницу.");
