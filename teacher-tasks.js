@@ -26,7 +26,7 @@ if(!actor){app.innerHTML='<section class="module">Войдите в портал
 const allowed=staff?(actor.role==="admin"?Object.keys(C):(actor.courses||[]).filter(x=>C[x])):(actor.courses||[]).filter(x=>C[x]);
 if(!allowed.length){app.innerHTML='<section class="module">Нет доступных дисциплин.</section>';return;}
 app.innerHTML='<a class="backlink" href="#/">← На главную</a><section class="hero"><h1>🧩 '+(staff?'Задания и проверка работ':'Мои задания')+'</h1><p>'+(staff?'Назначайте работы, принимайте ответы и выставляйте оценки.':'Просматривайте задания, отправляйте ответы и получайте обратную связь.')+'</p></section><div id="taHost"><section class="module">Загрузка…</section></div>';
-const host=document.getElementById("taHost");let assignments=[],students=[],studentsLoaded=false;
+const host=document.getElementById("taHost");let assignments=[],students=[],studentsLoaded=false,cloudProviders=[];
 
 const options=()=>allowed.map(x=>'<option value="'+E(x)+'">'+E(C[x])+'</option>').join("");
 function renderLegacy(){const host=document.getElementById("taLegacy");if(!host)return;let old=[];try{const raw=JSON.parse(localStorage.getItem("mdk.teacherTasks.v1")||"[]");if(Array.isArray(raw))old=raw;}catch(e){}host.innerHTML=old.length?old.map(x=>'<article style="padding:10px 0;border-bottom:1px solid var(--border)"><b>'+E(x.topic||x.title||"Черновик без названия")+'</b><div style="font-size:12px;color:var(--muted)">'+E(C[x.courseId]||x.courseId)+' · Адресат: '+E(x.target||"не указан")+' · '+E(x.level||"")+'</div><details><summary>Показать содержание</summary><p style="white-space:pre-wrap">'+E(x.body||"")+'</p><p style="white-space:pre-wrap"><b>Критерии:</b> '+E(x.criteria||"")+'</p></details></article>').join(""):'<p style="color:var(--muted)">Старых локальных черновиков не найдено.</p>';}
@@ -68,7 +68,7 @@ course.onchange=fill;kind.onchange=fill;fill();
 $("taForm").onsubmit=e=>{e.preventDefault();let btn=e.currentTarget.querySelector('button[type="submit"]'),st=$("taStatus");btn.disabled=true;st.textContent="Публикация…";if(kind.value==="individual"&&!document.getElementById("taRecipient").value){st.textContent="Сначала подключите учётную запись обучающегося к этой дисциплине.";btn.disabled=false;return;}window.API.createAssignment({courseId:course.value,targetType:kind.value,targetValue:document.getElementById("taRecipient").value.trim(),title:$("taTitle").value.trim(),topic:$("taTopic").value.trim(),level:$("taLevel").value,workType:$("taType").value,dueAt:$("taDue").value,instructions:$("taInstructions").value.trim(),criteria:$("taCriteria").value.trim()}).then(r=>{if(!r||!r.success)throw Error(r&&r.error||"Ошибка публикации");st.textContent=r.recipients>0?"Опубликовано. Получателей: "+r.recipients+".":"Опубликовано для группы. Сейчас подключённых получателей нет; обучающиеся увидят задание после регистрации с этой группой и дисциплиной.";e.currentTarget.reset();fill();load();}).catch(x=>st.textContent=x.message).finally(()=>btn.disabled=false);};
 $("taRefresh").onclick=load;["taFilterCourse","taFilterGroup","taFilterStatus","taFilterSearch"].forEach(id=>{const el=$(id);if(el){el.addEventListener("change",render);el.addEventListener("input",render);}});renderLegacy();
 }
-function studentUI(){const $=id=>document.getElementById(id);host.innerHTML='<section class="module" style="padding:18px"><h2>Назначенные мне работы <button class="btn ghost" id="taRefresh">Обновить</button></h2><div id="taList"></div></section>';$("taRefresh").onclick=load;}
+function studentUI(){const $=id=>document.getElementById(id);host.innerHTML='<section class="module" style="padding:18px"><h2>Назначенные мне работы <button class="btn ghost" id="taRefresh">Обновить</button></h2><div id="taList"></div></section>';$("taRefresh").onclick=load;if(window.API&&window.API.getTeacherCloudStorage){window.API.getTeacherCloudStorage().then(function(r){if(r&&r.success){cloudProviders=Object.keys(r.providers||{}).filter(function(key){return r.providers[key]&&r.providers[key].connected;}).map(function(key){return {id:key,name:r.providers[key].name||key};});render();}}).catch(function(error){console.warn("[Assignments] Не удалось получить список личных облаков:",error);});}}
 function filteredAssignments(){
 if(!staff)return assignments;
 const course=(document.getElementById("taFilterCourse")||{}).value||"";
@@ -118,7 +118,7 @@ if(!staff){
   let s=a.submission,reviewed=s&&s.status==="reviewed",accepted=reviewed&&Number(s.grade)>2;
   let submitForm=accepted
    ?'<p style="color:var(--success)">Работа проверена и зачтена. Повторная отправка не требуется.</p>'
-   :'<form class="taSubmit" data-id="'+E(a.id)+'"><label>Ваш ответ<textarea class="self-input" name="answer" maxlength="12000" placeholder="Введите пояснение или прикрепите файл" style="width:100%;min-height:110px">'+E(s?s.answer:"")+'</textarea></label><label style="display:block;margin:10px 0">Прикрепить фото или файл (до 5 файлов, каждый до 3 МБ)<input type="file" name="attachments" multiple accept="image/jpeg,image/png,image/webp,.pdf,.doc,.docx"></label><button class="btn" type="submit">'+(s?(reviewed?'Отправить исправленную работу':'Обновить ответ'):'Отправить ответ')+'</button> <span class="taMsg" aria-live="polite"></span></form>';
+   :'<form class="taSubmit" data-id="'+E(a.id)+'"><label>Ваш ответ<textarea class="self-input" name="answer" maxlength="12000" placeholder="Введите пояснение или прикрепите файл" style="width:100%;min-height:110px">'+E(s?s.answer:"")+'</textarea></label><label style="display:block;margin:10px 0">Прикрепить фото или файл (до 5 файлов, каждый до 3 МБ)<input type="file" name="attachments" multiple accept="image/jpeg,image/png,image/webp,.pdf,.doc,.docx"></label><label style="display:block;margin:10px 0">Дополнительная копия в личное облако (необязательно)<select class="self-input" name="cloudCopyProvider" style="width:100%"><option value="">Не сохранять копию</option>'+cloudProviders.map(p=>'<option value="'+E(p.id)+'">'+E(p.name)+'</option>').join("")+'</select><small style="display:block;color:var(--muted)">Преподаватель получит работу через портал; личная копия будет сохранена только в вашем облаке.</small></label><button class="btn" type="submit">'+(s?(reviewed?'Отправить исправленную работу':'Обновить ответ'):'Отправить ответ')+'</button> <span class="taMsg" aria-live="polite"></span></form>';
   let reviewPanel=s?'<div class="module" style="padding:10px"><b>'+ (reviewed?'Проверено':'Ожидает проверки')+'</b> · Отправлено: '+E(D(s.submittedAt))+' · Попыток: '+E(s.attempts||1)+attachmentHtml(s.attachments)+historyHtml(s.history)+(reviewed?'<p><b>Оценка: '+E(s.grade)+'</b> '+(Number(s.grade)<=2?'<b style="color:var(--danger)">· Требуется доработка</b>':'')+'</p><p style="white-space:pre-wrap">'+E(s.feedback||"Комментарий не добавлен")+'</p>'+(Number(s.grade)<=2?'<p style="color:var(--warning)">Исправь ошибки с учётом комментария преподавателя и отправь ответ повторно. История попыток сохранится.</p>':''):'')+'</div>':'';
   return '<article id="assignment-'+E(a.id)+'" style="padding:14px 0;border-bottom:1px solid var(--border)"><h3>'+E(a.title)+'</h3>'+meta+(a.topic?'<b>Тема:</b> '+E(a.topic):'')+'<p style="white-space:pre-wrap">'+E(a.instructions)+'</p>'+(a.criteria?'<details><summary>Критерии</summary><p style="white-space:pre-wrap">'+E(a.criteria)+'</p></details>':'')+submitForm+reviewPanel+'</article>';
 }
@@ -176,10 +176,21 @@ if(!staff)list.querySelectorAll(".taSubmit").forEach(form=>form.onsubmit=async e
    uploaded.push(result.id);
   }
   m.textContent="Отправка ответа…";
-  const result=await window.API.submitAssignment(form.dataset.id,form.elements.answer.value,uploaded.slice());
+  const submittedAttachmentIds=uploaded.slice();
+  const result=await window.API.submitAssignment(form.dataset.id,form.elements.answer.value,submittedAttachmentIds);
   if(!result||!result.success)throw Error(result&&result.error||"Ошибка отправки");
   uploaded.length=0;
-  m.textContent="Ответ и вложения отправлены.";load();
+  const cloudProvider=String(form.elements.cloudCopyProvider&&form.elements.cloudCopyProvider.value||"");
+  if(cloudProvider&&submittedAttachmentIds.length){
+   m.textContent="Ответ отправлен. Сохраняем личную копию…";
+   try{
+    const copy=await window.API.copyAssignmentAttachmentsToPersonalCloud(form.dataset.id,submittedAttachmentIds,cloudProvider);
+    if(!copy||!copy.success)throw Error(copy&&copy.error||"Облако не подтвердило сохранение копии.");
+    const saved=Array.isArray(copy.saved)?copy.saved.length:0,failed=Array.isArray(copy.failed)?copy.failed.length:0;
+    m.textContent=failed?"Ответ отправлен преподавателю. Копии сохранены: "+saved+"; не удалось сохранить: "+failed+". Проверьте подключение облака и повторите отправку копии.":"Ответ отправлен преподавателю; личных копий сохранено: "+saved+".";
+   }catch(copyError){m.textContent="Ответ отправлен преподавателю, но личную копию сохранить не удалось: "+copyError.message;}
+  }else m.textContent="Ответ и вложения отправлены.";
+  setTimeout(load,1800);
  }catch(error){
   if(uploaded.length&&window.API&&typeof window.API.discardAssignmentAttachments==="function"){
    try{
