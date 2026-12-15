@@ -48,7 +48,7 @@ window.renderTeacherStoragePage=function(){
       (files.length?'<ul class="teacher-storage-file-list">'+files.map(function(file,i){
        var size=Number(file.size||0),sizeLabel=size?(size<1024?size+" Б":(size/1024).toFixed(1)+" КБ"):"Размер не указан";
        var date=file.modifiedAt?new Date(file.modifiedAt).toLocaleString("ru-RU"):"";
-       return '<li><span class="teacher-storage-file-name">'+esc(file.name)+'</span><small>'+esc(sizeLabel)+(date?' · '+esc(date):'')+'</small><button class="btn ghost" type="button" data-download-file="'+i+'">Скачать</button></li>';
+       return '<li><span class="teacher-storage-file-name">'+esc(file.name)+'</span><small>'+esc(sizeLabel)+(date?' · '+esc(date):'')+'</small><button class="btn ghost" type="button" data-download-file="'+i+'"'+(size>2*1024*1024?' disabled title="Файл больше 2 МБ — скачайте его напрямую из облака"':'')+'>Скачать</button></li>';
       }).join("")+'</ul>':'<p>В папке портала пока нет файлов.</p>')+
       (r.truncated?'<p class="teacher-storage-files-note">Показаны первые 100 файлов. Остальные пока не отображаются.</p>':'')+
       '<p class="teacher-storage-files-note">Скачивание доступно для файлов до 2 МБ. Загрузка и удаление пока не добавлены.</p>';
