@@ -745,6 +745,8 @@ test("student assignment attachments can be copied only after submission to the 
   assert.match(backend, /email_\(row\[fh\.StudentEmail\] \|\| ""\) !== student\.email/);
   assert.match(backend, /String\(row\[fh\.Status\] \|\| ""\) !== "attached"/);
   assert.match(backend, /teacherCloudUploadFile_\(provider\.key, student\.email, bytes, mime, fileName\)/);
+  assert.match(backend, /teacherCloudUploadFile_\(provider\.key, student\.email, answerBlob\.getBytes\(\), "text\/plain", answerName\)/);
+  assert.match(backend, /case "copyassignmentattachmentstopersonalcloud"/);
   assert.match(api, /copyAssignmentAttachmentsToPersonalCloud:function\(assignmentId,attachmentIds,provider\)/);
   assert.match(ui, /name="cloudCopyProvider"/);
   assert.match(ui, /window\.API\.getTeacherCloudStorage\(\)/);
