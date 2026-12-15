@@ -241,6 +241,7 @@ function handleRequest_(e, bridge, suppliedParams) {
       case "getwebinars": result = getWebinars_(data); break;
       case "getwebinarattendance": result = getWebinarAttendance_(data); break;
       case "updatewebinarstatus": result = updateWebinarStatus_(data); break;
+      case "getpersonalcloudfiles": result = getPersonalCloudFiles_(data); break;
       case "getteachercloudstorage": result = getTeacherCloudStorage_(data); break;
       case "backupteachermaterials": result = backupTeacherMaterials_(data); break;
       case "previewteacherrestore": result = previewTeacherRestore_(data); break;
@@ -6685,6 +6686,52 @@ function teacherCloudDeleteFile_(providerKey, ownerEmail, encodedKey) {
   if (key === "onedrive") return teacherCloudFetch_(key, ownerEmail, "https://graph.microsoft.com/v1.0/me/drive/items/" + encodeURIComponent(remoteKey), { method: "delete" });
   if (key === "yandex") return teacherCloudFetch_(key, ownerEmail, "https://cloud-api.yandex.net/v1/disk/resources?path=" + encodeURIComponent(remoteKey), { method: "delete" });
   if (key === "dropbox") return teacherCloudFetch_(key, ownerEmail, "https://api.dropboxapi.com/2/files/delete_v2", { method: "post", contentType: "application/json", payload: JSON.stringify({ path: remoteKey }) });
+}
+
+
+/**
+ * Read-only personal cloud browser. Lists only files in the portal's app folder.
+ * No file contents or access tokens are returned to the browser.
+ */
+function getPersonalCloudFiles_(data) {
+  const user = auth_(data);
+  if (["teacher", "admin", "student"].indexOf(user.role) < 0) throw new Error("Личные файлы доступны только вошедшим пользователям.");
+  const provider = teacherCloudProvider_(data.provider), key = provider.key;
+  const items = [];
+  if (key === "google") {
+    const folderId = String(PropertiesService.getScriptProperties().getProperty(teacherCloudTokenKey_(user.email, "google") + "_FOLDER") || "");
+    if (!folderId) return { success: true, provider: key, files: [], truncated: false };
+    const q = "'" + folderId.replace(/'/g, "\\'") + "' in parents and trashed = false";
+    const response = teacherCloudFetch_(key, user.email, "https://www.googleapis.com/drive/v3/files?q=" + encodeURIComponent(q) + "&pageSize=100&orderBy=modifiedTime%20desc&fields=files(id,name,mimeType,size,modifiedTime)", { method: "get" });
+    const parsed = JSON.parse(response.getContentText() || "{}");
+    (parsed.files || []).forEach(function(file) {
+      if (!file || !file.id) return;
+      items.push({ id: String(file.id), name: String(file.name || "Без названия"), mimeType: String(file.mimeType || ""), size: Number(file.size || 0), modifiedAt: String(file.modifiedTime || "") });
+    });
+  } else if (key === "yandex") {
+    const url = "https://cloud-api.yandex.net/v1/disk/resources?path=" + encodeURIComponent("app:/") + "&limit=100&sort=-modified";
+    const parsed = JSON.parse(teacherCloudFetch_(key, user.email, url, { method: "get" }).getContentText() || "{}");
+    const embedded = parsed._embedded || {};
+    (embedded.items || []).forEach(function(file) {
+      if (!file || file.type !== "file" || !file.path) return;
+      items.push({ id: String(file.path), name: String(file.name || "Без названия"), mimeType: String(file.mime_type || ""), size: Number(file.size || 0), modifiedAt: String(file.modified || "") });
+    });
+  } else if (key === "onedrive") {
+    const parsed = JSON.parse(teacherCloudFetch_(key, user.email, "https://graph.microsoft.com/v1.0/me/drive/special/approot/children?$top=100&$select=id,name,size,file,lastModifiedDateTime", { method: "get" }).getContentText() || "{}");
+    (parsed.value || []).forEach(function(file) {
+      if (!file || !file.id || !file.file) return;
+      items.push({ id: String(file.id), name: String(file.name || "Без названия"), mimeType: String(file.file.mimeType || ""), size: Number(file.size || 0), modifiedAt: String(file.lastModifiedDateTime || "") });
+    });
+  } else if (key === "dropbox") {
+    const arg = JSON.stringify({ path: "", recursive: false, include_deleted: false, limit: 100 });
+    const parsed = JSON.parse(teacherCloudFetch_(key, user.email, "https://api.dropboxapi.com/2/files/list_folder", { method: "post", contentType: "application/json", payload: arg }).getContentText() || "{}");
+    (parsed.entries || []).forEach(function(file) {
+      if (!file || file[".tag"] !== "file" || !file.id) return;
+      items.push({ id: String(file.id), name: String(file.name || "Без названия"), mimeType: "", size: Number(file.size || 0), modifiedAt: String(file.server_modified || "") });
+    });
+  }
+  items.sort(function(a, b) { return String(b.modifiedAt).localeCompare(String(a.modifiedAt)); });
+  return { success: true, provider: key, files: items, truncated: items.length >= 100 };
 }
 
 function getTeacherCloudStorage_(data) {
