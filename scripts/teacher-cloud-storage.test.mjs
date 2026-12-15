@@ -109,8 +109,8 @@ test("teacher cloud backup API exports only owned accessible course content and 
  assert.match(page,/Создать резервную копию/);
 });
 test("teacher cloud backup controls refresh cached storage assets",()=>{
- assert.match(html,/teacher-storage\.js\?v=5/);
- assert.match(html,/teacher-storage\.css\?v=6/);
+ assert.match(html,/teacher-storage\.js\?v=6/);
+ assert.match(html,/teacher-storage\.css\?v=7/);
  assert.match(html,/service-worker\.js\?v=\d+/);
  assert.match(fs.readFileSync(new URL("../service-worker.js",import.meta.url),"utf8"),/portal-cache-v\d+/);
 });
@@ -151,8 +151,8 @@ test("restored attachments are validated and stored privately in portal Drive",(
  assert.match(gs,/teacherCloudDownloadFile_\(provider\.key, user\.email, match\[2\]\)/);
 });
 test("teacher storage restore UI uses refreshed cached assets",()=>{
- assert.match(html,/teacher-storage\.js\?v=5/);
- assert.match(html,/teacher-storage\.css\?v=6/);
+ assert.match(html,/teacher-storage\.js\?v=6/);
+ assert.match(html,/teacher-storage\.css\?v=7/);
  assert.match(html,/service-worker\.js\?v=\d+/);
  assert.match(fs.readFileSync(new URL("../service-worker.js",import.meta.url),"utf8"),/portal-cache-v\d+/);
 });
@@ -248,7 +248,7 @@ test("personal cloud file browser lists metadata only for the authenticated acco
  assert.match(page,/data-list=/);
  assert.match(page,/window\.API\.getPersonalCloudFiles\(provider\)/);
  assert.match(page,/esc\(file\.name\)/);
- assert.match(page,/Это только просмотр списка/);
+ assert.match(page,/Скачивание доступно/);
  const start=gs.indexOf("function getPersonalCloudFiles_(data)");
  const end=gs.indexOf("function getTeacherCloudStorage_(data)",start);
  const listFn=gs.slice(start,end);

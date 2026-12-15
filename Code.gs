@@ -242,6 +242,7 @@ function handleRequest_(e, bridge, suppliedParams) {
       case "getwebinarattendance": result = getWebinarAttendance_(data); break;
       case "updatewebinarstatus": result = updateWebinarStatus_(data); break;
       case "getpersonalcloudfiles": result = getPersonalCloudFiles_(data); break;
+      case "downloadpersonalcloudfile": result = downloadPersonalCloudFile_(data); break;
       case "getteachercloudstorage": result = getTeacherCloudStorage_(data); break;
       case "backupteachermaterials": result = backupTeacherMaterials_(data); break;
       case "previewteacherrestore": result = previewTeacherRestore_(data); break;
@@ -6727,13 +6728,30 @@ function getPersonalCloudFiles_(data) {
     const parsed = JSON.parse(teacherCloudFetch_(key, user.email, "https://api.dropboxapi.com/2/files/list_folder", { method: "post", contentType: "application/json", payload: arg }).getContentText() || "{}");
     (parsed.entries || []).forEach(function(file) {
       if (!file || file[".tag"] !== "file" || !file.id) return;
-      items.push({ id: String(file.id), name: String(file.name || "Без названия"), mimeType: "", size: Number(file.size || 0), modifiedAt: String(file.server_modified || "") });
+      items.push({ id: String(file.path_lower || file.path_display || ""), name: String(file.name || "Без названия"), mimeType: "", size: Number(file.size || 0), modifiedAt: String(file.server_modified || "") });
     });
   }
   items.sort(function(a, b) { return String(b.modifiedAt).localeCompare(String(a.modifiedAt)); });
   return { success: true, provider: key, files: items, truncated: items.length >= 100 };
 }
 
+/** Download a personal cloud file only after checking ownership in the app folder. */
+function downloadPersonalCloudFile_(data) {
+  const user = auth_(data);
+  if (["teacher", "admin", "student"].indexOf(user.role) < 0) throw new Error("Личные файлы доступны только вошедшим пользователям.");
+  const provider = teacherCloudProvider_(data.provider), key = provider.key;
+  const requestedId = String(data.fileId || "");
+  if (!requestedId || requestedId.length > 2048) throw new Error("Не выбран файл для скачивания.");
+  const listing = getPersonalCloudFiles_({ token: data.token, sessionToken: data.sessionToken, authToken: data.authToken, provider: key });
+  const file = (listing.files || []).filter(function(item) { return item.id === requestedId; })[0];
+  if (!file) throw new Error("Файл не найден в личной папке приложения. Обновите список файлов.");
+  if (Number(file.size || 0) > 2 * 1024 * 1024) throw new Error("Размер файла превышает безопасный лимит 2 МБ.");
+  const blob = teacherCloudDownloadFile_(key, user.email, encodeURIComponent(requestedId));
+  const bytes = blob.getBytes();
+  if (bytes.length > 2 * 1024 * 1024) throw new Error("Размер файла превышает безопасный лимит 2 МБ.");
+  const mime = String(blob.getContentType() || file.mimeType || "application/octet-stream").slice(0, 120);
+  return { success: true, fileName: String(file.name || "download").slice(0, 180), mimeType: mime, size: bytes.length, contentBase64: Utilities.base64Encode(bytes) };
+}
 function getTeacherCloudStorage_(data) {
   const user = auth_(data), isTeacher = ["teacher", "admin"].indexOf(user.role) >= 0;
   if (!isTeacher && user.role !== "student") throw new Error("Личные хранилища доступны только вошедшим пользователям.");
