@@ -6723,7 +6723,7 @@ function getPersonalCloudFiles_(data) {
       items.push({ id: String(file.id), name: String(file.name || "Без названия"), mimeType: String(file.file.mimeType || ""), size: Number(file.size || 0), modifiedAt: String(file.lastModifiedDateTime || "") });
     });
   } else if (key === "dropbox") {
-    const arg = JSON.stringify({ path: "", recursive: false, include_deleted: false, limit: 100 }).replace(/[\\u007f-\\uffff]/g, function(ch) { return "\\\\u" + ("0000" + ch.charCodeAt(0).toString(16)).slice(-4); });
+    const arg = JSON.stringify({ path: "", recursive: false, include_deleted: false, limit: 100 });
     const parsed = JSON.parse(teacherCloudFetch_(key, user.email, "https://api.dropboxapi.com/2/files/list_folder", { method: "post", contentType: "application/json", payload: arg }).getContentText() || "{}");
     (parsed.entries || []).forEach(function(file) {
       if (!file || file[".tag"] !== "file" || !file.id) return;
