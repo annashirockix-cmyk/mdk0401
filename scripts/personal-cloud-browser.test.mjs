@@ -31,7 +31,7 @@ test("storage cabinet displays only escaped metadata from the read-only list", (
   assert.match(page, /esc\(file\.name\)/);
   assert.match(page, /teacherStorageFiles/);
   assert.match(css, /\.teacher-storage-files/);
-  assert.match(page, /Это только просмотр списка/);
+  assert.match(page, /Скачивание доступно/);
 });
 
 
