@@ -37,7 +37,7 @@ test("social feed and personal messages expose retry controls after load failure
  assert.match(messages, /role="alert"/);
  assert.ok(messages.includes('function setStatus(s){var node=$("messagesStatus");if(node)node.textContent=s||"";}'));
  assert.ok(group.includes('function status(t){var node=$("gcStatus");if(node)node.textContent=t||"";}'));
- assert.ok(html.includes("social-community.js?v=10"));
+ assert.ok(html.includes("social-community.js?v=11"));
  assert.ok(html.includes("messages.js?v=7"));
  assert.ok(read("social-design.css").includes(".sc-error"));
 });
@@ -53,4 +53,16 @@ test("private profile cabinet is reachable from shared social navigation without
   assert.match(app, /#\/account/);
   assert.match(styles, /\.profile-cover/);
   assert.doesNotMatch(app, /data-online|onlineStatus|В сети/);
+});
+
+
+test("social feed search filters loaded posts by author, publication text and comments without changing the API", () => {
+  assert.match(social, /id="scFeedSearch"/);
+  assert.match(social, /loadedPosts\.filter/);
+  assert.match(social, /p\.authorName,p\.body,comments/);
+  assert.match(social, /Поиск выполняется по публикациям, которые сейчас загружены в ленту/);
+  assert.match(social, /API\.getSocialFeed\(\)/);
+  assert.doesNotMatch(social, /searchSocialFeed|searchFeedPosts/);
+  assert.ok(read("index.html").includes("social-community.js?v=11"));
+  assert.ok(read("service-worker.js").includes("portal-cache-v533"));
 });
