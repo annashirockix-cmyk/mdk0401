@@ -2127,7 +2127,7 @@ test("social feed cards expose scoped responsive styling without adding unsuppor
   assert.match(styles, /\.sc-post-actions/);
   assert.match(styles, /@media\(max-width:520px\)/);
   assert.ok(html.includes("social-community.js?v=11"));
-  assert.ok(sw.includes("portal-cache-v534"));
+  assert.ok(sw.includes("portal-cache-v535"));
   assert.doesNotMatch(social, /data-repost|data-post-media/);
 });
 
