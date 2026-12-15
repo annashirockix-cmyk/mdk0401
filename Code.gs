@@ -243,6 +243,7 @@ function handleRequest_(e, bridge, suppliedParams) {
       case "updatewebinarstatus": result = updateWebinarStatus_(data); break;
       case "getpersonalcloudfiles": result = getPersonalCloudFiles_(data); break;
       case "downloadpersonalcloudfile": result = downloadPersonalCloudFile_(data); break;
+      case "copyassignmentattachmentstopersonalcloud": result = copyAssignmentAttachmentsToPersonalCloud_(data); break;
       case "getteachercloudstorage": result = getTeacherCloudStorage_(data); break;
       case "backupteachermaterials": result = backupTeacherMaterials_(data); break;
       case "previewteacherrestore": result = previewTeacherRestore_(data); break;
@@ -6694,6 +6695,71 @@ function teacherCloudDeleteFile_(providerKey, ownerEmail, encodedKey) {
  * Read-only personal cloud browser. Lists only files in the portal's app folder.
  * No file contents or access tokens are returned to the browser.
  */
+/** Copy only the signed-in student's already-submitted assignment attachments to their own connected app folder. */
+function copyAssignmentAttachmentsToPersonalCloud_(data) {
+  const student = auth_(data);
+  if (student.role !== "student") throw new Error("Личную копию работы может сохранять только обучающийся.");
+  const assignmentId = String(data.assignmentId || "").trim();
+  const attachmentIds = Array.isArray(data.attachmentIds) ? data.attachmentIds.map(String).filter(Boolean) : [];
+  if (!assignmentId || !attachmentIds.length || attachmentIds.length > 5 || new Set(attachmentIds).size !== attachmentIds.length) {
+    throw new Error("Выберите от 1 до 5 вложений отправленной работы.");
+  }
+  const provider = teacherCloudProvider_(data.provider);
+  const props = PropertiesService.getScriptProperties();
+  const tokenRaw = props.getProperty(teacherCloudTokenKey_(student.email, provider.key));
+  let token = null;
+  try { token = tokenRaw ? JSON.parse(tokenRaw) : null; } catch (e) {}
+  if (!token || !token.refreshToken) throw new Error("Выбранное облако не подключено к вашей учётной записи.");
+  teacherCloudAccessToken_(student.email, provider.key);
+
+  const assignments = assignments_(), assignmentRows = assignments.getDataRange().getValues(), ah = headerMap_(assignments);
+  const assignment = assignmentRows.slice(1).find(function(row) { return String(row[ah.Id] || "") === assignmentId; });
+  if (!assignment) throw new Error("Задание не найдено.");
+  assignmentEligible_(student, assignment);
+  if (String(assignment[ah.Status] || "active") !== "active") throw new Error("Это задание больше не принимает ответы.");
+
+  const submissions = assignmentSubmissions_(), submissionRows = submissions.getDataRange().getValues(), sh = headerMap_(submissions);
+  const submissionIndex = submissionRows.slice(1).findIndex(function(row) {
+    return String(row[sh.AssignmentId] || "") === assignmentId && email_(row[sh.StudentEmail] || "") === student.email;
+  });
+  if (submissionIndex < 0) throw new Error("Сначала отправьте работу преподавателю.");
+  const submission = submissionRows[submissionIndex + 1];
+  const submissionId = String(submission[sh.Id] || "");
+  let submittedAttachments = [];
+  try { submittedAttachments = JSON.parse(String(submission[sh.AttachmentsJSON] || "[]")); } catch (e) {}
+  const submittedIds = new Set((Array.isArray(submittedAttachments) ? submittedAttachments : []).map(function(item) { return String(item && item.id || ""); }));
+  if (attachmentIds.some(function(fileId) { return !submittedIds.has(fileId); })) {
+    throw new Error("Можно копировать только файлы, приложенные к вашей последней отправленной работе.");
+  }
+
+  const fileSheet = assignmentFiles_(), fileRows = fileSheet.getDataRange().getValues(), fh = headerMap_(fileSheet);
+  const saved = [], failed = [];
+  attachmentIds.forEach(function(fileId) {
+    try {
+      const fileIndex = fileRows.slice(1).findIndex(function(row) { return String(row[fh.Id] || "") === fileId; });
+      if (fileIndex < 0) throw new Error("Вложение не найдено.");
+      const row = fileRows[fileIndex + 1];
+      if (email_(row[fh.StudentEmail] || "") !== student.email ||
+          String(row[fh.AssignmentId] || "") !== assignmentId ||
+          String(row[fh.SubmissionId] || "") !== submissionId ||
+          String(row[fh.Status] || "") !== "attached") {
+        throw new Error("Нет доступа к этому вложению или оно не относится к последней отправке.");
+      }
+      const file = DriveApp.getFileById(String(row[fh.DriveFileId] || ""));
+      const blob = file.getBlob(), bytes = blob.getBytes();
+      if (!bytes.length || bytes.length > 3000000) throw new Error("Размер вложения превышает 3 МБ.");
+      const mime = String(blob.getContentType() || row[fh.MimeType] || "").toLowerCase();
+      if (mime !== String(row[fh.MimeType] || "").toLowerCase()) throw new Error("Тип файла не совпадает с записью вложения.");
+      const fileName = String(row[fh.FileName] || file.getName() || "assignment-file").slice(0, 100);
+      teacherCloudUploadFile_(provider.key, student.email, bytes, mime, fileName);
+      saved.push({ id: fileId, fileName: fileName });
+    } catch (error) {
+      failed.push({ id: fileId, error: String(error && error.message ? error.message : error).slice(0, 240) });
+    }
+  });
+  return { success: true, provider: provider.key, saved: saved, failed: failed };
+}
+
 function getPersonalCloudFiles_(data) {
   const user = auth_(data);
   if (["teacher", "admin", "student"].indexOf(user.role) < 0) throw new Error("Личные файлы доступны только вошедшим пользователям.");
