@@ -735,3 +735,21 @@ test("assignment attachments are private, tied to the student and attempt, and r
   assert.throws(() => api.getAssignmentAttachment_({ token: "otherStudentToken", attachmentId: upload.id }), /доступ/);
   assert.throws(() => api.getAssignmentAttachment_({ token: "otherTeacherToken", attachmentId: upload.id }), /прав|доступ/);
 });
+
+
+test("student assignment attachments can be copied only after submission to the student's own connected cloud", () => {
+  assert.match(backend, /function copyAssignmentAttachmentsToPersonalCloud_\(data\)/);
+  assert.match(backend, /student\.role !== "student"/);
+  assert.match(backend, /teacherCloudTokenKey_\(student\.email, provider\.key\)/);
+  assert.match(backend, /submittedIds\.has\(fileId\)/);
+  assert.match(backend, /email_\(row\[fh\.StudentEmail\] \|\| ""\) !== student\.email/);
+  assert.match(backend, /String\(row\[fh\.Status\] \|\| ""\) !== "attached"/);
+  assert.match(backend, /teacherCloudUploadFile_\(provider\.key, student\.email, bytes, mime, fileName\)/);
+  assert.match(backend, /teacherCloudUploadFile_\(provider\.key, student\.email, answerBlob\.getBytes\(\), "text\/plain", answerName\)/);
+  assert.match(backend, /case "copyassignmentattachmentstopersonalcloud"/);
+  assert.match(api, /copyAssignmentAttachmentsToPersonalCloud:function\(assignmentId,attachmentIds,provider\)/);
+  assert.match(ui, /name="cloudCopyProvider"/);
+  assert.match(ui, /window\.API\.getTeacherCloudStorage\(\)/);
+  assert.match(ui, /window\.API\.copyAssignmentAttachmentsToPersonalCloud\(form\.dataset\.id,submittedAttachmentIds,cloudProvider\)/);
+  assert.match(ui, /Ответ отправлен преподавателю, но личную копию сохранить не удалось/);
+});
