@@ -33,3 +33,15 @@ test("storage cabinet displays only escaped metadata from the read-only list", (
   assert.match(css, /\.teacher-storage-files/);
   assert.match(page, /Это только просмотр списка/);
 });
+
+
+test("personal cloud downloads verify ownership in the app folder and enforce a small size cap", () => {
+  assert.match(code, /function downloadPersonalCloudFile_\(data\)/);
+  assert.match(code, /Файл не найден в личной папке приложения/);
+  assert.match(code, /2 \* 1024 \* 1024/);
+  assert.match(code, /contentBase64: Utilities\.base64Encode\(bytes\)/);
+  assert.match(code, /case "downloadpersonalcloudfile": result = downloadPersonalCloudFile_\(data\); break;/);
+  assert.match(api, /downloadPersonalCloudFile:function\(provider,fileId\)/);
+  assert.match(page, /data-download-file=/);
+  assert.match(page, /window\.API\.downloadPersonalCloudFile\(provider,file\.id\)/);
+});
