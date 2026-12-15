@@ -45,14 +45,28 @@ window.renderTeacherStoragePage=function(){
     var files=Array.isArray(r.files)?r.files:[];
     panel.hidden=false;
     panel.innerHTML='<h2>Файлы в '+esc((providers.find(function(p){return p.id===provider;})||{}).name||provider)+'</h2>'+
-      (files.length?'<ul class="teacher-storage-file-list">'+files.map(function(file){
+      (files.length?'<ul class="teacher-storage-file-list">'+files.map(function(file,i){
        var size=Number(file.size||0),sizeLabel=size?(size<1024?size+" Б":(size/1024).toFixed(1)+" КБ"):"Размер не указан";
        var date=file.modifiedAt?new Date(file.modifiedAt).toLocaleString("ru-RU"):"";
-       return '<li><span class="teacher-storage-file-name">'+esc(file.name)+'</span><small>'+esc(sizeLabel)+(date?' · '+esc(date):'')+'</small></li>';
+       return '<li><span class="teacher-storage-file-name">'+esc(file.name)+'</span><small>'+esc(sizeLabel)+(date?' · '+esc(date):'')+'</small><button class="btn ghost" type="button" data-download-file="'+i+'">Скачать</button></li>';
       }).join("")+'</ul>':'<p>В папке портала пока нет файлов.</p>')+
       (r.truncated?'<p class="teacher-storage-files-note">Показаны первые 100 файлов. Остальные пока не отображаются.</p>':'')+
-      '<p class="teacher-storage-files-note">Это только просмотр списка. Скачивание, загрузка и удаление будут добавлены после проверки безопасных операций.</p>';
-    message("Список файлов загружен.");
+      '<p class="teacher-storage-files-note">Скачивание доступно для файлов до 2 МБ. Загрузка и удаление пока не добавлены.</p>';
+    panel.querySelectorAll("[data-download-file]").forEach(function(downloadBtn){
+      downloadBtn.addEventListener("click",function(){
+       var file=files[Number(downloadBtn.getAttribute("data-download-file"))];
+       if(!file)return;
+       downloadBtn.disabled=true;message("Подготавливаем файл для скачивания…");
+       window.API.downloadPersonalCloudFile(provider,file.id).then(function(result){
+        if(!result||!result.success||!result.contentBase64)throw Error(result&&result.error||"Не удалось скачать файл");
+        var link=document.createElement("a");
+        link.href="data:"+(result.mimeType||"application/octet-stream")+";base64,"+result.contentBase64;
+        link.download=String(result.fileName||file.name||"download");
+        document.body.appendChild(link);link.click();link.remove();message("Файл подготовлен к скачиванию.");
+       }).catch(function(error){message(error.message,true);}).finally(function(){downloadBtn.disabled=false;});
+      });
+     });
+     message("Список файлов загружен.");
    }).catch(function(e){message(e.message,true);}).finally(function(){btn.disabled=false;});
   });});
   cards.querySelectorAll("[data-backup]").forEach(function(btn){btn.addEventListener("click",function(){
