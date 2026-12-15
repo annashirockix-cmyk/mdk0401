@@ -110,7 +110,7 @@ test("teacher cloud backup API exports only owned accessible course content and 
 });
 test("teacher cloud backup controls refresh cached storage assets",()=>{
  assert.match(html,/teacher-storage\.js\?v=5/);
- assert.match(html,/teacher-storage\.css\?v=5/);
+ assert.match(html,/teacher-storage\.css\?v=6/);
  assert.match(html,/service-worker\.js\?v=\d+/);
  assert.match(fs.readFileSync(new URL("../service-worker.js",import.meta.url),"utf8"),/portal-cache-v\d+/);
 });
@@ -152,7 +152,7 @@ test("restored attachments are validated and stored privately in portal Drive",(
 });
 test("teacher storage restore UI uses refreshed cached assets",()=>{
  assert.match(html,/teacher-storage\.js\?v=5/);
- assert.match(html,/teacher-storage\.css\?v=5/);
+ assert.match(html,/teacher-storage\.css\?v=6/);
  assert.match(html,/service-worker\.js\?v=\d+/);
  assert.match(fs.readFileSync(new URL("../service-worker.js",import.meta.url),"utf8"),/portal-cache-v\d+/);
 });
@@ -254,4 +254,12 @@ test("personal cloud file browser lists metadata only for the authenticated acco
  const listFn=gs.slice(start,end);
  assert.doesNotMatch(listFn,/teacherCloudDeleteFile_|teacherCloudUploadFile_|DriveApp/);
  for(const provider of ["google","yandex","onedrive","dropbox"]) assert.ok(listFn.includes('key === "'+provider+'"'));
+});
+
+test("Google personal cloud connection stays on drive.file and lists only the portal app folder",()=>{
+ assert.match(gs,/scope: "openid email https:\/\/www\.googleapis\.com\/auth\/drive\.file"/);
+ assert.match(gs,/const q = "'\"?\x27?\x27?\x27?" \+ folderId/);
+ assert.match(gs,/\x27 in parents and trashed = false/);
+ assert.match(gs,/teacherCloudTokenKey_\(user\.email, "google"\) \+ "_FOLDER"/);
+ assert.doesNotMatch(gs,/scope: "[^"]*https:\/\/www\.googleapis\.com\/auth\/drive(?:\s|")/);
 });
