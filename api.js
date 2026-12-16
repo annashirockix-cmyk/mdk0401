@@ -17,9 +17,13 @@ function clearStoredSessionToken() {
   try { localStorage.removeItem("mdk.session"); } catch(e) {}
   try { sessionStorage.removeItem("mdk.session"); } catch(e) {}
 }
-// HtmlService can wrap its response in a nested sandbox frame. Accept only the
-// request iframe itself or one of its descendants; the per-request nonce below
-// still binds every accepted message to this exact request.
+// Apps Script bridge HTML posts through window.top, so the portal receives
+// the message from its own window. Require that exact sender AND a trusted
+// Google HtmlService origin; the per-request nonce binds the response.
+function isPortalBridgeSource(source) {
+  return !!source && source === window;
+}
+
 function isTrustedBridgeOrigin(origin) {
   // Apps Script may deliver HtmlService through a nested googleusercontent.com
   // frame. The response nonce binds the message to this exact request.
@@ -124,7 +128,7 @@ function fetchAPI(action, params, method, timeoutMs) {
         if (!message || message.channel !== "mdk-portal-api") return;
         bridgeDiagnostics.messages++;
         bridgeDiagnostics.lastOrigin = String(event.origin || "");
-        if (!isTrustedBridgeOrigin(event.origin)) {
+        if (!isPortalBridgeSource(event.source) || !isTrustedBridgeOrigin(event.origin)) {
           bridgeDiagnostics.sourceRejected++;
           return;
         }
