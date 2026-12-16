@@ -644,3 +644,19 @@ test("KTP orphan cleanup previews exact rows before deleting only orphan plan re
  assert.ok(render.includes("window.API.deleteCustomContent(plan.id,courseId)"));
  assert.ok(render.includes("лекции, файлы, тесты и остальные материалы не затрагиваются"));
 });
+
+test("damaged course content diagnostics read only matching payload rows and retain previews", () => {
+ const server = read("Code.gs");
+ const start = server.indexOf("function diagnoseCourseContent_(data)");
+ const end = server.indexOf("\\nfunction readCourseContentPayload_", start);
+ assert.ok(start >= 0 && end > start, "diagnostic function must be present");
+ const diagnostic = server.slice(start, end);
+ assert.ok(diagnostic.includes("createTextFinder(contentId).matchEntireCell(true).findAll()"));
+ assert.ok(diagnostic.includes("getRange(found[0].getRow(), 1, 1, 8).getValues()[0]"));
+ assert.ok(diagnostic.includes("getRange(blockStart, 1, blockEnd - blockStart + 1, 5).getValues()"));
+ assert.ok(diagnostic.includes("headPreview:"));
+ assert.ok(diagnostic.includes("tailPreview:"));
+ assert.ok(diagnostic.includes("finalChunkPreview:"));
+ assert.ok(!diagnostic.includes("getRange(2, 1, lastRow - 1, 8).getValues()"));
+ assert.ok(!diagnostic.includes("getRange(2, 1, chunkLastRow - 1, 5).getValues()"));
+});
