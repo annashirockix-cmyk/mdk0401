@@ -13,6 +13,21 @@ test("successful lecture saves stay visible when the follow-up list refresh fail
  assert.ok(editor.includes("Добавлена в список редактора; серверный список пока не подтвердил обновление."));
 });
 
+test("lecture save confirmation checks the refreshed server snapshot before restoring the optimistic local row", () => {
+ const editor = read("course-admin.js");
+ const saveStart = editor.indexOf('return new Promise(resolve=>refreshContent(function(loadSucceeded){', editor.indexOf('$("saveLectureBtn").onclick'));
+ const saveEnd = editor.indexOf('}));', saveStart);
+ assert.ok(saveStart >= 0 && saveEnd > saveStart);
+ const confirmation = editor.slice(saveStart, saveEnd);
+ const serverLookup = confirmation.indexOf('const persisted=records("lecture",topicId)');
+ const localRestore = confirmation.indexOf("upsertLectureInEditor(payload)");
+ assert.ok(serverLookup >= 0 && localRestore > serverLookup,
+  "the refreshed server row must be inspected before the optimistic local copy is restored");
+ assert.ok(confirmation.includes('String(persisted.content||"")===content'));
+ assert.ok(confirmation.includes('String(persisted.homework||"")===String(payload.homework||"")'));
+ assert.ok(confirmation.includes("resolve(loadSucceeded===true&&matches)"));
+});
+
 test("admin editor lists additional lectures across the selected course and opens their own topic", () => {
  const editor = read("course-admin.js");
  assert.ok(editor.includes("String(x.mdkId)===String(courseSel.value)&&String(x.topicId)===String(topicId)"));
