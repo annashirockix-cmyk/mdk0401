@@ -648,7 +648,7 @@ test("KTP orphan cleanup previews exact rows before deleting only orphan plan re
 test("damaged course content diagnostics read only matching payload rows and retain previews", () => {
  const server = read("Code.gs");
  const start = server.indexOf("function diagnoseCourseContent_(data)");
- const end = server.indexOf("\\nfunction readCourseContentPayload_", start);
+ const end = server.indexOf("\nfunction readCourseContentPayload_", start);
  assert.ok(start >= 0 && end > start, "diagnostic function must be present");
  const diagnostic = server.slice(start, end);
  assert.ok(diagnostic.includes("createTextFinder(contentId).matchEntireCell(true).findAll()"));
