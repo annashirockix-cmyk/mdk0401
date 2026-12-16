@@ -571,6 +571,21 @@ test("admin bulk lecture cleanup panels are absent from the course editor", () =
  assert.equal(editor.includes('id="bulkDeleteOtherDisciplinesPanel"'),false);
 });
 
+test("large course content chunks are verified before a manifest is returned", () => {
+ const server = read("Code.gs");
+ const start = server.indexOf("function writeCourseContentPayload_");
+ const end = server.indexOf("function readCourseContentMarker_", start);
+ const writer = server.slice(start, end);
+ assert.ok(writer.includes("JSON.parse(text)"), "malformed JSON must be rejected before writing");
+ assert.ok(writer.includes("const firstRow = chunks.getLastRow() + 1"));
+ assert.ok(writer.includes("chunks.getRange(firstRow, 1, rows.length, 5).getValues()"));
+ assert.ok(writer.includes("String(actual[1]) !== version"));
+ assert.ok(writer.includes("Number(actual[2]) !== i"));
+ assert.ok(writer.includes("reconstructed !== text"));
+ assert.ok(writer.includes("deleteCourseContentChunks_(contentId, version)"));
+ assert.ok(writer.includes("Запись не опубликована"));
+});
+
 test("obsolete Mastercam topics mc-t11 and mc-t12 are removed without disturbing adjacent course topics", () => {
  const data = read("data-mastercam.js");
  assert.ok(!data.includes('"mc-t11"'));
