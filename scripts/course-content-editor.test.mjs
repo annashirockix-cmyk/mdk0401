@@ -660,3 +660,14 @@ test("damaged course content diagnostics read only matching payload rows and ret
  assert.ok(!diagnostic.includes("getRange(2, 1, lastRow - 1, 8).getValues()"));
  assert.ok(!diagnostic.includes("getRange(2, 1, chunkLastRow - 1, 5).getValues()"));
 });
+
+
+test("final KTP includes only scheduled sessions with positive theory or practice hours", () => {
+ const editor=read("course-admin.js");
+ const start=editor.indexOf("function renderCoursePlanSection()");
+ const end=editor.indexOf("function bindKtpSave",start);
+ const render=editor.slice(start,end);
+ assert.ok(render.includes("g.sessions.filter(function(p){return (Number(p.theoryHours)||0)+(Number(p.practiceHours)||0)>0;})"),"zero-hour placeholders stay editable but are omitted from the final KTP");
+ assert.ok(render.includes("g.sessions.some(function(p){return (Number(p.theoryHours)||0)+(Number(p.practiceHours)||0)>0;})"),"topics with only zero-hour placeholders remain marked as unscheduled");
+ assert.ok(render.includes("const scheduled=groups.reduce((n,g)=>n+g.sessions.filter(function(p){return (Number(p.theoryHours)||0)+(Number(p.practiceHours)||0)>0;}).length,0)"),"scheduled count excludes zero-hour placeholders");
+});
