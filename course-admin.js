@@ -1127,10 +1127,12 @@
         upsertLectureInEditor(payload);
         renderSaved();
         return new Promise(resolve=>refreshContent(function(loadSucceeded){
+          // Check the fresh server snapshot before restoring the local optimistic row.
+          // Otherwise the local upsert above can make a missing server record look confirmed.
+          const persisted=records("lecture",topicId).find(function(item){return String(item.id)===String(id);});
+          const matches=!!persisted&&String(persisted.mdkId||"")===String(courseSel.value)&&String(persisted.topicId||"")===String(topicId)&&String(persisted.type||"lecture")==="lecture"&&String(persisted.title||"")===title&&String(persisted.content||"")===content&&String(persisted.homework||"")===String(payload.homework||"");
           upsertLectureInEditor(payload);
           renderSaved();
-          const persisted=records("lecture",topicId).find(function(item){return String(item.id)===String(id);});
-          const matches=!!persisted&&String(persisted.mdkId||"")===String(courseSel.value)&&String(persisted.topicId||"")===String(topicId)&&String(persisted.title||"")===title;
           resolve(loadSucceeded===true&&matches);
         }));
       }).then(listConfirmed=>{
