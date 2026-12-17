@@ -734,9 +734,15 @@
         try{
           const activitySelect=row.querySelector(".ktp-activity"),activityKey=activitySelect?activitySelect.value:"",activity=activitySelect&&activitySelect.selectedOptions?activitySelect.selectedOptions[0]:null;
           const activityCode=activity&&activity.value?String(activity.dataset.code||""):"",activityType=activity&&activity.value?String(activity.dataset.type||""):"",lectureId=activity&&activity.value?String(activity.dataset.lectureId||""):"",sourceLectureCode=activityType==="lecture"&&activityKey.indexOf("lecture:")===0?activityCode:"";
-          const result=await window.API.saveCustomContent({id:id,mdkId:courseSel.value,topicId:topicId,type:"lessonplan",title:row.querySelector(".ktp-title").value.trim()||"Занятие",content:"",date:row.querySelector(".ktp-date").value,lessonType:row.querySelector(".ktp-kind").value,pairCount:pairs,theoryHours:theory,practiceHours:practice,sessionId:sessionId,activityKey:activityKey,activityCode:activityCode,activityType:activityType,lectureId:lectureId,sourceLectureCode:sourceLectureCode,group:row.querySelector(".ktp-group").value.trim(),semester:row.querySelector(".ktp-semester").value});
+          const savePayload={id:id,mdkId:courseSel.value,topicId:topicId,type:"lessonplan",title:row.querySelector(".ktp-title").value.trim()||"Занятие",content:"",date:row.querySelector(".ktp-date").value,lessonType:row.querySelector(".ktp-kind").value,pairCount:pairs,theoryHours:theory,practiceHours:practice,sessionId:sessionId,activityKey:activityKey,activityCode:activityCode,activityType:activityType,lectureId:lectureId,sourceLectureCode:sourceLectureCode,group:row.querySelector(".ktp-group").value.trim(),semester:row.querySelector(".ktp-semester").value};
+          const result=await window.API.saveCustomContent(savePayload);
           if(!result||!result.success)throw new Error(result&&result.error||"Не удалось сохранить занятие КТП.");
-          await new Promise(resolve=>refreshContent(resolve));$("lectureStatus").textContent="Занятие КТП сохранено ✓";
+          const refreshed=await new Promise(resolve=>refreshContent(resolve));
+          const savedPlan=(window.customContent.lessonPlans||[]).find(function(item){return String(item.id)===id&&String(item.mdkId)===String(courseSel.value);});
+          const verifiedFields=["topicId","title","date","lessonType","pairCount","theoryHours","practiceHours","sessionId","activityKey","activityCode","activityType","lectureId","sourceLectureCode","group","semester"];
+          const verified=refreshed&&savedPlan&&verifiedFields.every(function(field){return String(savedPlan[field]==null?"":savedPlan[field])===String(savePayload[field]==null?"":savePayload[field]);});
+          if(!verified)throw new Error("Сервер принял запрос, но повторная проверка записи КТП не подтвердила все поля. Не повторяйте сохранение сразу: обновите список и проверьте занятие.");
+          $("lectureStatus").textContent="Занятие КТП сохранено и проверено на сервере ✓";
         }catch(error){window.showToast(error.message||"Ошибка сохранения КТП.","err");}
         finally{button.disabled=false;button.textContent="Сохранить";}
       };
