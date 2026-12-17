@@ -64,5 +64,5 @@ test("social feed search filters loaded posts by author, publication text and co
   assert.match(social, /API\.getSocialFeed\(\)/);
   assert.doesNotMatch(social, /searchSocialFeed|searchFeedPosts/);
   assert.ok(read("index.html").includes("social-community.js?v=11"));
-  assert.ok(read("service-worker.js").includes("portal-cache-v537"));
+  assert.ok(read("service-worker.js").includes("portal-cache-v538"));
 });
