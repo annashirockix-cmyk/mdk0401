@@ -195,7 +195,7 @@ test("KTP supports parallel groups and semester filters while preserving legacy 
   assert.match(editor, /class="self-input ktp-group"/);
   assert.match(editor, /list="ktpGroupSuggestions"/);
   assert.match(editor, /<datalist id="ktpGroupSuggestions">/);
-  assert.match(editor, /groupNames\\.map\\(function\\(name\\)/);
+  assert.match(editor, /groupNames\.map\(function\(name\)/);
   assert.match(editor, /class="self-input ktp-semester"/);
   assert.match(editor, /visibleAllCoursePlans/);
   assert.match(editor, /activeGroupFilter==="unassigned"/);
