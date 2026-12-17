@@ -187,3 +187,19 @@ test("KTP excludes orphan topics and offers cleanup limited to obsolete lesson-p
   assert.match(editor, /API\.deleteCustomContent\(plan\.id,courseId\)/);
   assert.match(editor, /Лекции и другие материалы останутся без изменений/);
 });
+
+
+test("KTP supports parallel groups and semester filters while preserving legacy unassigned sessions", () => {
+  assert.match(editor, /id="ktpGroupFilter"/);
+  assert.match(editor, /id="ktpSemesterFilter"/);
+  assert.match(editor, /class="self-input ktp-group"/);
+  assert.match(editor, /class="self-input ktp-semester"/);
+  assert.match(editor, /visibleAllCoursePlans/);
+  assert.match(editor, /activeGroupFilter==="unassigned"/);
+  assert.match(editor, /activeSemesterFilter==="unassigned"/);
+  assert.match(editor, /group:row\.querySelector\("\.ktp-group"\)\.value\.trim\(\)/);
+  assert.match(editor, /semester:row\.querySelector\("\.ktp-semester"\)\.value/);
+  assert.match(editor, /"Учебная группа","Семестр"/);
+  assert.match(editor, /r\.group,r\.semester/);
+  assert.match(editor, /Старые занятия без группы и семестра остаются/);
+});
