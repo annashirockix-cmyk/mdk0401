@@ -227,6 +227,12 @@ test("KTP group and semester survive save, server refresh and editor re-render",
   const save = editor.slice(saveStart, saveEnd);
   assert.match(save, /group:row\.querySelector\("\.ktp-group"\)\.value\.trim\(\)/);
   assert.match(save, /semester:row\.querySelector\("\.ktp-semester"\)\.value/);
+  assert.match(save, /const refreshed=await new Promise\(resolve=>refreshContent\(resolve\)\)/);
+  assert.match(save, /const savedPlan=\(window\.customContent\.lessonPlans\|\|\[\]\)\.find/);
+  assert.match(save, /verifiedFields=\["topicId","title","date","lessonType","pairCount","theoryHours","practiceHours","sessionId","activityKey","activityCode","activityType","lectureId","sourceLectureCode","group","semester"\]/);
+  assert.match(save, /const verified=refreshed&&savedPlan&&verifiedFields\.every/);
+  assert.match(save, /не подтвердила все поля/);
+  assert.match(save, /сохранено и проверено на сервере/);
   assert.match(apiSource, /saveCustomContent:function\(data\)\{return fetchAPI\("saveCustomContent",data\|\|\{\},"POST",120000\);\}/);
 
   const loaderStart = appSource.indexOf("window.loadGlobalCustomContent = function(callback)");
