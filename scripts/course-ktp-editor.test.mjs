@@ -227,7 +227,8 @@ test("KTP group and semester survive save, server refresh and editor re-render",
   assert.match(apiSource, /saveCustomContent:function\(data\)\{return fetchAPI\("saveCustomContent",data\|\|\{\},"POST",120000\);\}/);
 
   const loaderStart = appSource.indexOf("window.loadGlobalCustomContent = function(callback)");
-  const loaderEnd = appSource.indexOf("window.invalidateGlobalCustomContentLoad", loaderStart);
+  const loaderEndMarker = appSource.indexOf("\n};\n", loaderStart);
+  const loaderEnd = loaderEndMarker >= 0 ? loaderEndMarker + 3 : -1;
   assert.ok(loaderStart >= 0 && loaderEnd > loaderStart);
   const loader = appSource.slice(loaderStart, loaderEnd);
   assert.match(loader, /window\.customContent\.lessonPlans = rows\.filter\(function\(d\) \{ return d\.type === "lessonplan"; \}\)/);
