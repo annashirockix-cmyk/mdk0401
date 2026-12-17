@@ -206,3 +206,42 @@ test("KTP supports parallel groups and semester filters while preserving legacy 
   assert.match(editor, /r\.group,r\.semester/);
   assert.match(editor, /Старые занятия без группы и семестра остаются/);
 });
+
+
+test("KTP group and semester survive save, server refresh and editor re-render", () => {
+  const appSource = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const apiSource = readFileSync(new URL("../api.js", import.meta.url), "utf8");
+  const refreshStart = editor.indexOf("function refreshContent(done)");
+  const refreshEnd = editor.indexOf("function upsertLectureInEditor", refreshStart);
+  assert.ok(refreshStart >= 0 && refreshEnd > refreshStart);
+  const refresh = editor.slice(refreshStart, refreshEnd);
+  assert.match(refresh, /window\.loadGlobalCustomContent\(function\(loadSucceeded\)/);
+  assert.match(refresh, /renderSaved\(\)/);
+
+  const saveStart = editor.indexOf("function bindKtpSave(button)");
+  const saveEnd = editor.indexOf("function renderSaved()", saveStart);
+  assert.ok(saveStart >= 0 && saveEnd > saveStart);
+  const save = editor.slice(saveStart, saveEnd);
+  assert.match(save, /group:row\.querySelector\("\.ktp-group"\)\.value\.trim\(\)/);
+  assert.match(save, /semester:row\.querySelector\("\.ktp-semester"\)\.value/);
+  assert.match(apiSource, /saveCustomContent:function\(data\)\{return fetchAPI\("saveCustomContent",data\|\|\{\},"POST",120000\);\}/);
+
+  const loaderStart = appSource.indexOf("window.loadGlobalCustomContent = function(callback)");
+  const loaderEndMarker = appSource.indexOf("\n};\n", loaderStart);
+  const loaderEnd = loaderEndMarker >= 0 ? loaderEndMarker + 3 : -1;
+  assert.ok(loaderStart >= 0 && loaderEnd > loaderStart);
+  const loader = appSource.slice(loaderStart, loaderEnd);
+  assert.match(loader, /window\.customContent\.lessonPlans = rows\.filter\(function\(d\) \{ return d\.type === "lessonplan"; \}\)/);
+
+  const renderStart = editor.indexOf("function renderCoursePlanSection()");
+  const renderEnd = editor.indexOf("function bindKtpSave(button)", renderStart);
+  assert.ok(renderStart >= 0 && renderEnd > renderStart);
+  const render = editor.slice(renderStart, renderEnd);
+  assert.match(render, /allCoursePlans=\(window\.customContent\.lessonPlans\|\|\[\]\)/);
+  assert.match(render, /groupNames=Array\.from\(new Set\(visibleAllCoursePlans\.map\(function\(x\)\{return String\(x\.group\|\|""\)/);
+  assert.match(render, /semesterValues=Array\.from\(new Set\(visibleAllCoursePlans\.map\(function\(x\)\{return String\(x\.semester\|\|""\)/);
+  assert.match(render, /initialGroup=String\(p\.group\|\|/);
+  assert.match(render, /initialSemester=String\(p\.semester\|\|/);
+  assert.match(render, /p\.group\|\|"—"/);
+  assert.match(render, /p\.semester\?/);
+});
