@@ -200,6 +200,9 @@ test("KTP supports parallel groups and semester filters while preserving legacy 
   assert.match(editor, /group:row\.querySelector\("\.ktp-group"\)\.value\.trim\(\)/);
   assert.match(editor, /semester:row\.querySelector\("\.ktp-semester"\)\.value/);
   assert.match(editor, /"Учебная группа","Семестр"/);
+  assert.match(editor, /<th>Группа<\\/th><th>Семестр<\\/th>/);
+  assert.match(editor, /p\\.group\\|\\|"—"/);
+  assert.match(editor, /colspan="7"[^>]*>ИТОГО/);
   assert.match(editor, /r\.group,r\.semester/);
   assert.match(editor, /Старые занятия без группы и семестра остаются/);
 });
